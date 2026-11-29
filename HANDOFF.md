@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-11-28 — branche de travail : `claude/gallant-turing-qd5kc4` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-11-29 — branche de travail : `claude/gallant-turing-tplfc5` (tampon auto à chaque commit).
+
+> **29/11 : le brief d'après paiement de `/sites-express` pouvait finir en page blanche et faire perdre toute la saisie au client qui vient de payer.** Corrigé (`ag_submit_brief()` dans `functions.php`, `templates/page-sites-express.php`) : plus de jeton bloquant, messages d'erreur lisibles, choix du pack, brouillon gardé dans le navigateur, fiche CRM et alerte téléphone. À constater en ligne après la SYNC. À vérifier par Fabrice : adresse de retour des 3 boutons PayPal des packs. Les 2 liens PayPal des audits manquent toujours. Détail : journal du 29/11 dans `CARTOGRAPHIE.md`.
 
 > **28/11 : les 5 champs « adresse de votre site » (test gratuit, audit SEO, maquette, commande d'audit, accueil) refusaient « monsite.fr » sans https://.** Corrigé (`ag_site_url_clean()` dans `inc/ag-audit-seo.php`), et le jeton périmé ne donne plus de page blanche sur `/tester-mon-site` et `/audit-seo`. À constater en ligne après la SYNC. Les 2 liens PayPal des audits manquent toujours. 15 demandes de fusion en brouillon (201 à 215) à trier. Détail : journal du 28/11 dans `CARTOGRAPHIE.md`.
 

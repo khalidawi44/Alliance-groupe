@@ -36,6 +36,12 @@ $maint = array(
 
 $paid = isset( $_GET['paid'] ) ? sanitize_key( $_GET['paid'] ) : '';
 $brief_ok = isset( $_GET['brief'] ) && $_GET['brief'] === 'ok';
+$brief_errs = array(
+	'champs'  => 'Il manque ton nom, ton email ou le nom de ton activité. Complète ces champs puis renvoie ton brief.',
+	'contrat' => 'Coche la case du contrat de prestation pour envoyer ton brief.',
+	'limite'  => 'Trop d\'envois depuis cette connexion. Réessaie dans une heure ou appelle-nous au 07 44 82 95 16.',
+);
+$brief_err = ( isset( $_GET['brief'] ) && is_string( $_GET['brief'] ) && isset( $brief_errs[ $_GET['brief'] ] ) ) ? $brief_errs[ $_GET['brief'] ] : '';
 $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
 ?>
 
@@ -260,6 +266,7 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
                 <div class="ag-question-success">
                     <div class="ag-question-success__check"></div>
                     <h2>Brief reçu</h2>
+                    <script>try{localStorage.removeItem('ag_brief_brouillon');}catch(e){}</script>
                     <p class="ag-question-success__sub">Merci ! On démarre la production de ton site et on t'envoie une première version rapidement, avec une vidéo. Tout par écrit, sans rendez-vous.</p>
                 </div>
                 <div class="ag-xpress__refer">
@@ -286,8 +293,24 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
                 <p class="ag-section__desc"><?php echo in_array( $paid, array_keys( $packs ), true ) ? 'Paiement reçu — remplis ce brief pour qu\'on démarre.' : 'Remplis ce brief pour qu\'on lance ton site.'; ?></p>
                 <form class="ag-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="POST">
                     <input type="hidden" name="action" value="ag_submit_brief">
-                    <input type="hidden" name="pack" value="<?php echo esc_attr( $paid ); ?>">
                     <?php wp_nonce_field( 'ag_brief_nonce', 'ag_brief_nonce' ); ?>
+                    <input type="text" name="ag_confirm_x" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+                    <?php if ( $brief_err ) : ?>
+                        <p class="ag-xpress__brief-err" role="alert"><?php echo esc_html( $brief_err ); ?></p>
+                    <?php endif; ?>
+                    <?php if ( isset( $packs[ $paid ] ) ) : ?>
+                        <input type="hidden" name="pack" value="<?php echo esc_attr( $paid ); ?>">
+                    <?php else : ?>
+                        <div class="ag-form__group" style="margin-bottom:16px;">
+                            <label for="b-pack">Le pack que tu as commandé *</label>
+                            <select id="b-pack" name="pack" required>
+                                <option value="">Choisis ton pack</option>
+                                <?php foreach ( $packs as $ag_pk => $ag_pv ) : ?>
+                                    <option value="<?php echo esc_attr( $ag_pk ); ?>"><?php echo esc_html( ucfirst( $ag_pk ) ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                     <div class="ag-form__row">
                         <div class="ag-form__group"><label for="b-business">Nom de ton activité *</label><input type="text" id="b-business" name="business" required placeholder="Ex : Garage Diallo"></div>
                         <div class="ag-form__group"><label for="b-sector">Secteur</label><input type="text" id="b-sector" name="sector" placeholder="Ex : restaurant, coiffeur..."></div>
@@ -317,6 +340,21 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
                     </label>
                     <button type="submit" class="ag-btn-gold">Envoyer mon brief →</button>
                 </form>
+                <script>
+                /* Brouillon du brief gardé dans le navigateur : rien n'est perdu au
+                   rechargement, au retour arrière ou si l'onglet se ferme. */
+                (function(){
+                    var f=document.querySelector('#brief form.ag-form');if(!f)return;
+                    var K='ag_brief_brouillon',d={};
+                    try{d=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(e){d={};}
+                    ['pack','business','sector','name','email','phone','domain','content','inspiration','pays'].forEach(function(n){
+                        var el=f.elements[n];if(!el||el.type==='hidden')return;
+                        if(d[n]){el.value=d[n];}
+                        var garde=function(){d[n]=el.value;try{localStorage.setItem(K,JSON.stringify(d));}catch(e){}};
+                        el.addEventListener('input',garde);el.addEventListener('change',garde);
+                    });
+                })();
+                </script>
             <?php endif; ?>
         </div>
     </section>
@@ -324,6 +362,8 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
 </main>
 
 <style>
+.ag-xpress__brief-err{margin:0 0 18px;padding:14px 16px;border:1px solid rgba(243,122,31,.6);background:rgba(243,122,31,.12);border-radius:12px;color:#fff;font-size:.95rem;line-height:1.45;}
+#brief select{width:100%;max-width:100%;padding:14px 18px;}
 #brief .ag-form__group{position:relative;margin-bottom:0;}
 #brief .ag-form__group label{position:static;top:auto;left:auto;display:block;font-size:.88rem;font-weight:600;color:var(--color-text-soft);margin-bottom:8px;text-transform:none;letter-spacing:normal;pointer-events:auto;}
 #brief .ag-form__group input,#brief .ag-form__group textarea{padding:14px 18px;}

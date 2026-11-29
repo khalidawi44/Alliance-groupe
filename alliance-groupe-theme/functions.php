@@ -1383,10 +1383,20 @@ add_action( 'admin_post_ag_submit_brief', 'ag_submit_brief' );
 
 if ( ! function_exists( 'ag_submit_brief' ) ) {
     function ag_submit_brief() {
-        if ( ! isset( $_POST['ag_brief_nonce'] ) || ! wp_verify_nonce( $_POST['ag_brief_nonce'], 'ag_brief_nonce' ) ) {
-            wp_die( 'Nonce invalide.', 'Erreur', array( 'response' => 403 ) );
+        $retour = home_url( '/sites-express/' );
+        /* Champ invisible : seul un robot le remplit. */
+        if ( ! empty( $_POST['ag_confirm_x'] ) ) { wp_safe_redirect( $retour ); exit; }
+        /* Le jeton n'est plus bloquant : celui qui vient de payer remplit son brief
+           sur une page parfois servie depuis un cache, ou dans un onglet resté ouvert
+           le temps de rassembler ses textes. Il tombait sur une page blanche
+           « Nonce invalide » et perdait tout. La protection repose sur le champ
+           invisible et sur une limite par adresse IP. */
+        if ( function_exists( 'ag_form_ip_limit' ) && ag_form_ip_limit( 'brief', 6 ) ) {
+            wp_safe_redirect( $retour . '?paid=1&brief=limite#brief' ); exit;
         }
-        $pack     = sanitize_text_field(     $_POST['pack']     ?? '' );
+        $pack     = sanitize_key( $_POST['pack'] ?? '' );
+        if ( ! in_array( $pack, array( 'essentiel', 'pro', 'boutique' ), true ) ) $pack = '';
+        $retour_brief = $retour . '?paid=' . ( $pack ? $pack : '1' );
         $business = sanitize_text_field(     $_POST['business'] ?? '' );
         $name     = sanitize_text_field(     $_POST['name']     ?? '' );
         $email    = sanitize_email(          $_POST['email']    ?? '' );
@@ -1397,10 +1407,12 @@ if ( ! function_exists( 'ag_submit_brief' ) ) {
         $inspi    = sanitize_textarea_field( $_POST['inspiration'] ?? '' );
 
         if ( empty( $name ) || ! is_email( $email ) || empty( $business ) ) {
-            wp_die( 'Merci d\'indiquer ton nom, email et le nom de ton activité.', 'Champs manquants', array( 'response' => 400, 'back_link' => true ) );
+            /* Retour sur le formulaire avec un message lisible (la saisie est
+               gardée par le navigateur, voir le gabarit). */
+            wp_safe_redirect( $retour_brief . '&brief=champs#brief' ); exit;
         }
         if ( empty( $_POST['cgv'] ) ) {
-            wp_die( 'Tu dois accepter le contrat de prestation / les CGV pour continuer.', 'Contrat requis', array( 'response' => 400, 'back_link' => true ) );
+            wp_safe_redirect( $retour_brief . '&brief=contrat#brief' ); exit;
         }
         $pays = sanitize_text_field( wp_unslash( $_POST['pays'] ?? 'France' ) );
         if ( function_exists( 'ag_countries' ) && ! in_array( $pays, ag_countries(), true ) ) $pays = 'France';
@@ -1427,6 +1439,21 @@ if ( ! function_exists( 'ag_submit_brief' ) ) {
         $body .= "Secteur : $sector\nNom de domaine souhaité : $domain\n\n";
         $body .= "Contenu/textes :\n$content\n\nInspirations :\n$inspi\n\nDate : " . current_time( 'd/m/Y H:i' );
         wp_mail( 'contact@alliancegroupe-inc.com', 'Brief Site Express : ' . $business, $body );
+
+        /* La commande entre dans le CRM et l'alerte part sur le téléphone. */
+        $ag_pack_lib = $pack ? ' (' . ucfirst( $pack ) . ')' : '';
+        if ( function_exists( 'ag_prospect_upsert' ) ) {
+            ag_prospect_upsert( array(
+                'name'   => $business,
+                'email'  => $email,
+                'phone'  => $phone,
+                'source' => 'brief-site-express',
+                'notes'  => 'Brief Site Express' . $ag_pack_lib . ' envoyé par ' . $name . '. Vérifier le paiement PayPal.',
+            ), true );
+        }
+        if ( function_exists( 'ag_push' ) ) {
+            ag_push( 'Brief Site Express reçu', $business . $ag_pack_lib . ' : ' . $name . ( $phone ? ' ' . $phone : '' ) );
+        }
 
         $headers = array( 'Content-Type: text/plain; charset=UTF-8' );
         $c  = "Bonjour $name,\n\nMerci ! On a bien reçu le brief de ton site ($business).\n";
