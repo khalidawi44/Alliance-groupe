@@ -28,6 +28,11 @@ if ( ! function_exists( 'ag_redirections' ) ) {
 			'programme-racines' => '/ambassadeurs',
 			'jeune-avocat'      => '/wordpress-avocat',
 			'guide-avocat'      => '/wordpress-avocat',
+			// Conditions de vente : elles vivent dans la page Mentions légales.
+			'cgv'                             => '/mentions-legales/#cgv',
+			'conditions-generales-de-vente'   => '/mentions-legales/#cgv',
+			'conditions'                      => '/mentions-legales/#cgv',
+			'politique-de-confidentialite'    => '/confidentialite',
 		);
 	}
 }

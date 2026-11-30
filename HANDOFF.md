@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-11-29 — branche de travail : `claude/gallant-turing-tplfc5` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-11-30 — branche de travail : `claude/gallant-turing-4pkkw5` (tampon auto à chaque commit).
+
+> **30/11 : le lien « conditions » de `/tester-mon-site` (bouton de test, commande à 49 € et à 290 €) donnait une page introuvable.** Corrigé : il ouvre `/mentions-legales/#cgv`, et `/cgv` y renvoie aussi (`inc/ag-tester.php`, `inc/ag-redirections.php`). À constater en ligne après la SYNC. Les 2 liens PayPal des audits manquent toujours. Détail : journal du 30/11 dans `CARTOGRAPHIE.md`.
 
 > **29/11 : le brief d'après paiement de `/sites-express` pouvait finir en page blanche et faire perdre toute la saisie au client qui vient de payer.** Corrigé (`ag_submit_brief()` dans `functions.php`, `templates/page-sites-express.php`) : plus de jeton bloquant, messages d'erreur lisibles, choix du pack, brouillon gardé dans le navigateur, fiche CRM et alerte téléphone. À constater en ligne après la SYNC. À vérifier par Fabrice : adresse de retour des 3 boutons PayPal des packs. Les 2 liens PayPal des audits manquent toujours. Détail : journal du 29/11 dans `CARTOGRAPHIE.md`.
 

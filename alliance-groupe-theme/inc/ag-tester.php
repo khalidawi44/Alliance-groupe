@@ -524,7 +524,7 @@ if ( ! function_exists( 'ag_tester_render_expert' ) ) {
 					</label>
 					<label style="display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:rgba(255,255,255,.7);line-height:1.45">
 						<input type="checkbox" name="cgv_ok" value="1" required style="margin-top:3px">
-						<span>Je commande le <strong>Diagnostic Expert 24h</strong><?php echo $price > 0 ? ' au prix de <strong>' . esc_html( number_format_i18n( $price, 0 ) ) . ' € TTC</strong>' : ''; ?>, paiement à la commande. J'accepte les <a href="<?php echo esc_url( home_url( '/cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
+						<span>Je commande le <strong>Diagnostic Expert 24h</strong><?php echo $price > 0 ? ' au prix de <strong>' . esc_html( number_format_i18n( $price, 0 ) ) . ' € TTC</strong>' : ''; ?>, paiement à la commande. J'accepte les <a href="<?php echo esc_url( home_url( '/mentions-legales/#cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
 					</label>
 					<button type="submit" style="margin-top:4px;padding:18px 30px;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;border:none;border-radius:999px;font-size:1.05rem;cursor:pointer;box-shadow:0 12px 32px rgba(225,15,26,.4)">🔬 Commander &amp; payer<?php echo $price > 0 ? ' — ' . esc_html( number_format_i18n( $price, 0 ) ) . ' €' : ''; ?> →</button>
 					<p style="color:rgba(255,255,255,.5);font-size:.76rem;text-align:center;margin:2px 0 0">Après paiement, l'audit est lancé et le rapport vous est envoyé sous 24 h. Autorisation horodatée (date + IP).</p>
@@ -602,7 +602,7 @@ if ( ! function_exists( 'ag_tester_render_form' ) ) {
 				<h1 class="ag-gate__title">Votre site est-il <em>une cible</em> ?</h1>
 				<p class="ag-gate__sub">Découvrez en 30 secondes le score de sécurité de votre site et le nombre de failles exposées. Gratuit, non-intrusif.</p>
 				<button type="button" id="ag-gate__btn" class="ag-gate__btn">🔍 Tester mon site →</button>
-				<p class="ag-gate__legal">En cliquant, je certifie être <strong>propriétaire ou mandaté</strong> pour ce site, j'autorise le <strong>diagnostic non-intrusif</strong> et j'accepte les <a href="<?php echo esc_url( home_url( '/cgv' ) ); ?>" target="_blank" rel="noopener">conditions</a>.</p>
+				<p class="ag-gate__legal">En cliquant, je certifie être <strong>propriétaire ou mandaté</strong> pour ce site, j'autorise le <strong>diagnostic non-intrusif</strong> et j'accepte les <a href="<?php echo esc_url( home_url( '/mentions-legales/#cgv' ) ); ?>" target="_blank" rel="noopener">conditions</a>.</p>
 			</div>
 		</div>
 		<style>
@@ -771,7 +771,7 @@ if ( ! function_exists( 'ag_tester_render_teaser' ) ) {
 						<input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="Votre email (facture et rapport)" value="<?php echo esc_attr( $data['email'] ?? '' ); ?>" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem;width:100%;box-sizing:border-box">
 						<label style="display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:rgba(255,255,255,.8);line-height:1.45">
 							<input type="checkbox" name="order_accept" value="1" required style="margin-top:3px">
-							<span>Je commande mon <strong>rapport d'audit complet</strong> de <?php echo esc_html( $a['url'] ?? '' ); ?> au prix de <strong><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> € TTC</strong>. Je reconnais que <strong>cette commande m'engage</strong> et que le paiement est dû. J'ai lu et j'accepte les <a href="<?php echo esc_url( home_url( '/cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
+							<span>Je commande mon <strong>rapport d'audit complet</strong> de <?php echo esc_html( $a['url'] ?? '' ); ?> au prix de <strong><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> € TTC</strong>. Je reconnais que <strong>cette commande m'engage</strong> et que le paiement est dû. J'ai lu et j'accepte les <a href="<?php echo esc_url( home_url( '/mentions-legales/#cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
 						</label>
 						<label style="display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:rgba(255,255,255,.65);line-height:1.45">
 							<input type="checkbox" name="waive" value="1" style="margin-top:3px">
