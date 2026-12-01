@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-11-30 — branche de travail : `claude/gallant-turing-4pkkw5` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-01 — branche de travail : `claude/gallant-turing-ia7k2b` (tampon auto à chaque commit).
+
+> **01/12 : le bouton « Choisir le Premium, 69 € » des 6 fiches template (et le créateur de site) ouvre un paiement Stripe à 149 € (« Pack Business »).** Réglage du site, pas du code : Fabrice doit soit coller un lien Stripe à 69 € dans Réglages, Liens de paiement, champ « Template Premium », soit passer « Montant licence Premium (€) » à 149. Tant que ce n'est pas fait, aucun template ne peut se vendre proprement. Les 2 liens PayPal des audits manquent toujours. Détail : journal du 01/12 dans `CARTOGRAPHIE.md`.
 
 > **30/11 : le lien « conditions » de `/tester-mon-site` (bouton de test, commande à 49 € et à 290 €) donnait une page introuvable.** Corrigé : il ouvre `/mentions-legales/#cgv`, et `/cgv` y renvoie aussi (`inc/ag-tester.php`, `inc/ag-redirections.php`). À constater en ligne après la SYNC. Les 2 liens PayPal des audits manquent toujours. Détail : journal du 30/11 dans `CARTOGRAPHIE.md`.
 
