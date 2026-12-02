@@ -327,9 +327,16 @@ function ag_refais_render() {
 			go.disabled=true; cmp.style.display='none'; lead.style.display='none';
 			si=0; tick(); tmr=setInterval(tick,2200);
 			var fd=new FormData(); fd.append('action','ag_refais_generate'); fd.append('_n',N); fd.append('url',url);
+			/* Lien signe du message d'Hugo : on transmet l'identifiant du prospect,
+			   la maquette s'ouvrira en grand sans redemander son email. */
+			try{
+				var q0=new URLSearchParams(location.search);
+				if(q0.get('ag_p')&&q0.get('ag_k')){ fd.append('ag_p',q0.get('ag_p')); fd.append('ag_k',q0.get('ag_k')); }
+			}catch(e){}
 			fetch(AJAX,{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){
 				clearInterval(tmr); go.disabled=false;
 				if(!j||!j.success){ st.textContent=''+((j&&j.data&&j.data.msg)||'Une erreur est survenue.'); return; }
+				if(j.data.voir){ st.textContent='Ta maquette est prête, elle s\'ouvre…'; location.href=j.data.voir; return; }
 				st.textContent='';
 				try{
 					var u=j.data.src;
@@ -378,6 +385,7 @@ function ag_refais_render() {
 				var inp=document.getElementById('agr-url');
 				if(inp){
 					inp.value=pre;
+					try{ st.scrollIntoView({block:'center'}); }catch(e){}
 					if(form.requestSubmit){ form.requestSubmit(); }
 					else{ form.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true})); }
 				}

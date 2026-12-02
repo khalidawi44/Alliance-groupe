@@ -74,9 +74,160 @@ function ag_refais_email_domaine_ok( $email ) {
 	return checkdnsrr( $domaine, 'MX' ) || checkdnsrr( $domaine, 'A' );
 }
 
+/* ── E. Le prospect arrive par le mail d'Hugo : pas de mur ────────────────
+   Il a cliqué « Voir une maquette de mon site » dans un message que nous lui
+   avons écrit : son adresse, nous l'avons déjà. Lui redemander son email puis
+   un clic de confirmation, c'est perdre le prospect au moment précis où il
+   s'intéresse. Le lien d'Hugo porte donc l'identifiant de la fiche et un
+   jeton signé : la maquette s'ouvre directement, la fiche est marquée, et
+   Fabrice reçoit l'alerte pour rappeler tant que c'est chaud.               */
+
+/** Jeton signé du lien « maquette » d'un prospect. Non devinable. */
+function ag_refais_lien_token( $id ) {
+	$cle = defined( 'AUTH_SALT' ) ? AUTH_SALT : ( defined( 'AUTH_KEY' ) ? AUTH_KEY : 'ag-refais' );
+	return substr( hash_hmac( 'sha256', 'maquette|' . $id, $cle ), 0, 24 );
+}
+
+/** Les deux paramètres à ajouter à un lien envoyé à un prospect. */
+function ag_refais_lien_args( $id ) {
+	$id = (string) $id;
+	if ( '' === $id ) { return array(); }
+	return array( 'ag_p' => rawurlencode( $id ), 'ag_k' => ag_refais_lien_token( $id ) );
+}
+
+/** Rend la fiche du prospect si le couple identifiant + jeton est bon, sinon null. */
+function ag_refais_lien_prospect( $id, $k ) {
+	$id = sanitize_text_field( (string) $id );
+	$k  = sanitize_text_field( (string) $k );
+	if ( '' === $id || '' === $k || ! hash_equals( ag_refais_lien_token( $id ), $k ) ) { return null; }
+	foreach ( (array) get_option( 'ag_prospects', array() ) as $p ) {
+		if ( ( $p['id'] ?? '' ) === $id ) {
+			// Celui qui a dit stop n'est plus suivi, même s'il rouvre un ancien message.
+			if ( 'ne_pas_contacter' === ( $p['status'] ?? '' ) ) { return null; }
+			return (array) $p;
+		}
+	}
+	return null;
+}
+
+/** Vrai si le métier interdit l'appel (avocats : email ou courrier seulement). */
+function ag_refais_lien_sans_appel( $p ) {
+	$t = strtolower( (string) ( $p['type'] ?? '' ) . ' ' . (string) ( $p['name'] ?? '' ) );
+	return false !== strpos( $t, 'avocat' ) || false !== strpos( $t, 'lawyer' );
+}
+
+/**
+ * Note le clic sur la fiche. Au premier clic : journal du tunnel, journal
+ * d'activité et alerte sur le téléphone de Fabrice, avec quoi faire.
+ */
+function ag_refais_lien_clic( $id, $token ) {
+	$list = (array) get_option( 'ag_prospects', array() );
+	foreach ( $list as $i => $p ) {
+		if ( ( $p['id'] ?? '' ) !== $id ) { continue; }
+		$premier = empty( $p['maquette_vue'] );
+		$voir    = add_query_arg( 'ag_refais_voir', $token, home_url( '/refais-mon-site' ) );
+
+		$list[ $i ]['maquette_vue']   = time();
+		$list[ $i ]['maquette_token'] = $token;
+		$list[ $i ]['maquette_clics'] = (int) ( $p['maquette_clics'] ?? 0 ) + 1;
+		if ( $premier ) {
+			$list[ $i ]['notes'] = trim( ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' )
+				. ' : a ouvert la maquette de son site depuis le message. Maquette : ' . $voir );
+		}
+		update_option( 'ag_prospects', $list, false );
+
+		if ( $premier ) {
+			do_action( 'ag_funnel_event', 'clicked', array(
+				'metier'   => (string) ( $p['type'] ?? '' ),
+				'ville'    => (string) ( $p['city'] ?? '' ),
+				'etape'    => (int) ( $p['closer_step'] ?? 0 ),
+				'variante' => (string) ( $p['ab'] ?? '' ),
+			) );
+			$nom = (string) ( $p['name'] ?? '' );
+			$qui = $nom . ( ! empty( $p['type'] ) ? ', ' . $p['type'] : '' ) . ( ! empty( $p['city'] ) ? ', ' . $p['city'] : '' );
+			if ( function_exists( 'ag_activity_log' ) ) {
+				ag_activity_log( 'Clic sur la maquette : ' . $qui );
+			}
+			if ( function_exists( 'ag_push' ) ) {
+				$tel = trim( (string) ( $p['phone'] ?? '' ) );
+				if ( ag_refais_lien_sans_appel( $p ) ) {
+					$quoi = 'Avocat : pas d\'appel. Lui écrire par email : ' . (string) ( $p['email'] ?? '' );
+				} elseif ( '' !== $tel ) {
+					$quoi = 'A appeler maintenant : ' . $tel;
+				} else {
+					$quoi = 'Pas de téléphone sur la fiche. Lui écrire : ' . (string) ( $p['email'] ?? '' );
+				}
+				ag_push( 'PROSPECT CHAUD : ' . $qui . ' regarde en ce moment la maquette de son site (lien du message d\'Hugo). '
+					. $quoi . '. Sa maquette : ' . $voir );
+			}
+		}
+		return;
+	}
+}
+
+/* Deuxième clic sur le même lien : la maquette existe déjà, on l'ouvre tout
+   de suite. Pas de nouvelle attente pour le prospect, pas de nouvel appel à
+   l'IA pour nous. */
+add_action( 'template_redirect', function () {
+	if ( empty( $_GET['ag_p'] ) || empty( $_GET['ag_k'] ) ) { return; }
+	if ( false === strpos( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), 'refais-mon-site' ) ) { return; }
+	$id = sanitize_text_field( wp_unslash( $_GET['ag_p'] ) );
+	$p  = ag_refais_lien_prospect( $id, wp_unslash( $_GET['ag_k'] ) );
+	if ( ! $p || empty( $p['maquette_token'] ) ) { return; }
+	$mk = ag_refais_get( (string) $p['maquette_token'] );
+	if ( ! $mk || empty( $mk['confirme'] ) ) { return; } // expirée : on la refait.
+	ag_refais_lien_clic( $id, (string) $p['maquette_token'] );
+	nocache_headers();
+	wp_safe_redirect( add_query_arg( 'ag_refais_voir', $p['maquette_token'], home_url( '/refais-mon-site' ) ) );
+	exit;
+}, 0 );
+
 /* ── A. Le générateur conserve sa maquette et renvoie un jeton ───────────── */
 add_filter( 'ag_refais_result_payload', function ( $payload, $html, $page ) {
 	$token = ag_refais_new_token();
+
+	// E. Arrivée par le lien d'Hugo : adresse déjà connue, donc pas de mur.
+	$connu = null;
+	if ( ! empty( $_POST['ag_p'] ) && ! empty( $_POST['ag_k'] ) ) {
+		$connu = ag_refais_lien_prospect( wp_unslash( $_POST['ag_p'] ), wp_unslash( $_POST['ag_k'] ) );
+	}
+	if ( $connu ) {
+		ag_refais_put( $token, array(
+			'html'     => (string) $html,
+			'title'    => (string) ( $page['title'] ?? '' ),
+			'src'      => (string) ( $page['url'] ?? '' ),
+			'confirme' => true,
+			'date_ok'  => time(),
+			'email'    => (string) ( $connu['email'] ?? '' ),
+			'name'     => (string) ( $connu['name'] ?? '' ),
+			'ref'      => '',
+			'hugo'     => (string) $connu['id'],
+			'ts'       => time(),
+		) );
+		// Même index que le double opt-in : un paiement retrouve sa maquette.
+		if ( ! empty( $connu['email'] ) ) {
+			$index = (array) get_option( AG_REFAIS_OPT_INDEX, array() );
+			$index[ strtolower( (string) $connu['email'] ) ] = array(
+				'token' => $token,
+				'site'  => (string) ( $page['url'] ?? '' ),
+				'name'  => (string) ( $connu['name'] ?? '' ),
+				'ref'   => '',
+				'ts'    => time(),
+			);
+			if ( count( $index ) > 200 ) {
+				uasort( $index, function ( $a, $b ) { return (int) $b['ts'] - (int) $a['ts']; } );
+				$index = array_slice( $index, 0, 200, true );
+			}
+			update_option( AG_REFAIS_OPT_INDEX, $index, false );
+		}
+		ag_refais_lien_clic( (string) $connu['id'], $token );
+		$payload['token']  = $token;
+		$payload['locked'] = false;
+		$payload['voir']   = add_query_arg( 'ag_refais_voir', $token, home_url( '/refais-mon-site' ) );
+		unset( $payload['html'] ); // la visionneuse l'affiche, en grand.
+		return $payload;
+	}
+
 	ag_refais_put( $token, array(
 		'html'      => (string) $html,
 		'title'     => (string) ( $page['title'] ?? '' ),

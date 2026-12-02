@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-01 — branche de travail : `claude/gallant-turing-ia7k2b` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-02 — branche de travail : `claude/gallant-turing-se9lyn` (tampon auto à chaque commit).
+
+> **02/12 : le prospect qui cliquait « Voir une maquette de mon site » dans le premier mail d'Hugo attendait 27 secondes puis tombait sur une maquette floutée qui lui redemandait son email, plus un clic de confirmation.** Corrigé : le lien d'Hugo est signé (`ag_p`, `ag_k`), la maquette s'ouvre directement en grand avec l'offre, la fiche du prospect est marquée, et Fabrice reçoit l'alerte « PROSPECT CHAUD, à appeler maintenant » (`inc/ag-refais-acces.php`, `inc/ag-closer.php`, `inc/ag-refais-mon-site.php`, `inc/ag-funnel.php`). Le visiteur anonyme garde le mur d'email. À constater en ligne après la SYNC, sur le prochain mail d'Hugo. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 02/12 dans `CARTOGRAPHIE.md`.
 
 > **01/12 : le bouton « Choisir le Premium, 69 € » des 6 fiches template (et le créateur de site) ouvre un paiement Stripe à 149 € (« Pack Business »).** Réglage du site, pas du code : Fabrice doit soit coller un lien Stripe à 69 € dans Réglages, Liens de paiement, champ « Template Premium », soit passer « Montant licence Premium (€) » à 149. Tant que ce n'est pas fait, aucun template ne peut se vendre proprement. Les 2 liens PayPal des audits manquent toujours. Détail : journal du 01/12 dans `CARTOGRAPHIE.md`.
 
@@ -283,6 +285,12 @@ Tous les enrichissements ciné : menu glassmorphism, hero pages photo, cards ima
 ---
 
 ## 9. Taches restantes (état au 30 mai)
+
+### À constater après la SYNC du 02/12 (lien signé d'Hugo)
+- Au prochain mail d'étape 1 envoyé par Hugo : le bouton doit contenir `ag_p=` et `ag_k=`. Un clic ouvre la maquette en grand sans demander d'email, et une alerte « PROSPECT CHAUD » arrive sur le téléphone.
+- Écran Prospection, Tunnel : ligne « Clics sur la maquette ».
+- Limite connue : certains filtres de messagerie ouvrent les liens avant le destinataire. Une alerte sans suite au téléphone peut venir de là.
+- Réglages toujours attendus de Fabrice : lien Stripe du Premium (69 € affiché, 149 € encaissé) et les 2 liens PayPal des audits (49 € et 290 €).
 
 ### ⏸️ EN PAUSE — PASSERELLE SMS ANDROID (attente SIM PHYSIQUE) — 12/06
 **Le CODE est FAIT et déployé** (`inc/ag-sms-gateway.php` + `inc/ag-candidatures.php`) :

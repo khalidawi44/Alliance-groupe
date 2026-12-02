@@ -542,8 +542,13 @@ if ( ! function_exists( 'ag_closer_envoyer' ) ) {
 			$site_p    = trim( (string) ( $p['website'] ?? '' ) );
 			if ( 0 === $etape_idx ) {
 				$lien_maq = $site_p
-					? add_query_arg( 'url', $site_p, home_url( '/refais-mon-site' ) )
+					? add_query_arg( 'url', rawurlencode( $site_p ), home_url( '/refais-mon-site' ) )
 					: home_url( '/refais-mon-site' );
+				/* Lien signe : le prospect est reconnu, sa maquette s'ouvre sans
+				   lui redemander son email, et son clic remonte sur sa fiche. */
+				if ( $site_p && function_exists( 'ag_refais_lien_args' ) ) {
+					$lien_maq = add_query_arg( ag_refais_lien_args( (string) ( $p['id'] ?? '' ) ), $lien_maq );
+				}
 				$corps_html .= ag_email_button( 'Voir une maquette de mon site', $lien_maq );
 			} elseif ( 2 === $etape_idx && $site_p ) {
 				$lien_audit = add_query_arg( 'url', $site_p, home_url( '/audit-seo' ) );
@@ -556,7 +561,7 @@ if ( ! function_exists( 'ag_closer_envoyer' ) ) {
 			. 'border-top:1px solid rgba(255,255,255,.12);padding-top:14px;margin-top:22px;">'
 			. 'Ce message vous est adresse par un systeme automatise d\'Alliance Groupe, parce que votre entreprise figure dans un annuaire public. '
 			. 'Vos coordonnees ne sont ni revendues ni cedees.<br>'
-			. '<a href="' . esc_url( $stop ) . '" style="color:#D4B45C;">Ne plus jamais recevoir de message de notre part</a> — un seul clic, rien a ecrire.</p>';
+			. '<a href="' . esc_url( $stop ) . '" style="color:#D4B45C;">Ne plus jamais recevoir de message de notre part</a> : un seul clic, rien a ecrire.</p>';
 
 		$sujet    = (string) $msg['objet'];
 		// Max l'expérimentateur : variante d'objet (A/B), collante par prospect, mesurée par Léa.
