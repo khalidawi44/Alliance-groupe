@@ -88,6 +88,20 @@ class AG_Licence_Stripe {
         }
         $amount_eur = round( intval( $session['amount_total'] ?? 0 ) / 100, 2 );
 
+        /*
+         * La mise en ligne d'une maquette (micro-offre mensuelle) passe par le
+         * meme webhook. Ce n'est pas un achat de template : on ne cree pas de
+         * cle de licence et on n'envoie pas l'email « votre licence ». On relaie
+         * seulement le paiement, le module des maquettes s'en occupe.
+         * Un lien qui porte ag_tier ou ag_theme reste toujours une licence.
+         */
+        $maquette = function_exists( 'ag_refais_prix_num' ) ? (float) ag_refais_prix_num() : 0;
+        if ( $maquette > 0 && empty( $metadata['ag_tier'] ) && empty( $metadata['ag_theme'] )
+            && abs( $amount_eur - $maquette ) <= 0.05 ) {
+            do_action( 'ag_paypal_payment_verified', $amount_eur, $email, $sess_id, 'PAYMENT.CAPTURE.COMPLETED', $session );
+            return new WP_REST_Response( array( 'received' => true, 'maquette' => true ) );
+        }
+
         // Check if a licence already exists for this session (idempotency)
         global $wpdb;
         $existing = $wpdb->get_var( $wpdb->prepare(

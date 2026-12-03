@@ -162,7 +162,7 @@ if ( ! function_exists( 'ag_refais_boost_offre' ) ) {
 			 */
 			'compare'    => array(
 				array(
-					'eux'  => 'De 6 à 17 € par mois — et c\'est vous qui construisez le site',
+					'eux'  => 'De 6 à 17 € par mois, et c\'est vous qui construisez le site',
 					'nous' => 'Le site est fait. Vous n\'ouvrez aucun outil.',
 				),
 				array(

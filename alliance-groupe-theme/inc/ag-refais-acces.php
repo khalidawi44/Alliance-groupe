@@ -394,6 +394,23 @@ function ag_refais_confirme() {
 }
 add_action( 'template_redirect', 'ag_refais_confirme', 1 );
 
+/**
+ * Lien de paiement de la micro-offre, rattaché à la maquette regardée.
+ * Ne touche qu'un lien de paiement Stripe (les deux paramètres sont ceux que
+ * Stripe lit sur ses liens de paiement). Tout autre lien est rendu tel quel.
+ */
+function ag_refais_lien_paiement( $url, $token, $email = '' ) {
+	$url  = (string) $url;
+	$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+	$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+	$stripe = ( 'buy.stripe.com' === $host ) || ( 0 === strpos( $host, 'paiement.' ) && 0 === strpos( $path, '/b/' ) );
+	if ( ! $stripe || ! preg_match( '/^[a-f0-9]{32}$/', (string) $token ) ) { return $url; }
+	$args  = array( 'client_reference_id' => $token );
+	$email = sanitize_email( (string) $email );
+	if ( '' !== $email ) { $args['prefilled_email'] = rawurlencode( $email ); }
+	return add_query_arg( $args, $url );
+}
+
 /* ── A. La visionneuse : la maquette nette, en grand, partageable ────────── */
 function ag_refais_voir() {
 	if ( empty( $_GET['ag_refais_voir'] ) ) { return; }
@@ -420,6 +437,11 @@ function ag_refais_voir() {
 		);
 	}
 
+	// Le paiement doit retrouver SA maquette, même si le client paie avec une
+	// autre adresse que celle de sa fiche : le lien Stripe emporte le jeton de
+	// la maquette (client_reference_id) et l'adresse déjà connue (prefilled_email).
+	$offre['url'] = ag_refais_lien_paiement( (string) $offre['url'], $token, (string) ( $mk['email'] ?? '' ) );
+
 	// La maquette est affichée dans un iframe en bac à sable, comme à la
 	// génération : elle a beau être désinfectée, on ne l'exécute jamais
 	// dans le contexte du site.
@@ -431,7 +453,7 @@ function ag_refais_voir() {
 <html lang="fr"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title><?php echo esc_html( $titre ); ?> — maquette Alliance Groupe</title>
+<title><?php echo esc_html( $titre ); ?> : maquette Alliance Groupe</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:#05050a;color:#eef1f6;font-family:Inter,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -456,6 +478,14 @@ function ag_refais_voir() {
   .off li{position:relative;padding:6px 0 6px 26px;color:#cdd4e2;font-size:.88rem;line-height:1.45}
   .off li::before{content:"\2713";position:absolute;left:0;top:6px;color:#d4b45c;font-weight:800}
   .off__note{color:#8b93a5;font-size:.76rem;margin-top:12px;line-height:1.45}
+  /* Bouton de paiement. Mobile : pleine largeur utile. Tablette et PC : 420 px max. */
+  .off__cta{display:block;width:100%;max-width:420px;margin:6px auto 0;min-height:52px;
+            background:linear-gradient(120deg,#d4b45c,#f4d06f);color:#1a1206;font-weight:800;
+            font-size:1.02rem;line-height:1.25;text-decoration:none;text-align:center;
+            border-radius:999px;padding:15px 22px;box-shadow:0 10px 28px rgba(212,180,92,.28)}
+  .off__cta:focus-visible,.bar a:focus-visible,.off__tel a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .off__tel{margin-top:14px;color:#cdd4e2;font-size:.9rem;line-height:1.5}
+  .off__tel a{display:inline-block;padding:12px 6px;color:#f4d06f;font-weight:700;text-decoration:underline;white-space:nowrap}
   .off__prix small{font-size:.9rem;font-weight:600;color:#9aa3b4;margin-left:6px}
   .cmp{max-width:560px;margin:24px auto 0;text-align:left}
   .cmp__h{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:#9aa3b4;
@@ -488,7 +518,8 @@ function ag_refais_voir() {
           <li><?php echo esc_html( $f ); ?></li>
         <?php endforeach; ?>
       </ul>
-      <a href="<?php echo esc_url( $offre['url'] ); ?>"><?php echo $offre['payable'] ? 'La mettre en ligne &rarr;' : 'En parler au t&eacute;l&eacute;phone &rarr;'; ?></a>
+      <a class="off__cta" href="<?php echo esc_url( $offre['url'] ); ?>"><?php echo $offre['payable'] ? 'La mettre en ligne &rarr;' : 'En parler au t&eacute;l&eacute;phone &rarr;'; ?></a>
+      <p class="off__tel">Une question avant de te d&eacute;cider&nbsp;? Appelle le <a href="tel:+33744829516">07&nbsp;44&nbsp;82&nbsp;95&nbsp;16</a></p>
       <p class="off__note"><?php echo esc_html( $offre['deduit'] ); ?></p>
       <?php if ( ! empty( $offre['engagement'] ) ) : ?>
         <p class="off__note"><?php echo esc_html( $offre['engagement'] ); ?></p>
@@ -503,7 +534,7 @@ function ag_refais_voir() {
             <div class="cmp__n"><?php echo esc_html( $c['nous'] ); ?></div>
           </div>
         <?php endforeach; ?>
-        <p class="cmp__leg">Chez les cr&eacute;ateurs de site en ligne, comptez de 6&nbsp;&euro; &agrave; 17&nbsp;&euro; par mois, plus le nom de domaine renouvel&eacute; 11 &agrave; 15&nbsp;&euro; par an&nbsp;&mdash; et le travail reste &agrave; faire. Tarifs relev&eacute;s en septembre 2026.</p>
+        <p class="cmp__leg">Chez les cr&eacute;ateurs de site en ligne, comptez de 6&nbsp;&euro; &agrave; 17&nbsp;&euro; par mois, plus le nom de domaine renouvel&eacute; 11 &agrave; 15&nbsp;&euro; par an, et le travail reste &agrave; faire. Tarifs relev&eacute;s en septembre 2026.</p>
       </div>
       <?php endif; ?>
     </div>
@@ -716,6 +747,22 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 	$site  = (string) ( $fiche['site'] ?? '' );
 	$nom   = (string) ( $fiche['name'] ?? '' );
 	$ref   = (string) ( $fiche['ref'] ?? '' );
+	$hugo  = '';
+
+	// Le lien de paiement emporte le jeton de la maquette : il prime sur
+	// l'adresse, car beaucoup paient avec une autre adresse que celle de leur fiche.
+	$cri = is_array( $resource ) ? (string) ( $resource['client_reference_id'] ?? '' ) : '';
+	$mkp = '' !== $cri ? ag_refais_get( $cri ) : null;
+	if ( $mkp ) {
+		$token = $cri;
+		$site  = (string) ( $mkp['src'] ?? $site );
+		$nom   = (string) ( $mkp['name'] ?? $nom );
+		$ref   = (string) ( $mkp['ref'] ?? $ref );
+		$hugo  = (string) ( $mkp['hugo'] ?? '' );
+	} elseif ( $token ) {
+		$mkp  = ag_refais_get( $token );
+		$hugo = $mkp ? (string) ( $mkp['hugo'] ?? '' ) : '';
+	}
 	$lien  = $token ? add_query_arg( 'ag_refais_voir', $token, home_url( '/refais-mon-site' ) ) : '';
 
 	// Renouvellement mensuel : meme email deja servi -> on note, on ne
@@ -741,8 +788,23 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 	);
 	update_option( AG_REFAIS_OPT_CMD, array_slice( $cmds, -500 ), false );
 
-	// Le prospect devient client dans le CRM.
-	if ( ! $deja && function_exists( 'ag_prospect_add_record' ) ) {
+	// Le prospect devient client dans le CRM. S'il vient d'un message d'Hugo,
+	// c'est SA fiche qui passe en client (pas de doublon, la relance s'arrête).
+	$fiche_maj = false;
+	if ( ! $deja && '' !== $hugo ) {
+		$list = (array) get_option( 'ag_prospects', array() );
+		foreach ( $list as $i => $p ) {
+			if ( ( $p['id'] ?? '' ) !== $hugo ) { continue; }
+			$list[ $i ]['status'] = 'client';
+			$list[ $i ]['notes']  = trim( ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' )
+				. ' : a payé la mise en ligne de sa maquette (' . $amount . ' EUR, payé avec ' . $email . '). Maquette : ' . ( $lien ? $lien : '(non retrouvée)' ) );
+			update_option( 'ag_prospects', $list, false );
+			$fiche_maj = true;
+			if ( '' === $nom ) { $nom = (string) ( $p['name'] ?? '' ); }
+			break;
+		}
+	}
+	if ( ! $deja && ! $fiche_maj && function_exists( 'ag_prospect_add_record' ) ) {
 		ag_prospect_add_record( array(
 			'name'    => $nom ? $nom : ( $site ? (string) wp_parse_url( $site, PHP_URL_HOST ) : $email ),
 			'email'   => $email,
