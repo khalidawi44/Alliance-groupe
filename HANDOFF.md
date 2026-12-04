@@ -1,9 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-03 — branche de travail : `claude/gallant-turing-n4s35w` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-04 — branche de travail : `claude/gallant-turing-0wqi2t` (tampon auto à chaque commit).
 
-> **03/12 : sur la page où le prospect voit sa maquette, le bouton « La mettre en ligne » (9,90 € par mois) était un simple lien bleu presque illisible, et le paiement ne retrouvait pas la fiche du prospect.** Corrigé : vrai bouton or, téléphone juste dessous, le lien Stripe emporte le jeton de la maquette et l'adresse connue, la fiche du prospect d'Hugo passe en « client » au paiement (plus de doublon ni de relance), et un paiement à 9,90 € ne déclenche plus l'envoi d'une licence de template (`inc/ag-refais-acces.php`, `inc/ag-offres.php`, `ag-licence-manager/includes/class-ag-licence-stripe.php`). À constater en ligne après la SYNC. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 03/12 dans `CARTOGRAPHIE.md`.
+> **04/12 : une fois les 9,90 € payés, la maquette achetée pouvait disparaître (stockage de 30 jours, vidé aussi par une purge de cache) et le client pouvait payer une deuxième fois en revenant la voir.** Corrigé : la maquette payée est gardée pour de bon, sa page affiche « Commande reçue, en ligne sous 24 heures » sans bouton de paiement, et l'écran Pilotage, Maquettes payées propose « Télécharger le fichier » avec le mode d'emploi en 4 étapes (`inc/ag-refais-acces.php`). Email du client réécrit avec accents. À constater en ligne après la SYNC. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 04/12 dans `CARTOGRAPHIE.md`.
 
 > **02/12 : le prospect qui cliquait « Voir une maquette de mon site » dans le premier mail d'Hugo attendait 27 secondes puis tombait sur une maquette floutée qui lui redemandait son email, plus un clic de confirmation.** Corrigé : le lien d'Hugo est signé (`ag_p`, `ag_k`), la maquette s'ouvre directement en grand avec l'offre, la fiche du prospect est marquée, et Fabrice reçoit l'alerte « PROSPECT CHAUD, à appeler maintenant » (`inc/ag-refais-acces.php`, `inc/ag-closer.php`, `inc/ag-refais-mon-site.php`, `inc/ag-funnel.php`). Le visiteur anonyme garde le mur d'email. À constater en ligne après la SYNC, sur le prochain mail d'Hugo. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 02/12 dans `CARTOGRAPHIE.md`.
 
@@ -287,6 +287,11 @@ Tous les enrichissements ciné : menu glassmorphism, hero pages photo, cards ima
 ---
 
 ## 9. Taches restantes (état au 30 mai)
+
+### À constater après la SYNC du 04/12 (après le paiement de la maquette)
+- Au premier vrai paiement à 9,90 € : l'email « MAQUETTE PAYÉE » contient le lien du fichier et les 4 étapes ; écran Pilotage, Maquettes payées : lien « Télécharger le fichier ».
+- Rouvrir le lien de la maquette payée : « Commande reçue », plus de bouton de paiement.
+- Piste suivante de la routine : rien ne rappelle à Fabrice une commande restée « À mettre en ligne » au-delà de 24 h (à ajouter à la feuille de route du Coach).
 
 ### À constater après la SYNC du 02/12 (lien signé d'Hugo)
 - Au prochain mail d'étape 1 envoyé par Hugo : le bouton doit contenir `ag_p=` et `ag_k=`. Un clic ouvre la maquette en grand sans demander d'email, et une alerte « PROSPECT CHAUD » arrive sur le téléphone.

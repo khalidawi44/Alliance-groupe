@@ -52,12 +52,24 @@ function ag_refais_new_token() {
 function ag_refais_get( $token ) {
 	if ( ! preg_match( '/^[a-f0-9]{32}$/', (string) $token ) ) { return null; }
 	$mk = get_transient( ag_refais_key( $token ) );
+	if ( is_array( $mk ) ) { return $mk; }
+	// Une maquette payée ne s'efface jamais : elle est aussi gardée hors du
+	// stockage temporaire (qui expire, et qu'une purge de cache peut vider).
+	$mk = get_option( ag_refais_cle_payee( $token ), null );
 	return is_array( $mk ) ? $mk : null;
+}
+
+/** Clé de conservation durable d'une maquette payée. */
+function ag_refais_cle_payee( $token ) {
+	return 'ag_refais_payee_' . preg_replace( '/[^a-f0-9]/', '', (string) $token );
 }
 
 /** Écrit (ou met à jour) une maquette conservée. */
 function ag_refais_put( $token, array $mk ) {
 	set_transient( ag_refais_key( $token ), $mk, AG_REFAIS_GARDE_JOURS * DAY_IN_SECONDS );
+	if ( ! empty( $mk['paye'] ) ) {
+		update_option( ag_refais_cle_payee( $token ), $mk, false );
+	}
 }
 
 /**
@@ -263,7 +275,7 @@ function ag_refais_optin() {
 		wp_send_json_error( array( 'msg' => 'Cette adresse email ne semble pas valide.' ) );
 	}
 	if ( ! ag_refais_email_domaine_ok( $email ) ) {
-		wp_send_json_error( array( 'msg' => 'Ce domaine email est introuvable — vérifie l\'adresse (ex. gmail.com).' ) );
+		wp_send_json_error( array( 'msg' => 'Ce domaine email est introuvable, vérifie l\'adresse (ex. gmail.com).' ) );
 	}
 
 	$mk['email'] = $email;
@@ -280,7 +292,7 @@ function ag_refais_optin() {
 	if ( $offre ) {
 		$offre_html = '<p style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#e8e6e0;'
 			. 'border-top:1px solid rgba(212,180,92,.2);padding-top:16px;margin-top:20px;">'
-			. '<strong style="color:#D4B45C;">' . esc_html( $offre['nom'] ) . ' — ' . esc_html( $offre['prix'] )
+			. '<strong style="color:#D4B45C;">' . esc_html( $offre['nom'] ) . ' : ' . esc_html( $offre['prix'] )
 			. esc_html( (string) ( $offre['unite'] ?? '' ) ) . '</strong><br>'
 			. esc_html( $offre['desc'] ) . ' ' . esc_html( $offre['delai'] ) . '.<br>'
 			. '<span style="color:#b0b0bc;font-size:13px;">' . esc_html( $offre['deduit'] ) . '</span><br>'
@@ -302,7 +314,7 @@ function ag_refais_optin() {
 
 	$ok = wp_mail(
 		$email,
-		'Ta maquette est prête — un clic pour la voir',
+		'Ta maquette est prête : un clic pour la voir',
 		ag_email_wrap( 'Ta maquette est prête', $corps ),
 		array( 'Content-Type: text/html; charset=UTF-8' )
 	);
@@ -358,12 +370,12 @@ function ag_refais_confirme() {
 				'owner_name'  => $owner_name,
 				'notes'       => 'Maquette IA générée et adresse CONFIRMÉE (double opt-in). Maquette : '
 					. add_query_arg( 'ag_refais_voir', $token, home_url( '/refais-mon-site' ) )
-					. ( $owner_email ? ' — amené par ' . $owner_name : '' ),
+					. ( $owner_email ? ', amené par ' . $owner_name : '' ),
 			) );
 		}
 
 		if ( function_exists( 'ag_push' ) ) {
-			ag_push( 'Maquette confirmée : ' . $mk['email'] . ( $host ? ' — ' . $host : '' )
+			ag_push( 'Maquette confirmée : ' . $mk['email'] . ( $host ? ', ' . $host : '' )
 				. ( $owner_name ? ' (via ' . $owner_name . ')' : '' ) );
 		}
 
@@ -442,6 +454,10 @@ function ag_refais_voir() {
 	// la maquette (client_reference_id) et l'adresse déjà connue (prefilled_email).
 	$offre['url'] = ag_refais_lien_paiement( (string) $offre['url'], $token, (string) ( $mk['email'] ?? '' ) );
 
+	// Déjà payée : plus de bouton de paiement (le client qui revient voir sa
+	// maquette ne doit pas pouvoir payer une deuxième fois), mais la suite.
+	$payee = ! empty( $mk['paye'] );
+
 	// La maquette est affichée dans un iframe en bac à sable, comme à la
 	// génération : elle a beau être désinfectée, on ne l'exécute jamais
 	// dans le contexte du site.
@@ -486,6 +502,11 @@ function ag_refais_voir() {
   .off__cta:focus-visible,.bar a:focus-visible,.off__tel a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .off__tel{margin-top:14px;color:#cdd4e2;font-size:.9rem;line-height:1.5}
   .off__tel a{display:inline-block;padding:12px 6px;color:#f4d06f;font-weight:700;text-decoration:underline;white-space:nowrap}
+  .off__ok{max-width:480px;margin:0 auto;padding:18px 18px 16px;border:1px solid rgba(124,255,176,.35);
+           border-radius:16px;background:rgba(124,255,176,.06)}
+  .off__ok b{display:block;color:#7cffb0;font-size:1.1rem;margin-bottom:6px}
+  .off__ok p{color:#cdd4e2;font-size:.92rem;line-height:1.55}
+  .bar .bar__ok{background:none;border:1px solid rgba(124,255,176,.45);color:#7cffb0;padding:10px 18px}
   .off__prix small{font-size:.9rem;font-weight:600;color:#9aa3b4;margin-left:6px}
   .cmp{max-width:560px;margin:24px auto 0;text-align:left}
   .cmp__h{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:#9aa3b4;
@@ -502,14 +523,25 @@ function ag_refais_voir() {
 </style>
 </head><body>
   <div class="bar">
-    <b>&#10024; Ta maquette<small><?php echo $host ? 'imagin&eacute;e &agrave; partir de ' . esc_html( $host ) : 'propos&eacute;e par l&rsquo;IA'; ?> &middot; lien valable <?php echo (int) AG_REFAIS_GARDE_JOURS; ?> jours</small></b>
+    <b>&#10024; Ta maquette<small><?php echo $host ? 'imagin&eacute;e &agrave; partir de ' . esc_html( $host ) : 'propos&eacute;e par l&rsquo;IA'; ?> &middot; <?php echo $payee ? 'commande re&ccedil;ue' : 'lien valable ' . (int) AG_REFAIS_GARDE_JOURS . ' jours'; ?></small></b>
+    <?php if ( $payee ) : ?>
+    <a class="bar__ok" href="#offre">&#10003; Commande re&ccedil;ue</a>
+    <?php else : ?>
     <a href="#offre"><?php echo esc_html( $offre['nom'] ); ?> &middot; <?php echo esc_html( $offre['prix'] ); ?> &rarr;</a>
+    <?php endif; ?>
   </div>
   <iframe sandbox referrerpolicy="no-referrer" title="Maquette g&eacute;n&eacute;r&eacute;e par l&rsquo;IA"
     srcdoc="<?php echo esc_attr( '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' . $mk['html'] ); ?>"></iframe>
 
   <section class="off" id="offre">
     <div class="off__in">
+      <?php if ( $payee ) : ?>
+      <div class="off__ok">
+        <b>&#10003; Commande re&ccedil;ue le <?php echo esc_html( date_i18n( 'd/m/Y', (int) $mk['paye'] ) ); ?></b>
+        <p>Ton paiement est bien enregistr&eacute;. Nous mettons cette maquette en ligne sous 24 heures et tu re&ccedil;ois l&rsquo;adresse de ton site par email. Rien d&rsquo;autre &agrave; faire.</p>
+      </div>
+      <p class="off__tel">Une question&nbsp;? Appelle le <a href="tel:+33744829516">07&nbsp;44&nbsp;82&nbsp;95&nbsp;16</a></p>
+      <?php else : ?>
       <div class="off__prix"><?php echo esc_html( $offre['prix'] ); ?><?php if ( ! empty( $offre['unite'] ) ) : ?><small><?php echo esc_html( $offre['unite'] ); ?></small><?php endif; ?><span><?php echo esc_html( $offre['delai'] ); ?></span></div>
       <h2 style="margin-top:14px"><?php echo esc_html( $offre['nom'] ); ?></h2>
       <p class="off__p"><?php echo esc_html( $offre['desc'] ); ?></p>
@@ -536,6 +568,7 @@ function ag_refais_voir() {
         <?php endforeach; ?>
         <p class="cmp__leg">Chez les cr&eacute;ateurs de site en ligne, comptez de 6&nbsp;&euro; &agrave; 17&nbsp;&euro; par mois, plus le nom de domaine renouvel&eacute; 11 &agrave; 15&nbsp;&euro; par an, et le travail reste &agrave; faire. Tarifs relev&eacute;s en septembre 2026.</p>
       </div>
+      <?php endif; ?>
       <?php endif; ?>
     </div>
   </section>
@@ -765,12 +798,30 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 	}
 	$lien  = $token ? add_query_arg( 'ag_refais_voir', $token, home_url( '/refais-mon-site' ) ) : '';
 
+	// La maquette vient d'être achetée : on la garde pour de bon (sans cela elle
+	// disparaît au bout de 30 jours, ou à la première purge du cache), et sa
+	// page n'affichera plus le bouton de paiement mais « commande reçue ».
+	if ( $mkp && $token && empty( $mkp['paye'] ) ) {
+		$mkp['paye']       = time();
+		$mkp['paye_email'] = $email;
+		ag_refais_put( $token, $mkp );
+	}
+	$fichier = ( $mkp && $token ) ? ag_refais_lien_fichier( $token ) : '';
+
 	// Renouvellement mensuel : meme email deja servi -> on note, on ne
 	// redemande pas de mise en ligne.
 	$deja = false;
 	foreach ( $cmds as $c ) {
-		if ( strtolower( (string) ( $c['email'] ?? '' ) ) === strtolower( $email ) ) { $deja = true; break; }
+		if ( strtolower( (string) ( $c['email'] ?? '' ) ) === strtolower( $email ) ) {
+			$deja = true;
+			// Le renouvellement reprend le site et la maquette de la première commande.
+			if ( '' === $site ) { $site = (string) ( $c['site'] ?? '' ); }
+			if ( '' === $nom ) { $nom = (string) ( $c['nom'] ?? '' ); }
+			if ( '' === $token ) { $token = (string) ( $c['token'] ?? '' ); $lien = (string) ( $c['lien'] ?? '' ); }
+			break;
+		}
 	}
+	$montant_txt = number_format( (float) $amount, 2, ',', '' );
 
 	$cmds[] = array(
 		'email'     => $email,
@@ -797,7 +848,7 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 			if ( ( $p['id'] ?? '' ) !== $hugo ) { continue; }
 			$list[ $i ]['status'] = 'client';
 			$list[ $i ]['notes']  = trim( ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' )
-				. ' : a payé la mise en ligne de sa maquette (' . $amount . ' EUR, payé avec ' . $email . '). Maquette : ' . ( $lien ? $lien : '(non retrouvée)' ) );
+				. ' : a payé la mise en ligne de sa maquette (' . $montant_txt . ' EUR, payé avec ' . $email . '). Maquette : ' . ( $lien ? $lien : '(non retrouvée)' ) );
 			update_option( 'ag_prospects', $list, false );
 			$fiche_maj = true;
 			if ( '' === $nom ) { $nom = (string) ( $p['name'] ?? '' ); }
@@ -820,24 +871,28 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 	// Fabrice : ce qu'il y a a faire, et sous quel delai.
 	$admin = apply_filters( 'ag_calendar_notify_email', 'advise.alliance.group@gmail.com' );
 	if ( $deja ) {
-		wp_mail( $admin, 'Maquette en ligne — renouvellement encaisse',
-			"Renouvellement mensuel.\nClient : $email\nSite : $site\nMontant : $amount EUR\nTxn : $txn\n\nRien a faire, le site reste en ligne." );
+		wp_mail( $admin, 'Maquette en ligne : renouvellement encaissé',
+			"Renouvellement mensuel.\nClient : $email\nSite : $site\nMontant : $montant_txt EUR\nTransaction : $txn\n\nRien à faire, le site reste en ligne." );
 	} else {
-		wp_mail( $admin, 'MAQUETTE PAYEE — a mettre en ligne sous 24 h',
+		wp_mail( $admin, 'MAQUETTE PAYÉE : à mettre en ligne sous 24 h',
 			"Un client vient de payer la mise en ligne de sa maquette.\n\n"
-			. "Client  : " . ( $nom ? "$nom " : '' ) . "($email)\n"
+			. "Client : " . ( $nom ? "$nom " : '' ) . "($email)\n"
 			. "Son site actuel : " . ( $site ? $site : '(inconnu)' ) . "\n"
-			. "La maquette      : " . ( $lien ? $lien : "(non retrouvee — chercher l'email dans le CRM)" ) . "\n"
-			. ( $ref ? "Amene par l'ambassadeur : $ref\n" : '' )
-			. "Montant : $amount EUR   Txn : $txn\n\n"
-			. "A FAIRE : mettre cette maquette en ligne sur un sous-domaine, sous 24 h,\n"
-			. "puis repondre au client avec son adresse." );
+			. "La maquette : " . ( $lien ? $lien : "(non retrouvée, chercher l'adresse du client dans Prospection)" ) . "\n"
+			. ( $fichier ? "Le fichier à mettre en ligne (connecté en administrateur) : $fichier\n" : '' )
+			. ( $ref ? "Amené par l'ambassadeur : $ref\n" : '' )
+			. "Montant : $montant_txt EUR. Transaction : $txn\n\n"
+			. "À FAIRE, sous 24 h :\n"
+			. "1. Télécharger le fichier de la maquette (lien ci-dessus, ou écran Maquettes payées).\n"
+			. "2. Le déposer sur un sous-domaine, sous le nom index.html.\n"
+			. "3. Répondre au client avec l'adresse de son site.\n"
+			. "4. Cliquer « C'est en ligne » sur l'écran Maquettes payées : " . admin_url( 'admin.php?page=ag-refais-commandes' ) );
 	}
 
 	if ( function_exists( 'ag_push' ) ) {
 		ag_push( $deja
-			? 'Maquette en ligne : renouvellement ' . $amount . ' EUR — ' . $email
-			: 'MAQUETTE PAYEE — a mettre en ligne sous 24 h : ' . $email . ( $hote ? ' (' . $hote . ')' : '' ) );
+			? 'Maquette en ligne : renouvellement ' . $montant_txt . ' EUR, ' . $email
+			: 'MAQUETTE PAYÉE, à mettre en ligne sous 24 h : ' . $email . ( $hote ? ' (' . $hote . ')' : '' ) );
 	}
 
 	// Le client : accuse de reception, et ce qui se passe ensuite.
@@ -845,17 +900,50 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 		$corps = '<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#e8e6e0;">'
 			. 'Bonjour' . ( $nom ? ' ' . esc_html( $nom ) : '' ) . ',</p>'
 			. '<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#e8e6e0;">'
-			. 'C\'est enregistre. Nous mettons votre maquette en ligne '
-			. '<strong>sous 24 heures</strong> et nous vous envoyons son adresse des qu\'elle est active.</p>'
+			. 'Votre paiement est bien reçu, merci. Nous mettons votre maquette en ligne '
+			. '<strong>sous 24 heures</strong> et nous vous envoyons son adresse dès qu\'elle est active.</p>'
 			. ( $lien ? '<p style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#b0b0bc;">'
-				. 'La maquette commandee : <a href="' . esc_url( $lien ) . '" style="color:#D4B45C;">la revoir</a></p>' : '' )
+				. 'La maquette commandée : <a href="' . esc_url( $lien ) . '" style="color:#D4B45C;">la revoir</a></p>' : '' )
 			. '<p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#b0b0bc;">'
-			. 'Une question ? Repondez simplement a cet email, ou appelez le 07 44 82 95 16.</p>';
+			. 'Une question ? Répondez simplement à cet email, ou appelez le 07 44 82 95 16.</p>';
 		wp_mail( $email, 'Votre maquette sera en ligne sous 24 h',
-			ag_email_wrap( 'Commande recue', $corps ),
+			ag_email_wrap( 'Commande reçue', $corps ),
 			array( 'Content-Type: text/html; charset=UTF-8', 'From: Alliance Groupe <contact@alliancegroupe-inc.com>' ) );
 	}
 }, 18, 5 );
+
+/* ── Le fichier de la maquette, pour la mettre en ligne ───────────────────
+   Fabrice a 24 h pour publier la maquette : il lui faut le fichier, pas une
+   page à recopier. Réservé à l'administrateur connecté.                    */
+function ag_refais_lien_fichier( $token ) {
+	return add_query_arg( array( 'action' => 'ag_refais_fichier', 'm' => $token ), admin_url( 'admin-post.php' ) );
+}
+
+/** Le fichier complet, prêt à déposer tel quel sous le nom index.html. */
+function ag_refais_fichier_html( array $mk ) {
+	$titre = trim( (string) ( $mk['title'] ?? '' ) );
+	return '<!doctype html>' . "\n" . '<html lang="fr"><head><meta charset="utf-8">'
+		. '<meta name="viewport" content="width=device-width,initial-scale=1">'
+		. ( '' !== $titre ? '<title>' . esc_html( $titre ) . '</title>' : '' )
+		. '</head><body>' . "\n" . (string) ( $mk['html'] ?? '' ) . "\n" . '</body></html>' . "\n";
+}
+
+add_action( 'admin_post_ag_refais_fichier', function () {
+	if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'Accès réservé à l\'administrateur.' ); }
+	$token = sanitize_text_field( wp_unslash( $_GET['m'] ?? '' ) );
+	$mk    = ag_refais_get( $token );
+	if ( ! $mk || empty( $mk['html'] ) ) {
+		wp_die( 'Cette maquette n\'est plus conservée. Demande au client l\'adresse de son site actuel et relance une maquette depuis la page Refais mon site.' );
+	}
+	$hote = ! empty( $mk['src'] ) ? (string) wp_parse_url( (string) $mk['src'], PHP_URL_HOST ) : '';
+	$nom  = 'maquette-' . ( $hote ? sanitize_title( $hote ) : substr( $token, 0, 8 ) ) . '.html';
+	nocache_headers();
+	header( 'Content-Type: text/html; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="' . $nom . '"' );
+	header( 'X-Content-Type-Options: nosniff' );
+	echo ag_refais_fichier_html( $mk ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	exit;
+} );
 
 /* ── L'ecran des commandes ────────────────────────────────────────────────
    Une notification se perd, un email se noie. Il faut un endroit ou l'on
@@ -863,8 +951,8 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 add_action( 'admin_menu', function () {
 	add_submenu_page(
 		'ag-hub',
-		'Maquettes payees',
-		'Maquettes payees',
+		'Maquettes payées',
+		'Maquettes payées',
 		'manage_options',
 		'ag-refais-commandes',
 		'ag_refais_ecran_commandes'
@@ -883,35 +971,36 @@ function ag_refais_ecran_commandes() {
 			if ( (string) ( $c['txn'] ?? '' ) === $txn ) { $cmds[ $i ]['statut'] = 'en_ligne'; break; }
 		}
 		update_option( AG_REFAIS_OPT_CMD, $cmds, false );
-		echo '<div class="notice notice-success is-dismissible"><p>Commande marquee comme mise en ligne.</p></div>';
+		echo '<div class="notice notice-success is-dismissible"><p>Commande marquée comme mise en ligne.</p></div>';
 	}
 
 	$cmds = array_reverse( ag_refais_commandes() );
 	$offre = function_exists( 'ag_refais_boost_offre' ) ? ag_refais_boost_offre() : array();
 
-	echo '<div class="wrap"><h1>Maquettes payees</h1>';
+	echo '<div class="wrap"><h1>Maquettes payées</h1>'
+		. '<p>Pour chaque commande « À mettre en ligne » : télécharge le fichier, dépose-le sur un sous-domaine sous le nom index.html, envoie l\'adresse au client, puis clique « C\'est en ligne ».</p>';
 
 	if ( empty( $offre['payable'] ) ) {
-		echo '<div class="notice notice-warning"><p><strong>Aucun lien de paiement configure.</strong> '
-			. 'Le bouton affiche « En parler au telephone » et renvoie vers /contact : rien ne peut etre encaisse. '
-			. 'A brancher dans <a href="' . esc_url( admin_url( 'options-general.php?page=ag-stripe-config' ) ) . '">Reglages &rarr; Liens de paiement</a>, '
+		echo '<div class="notice notice-warning"><p><strong>Aucun lien de paiement configuré.</strong> '
+			. 'Le bouton affiche « En parler au téléphone » et renvoie vers /contact : rien ne peut être encaissé. '
+			. 'À brancher dans <a href="' . esc_url( admin_url( 'options-general.php?page=ag-stripe-config' ) ) . '">Réglages &rarr; Liens de paiement</a>, '
 			. 'en mode <strong>abonnement mensuel</strong>.</p></div>';
 	}
 
 	if ( ! $cmds ) {
-		echo '<p>Aucune commande pour l\'instant. Cet ecran se remplit tout seul des qu\'un client paie.</p></div>';
+		echo '<p>Aucune commande pour l\'instant. Cet écran se remplit tout seul dès qu\'un client paie.</p></div>';
 		return;
 	}
 
 	echo '<table class="widefat striped"><thead><tr>'
 		. '<th>Quand</th><th>Client</th><th>Son site</th><th>La maquette</th>'
-		. '<th>Montant</th><th>Etat</th><th></th>'
+		. '<th>Montant</th><th>État</th><th></th>'
 		. '</tr></thead><tbody>';
 
 	foreach ( $cmds as $c ) {
 		$etat = (string) ( $c['statut'] ?? '' );
 		$lib  = array(
-			'a_mettre_en_ligne' => '<span style="color:#b32d2e;font-weight:700;">A mettre en ligne</span>',
+			'a_mettre_en_ligne' => '<span style="color:#b32d2e;font-weight:700;">À mettre en ligne</span>',
 			'en_ligne'          => '<span style="color:#1f7a3d;font-weight:700;">En ligne</span>',
 			'renouvellement'    => '<span style="color:#666;">Renouvellement</span>',
 		);
@@ -920,7 +1009,16 @@ function ag_refais_ecran_commandes() {
 		echo '<td>' . esc_html( trim( (string) ( $c['nom'] ?? '' ) . ' ' ) ) . '<br><code>' . esc_html( (string) ( $c['email'] ?? '' ) ) . '</code>'
 			. ( ! empty( $c['ref'] ) ? '<br><small>via ' . esc_html( (string) $c['ref'] ) . '</small>' : '' ) . '</td>';
 		echo '<td>' . ( ! empty( $c['site'] ) ? '<a href="' . esc_url( (string) $c['site'] ) . '" target="_blank" rel="noopener">' . esc_html( (string) wp_parse_url( (string) $c['site'], PHP_URL_HOST ) ) . '</a>' : '&mdash;' ) . '</td>';
-		echo '<td>' . ( ! empty( $c['lien'] ) ? '<a href="' . esc_url( (string) $c['lien'] ) . '" target="_blank" rel="noopener">Voir</a>' : '<em>non retrouvee</em>' ) . '</td>';
+		$tk      = (string) ( $c['token'] ?? '' );
+		$gardee  = '' !== $tk && ag_refais_get( $tk );
+		if ( $gardee ) {
+			echo '<td><a href="' . esc_url( (string) $c['lien'] ) . '" target="_blank" rel="noopener">Voir</a>'
+				. ' &middot; <a href="' . esc_url( ag_refais_lien_fichier( $tk ) ) . '"><strong>Télécharger le fichier</strong></a></td>';
+		} elseif ( '' !== $tk ) {
+			echo '<td><em>plus conservée (commande antérieure au 04/12)</em></td>';
+		} else {
+			echo '<td><em>non retrouvée</em></td>';
+		}
 		echo '<td>' . esc_html( number_format_i18n( (float) ( $c['montant'] ?? 0 ), 2 ) ) . '&nbsp;&euro;</td>';
 		echo '<td>' . ( $lib[ $etat ] ?? esc_html( $etat ) ) . '</td>';
 		echo '<td>';
