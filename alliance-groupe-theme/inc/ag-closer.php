@@ -339,6 +339,33 @@ if ( ! function_exists( 'ag_closer_eligible' ) ) {
 
 /* ── 4. Le message ───────────────────────────────────────────────────── */
 
+if ( ! function_exists( 'ag_closer_angle' ) ) {
+	/**
+	 * L'ANGLE du message, donc aussi celui du bouton place dessous.
+	 * - Pro du web → securite (on ne lui propose pas de lui faire un site).
+	 * - Marchand avec un vrai site peu accessible → accessibilite.
+	 * - Pas de vrai site → creation (on montre une maquette).
+	 * - Vrai site → securite + conformite (RGPD art. 32), le moteur du filon,
+	 *   cf docs/FILON.md : on propose le rapport « Tester mon site ».
+	 *
+	 * @return string securite | accessibilite | creation | conformite
+	 */
+	function ag_closer_angle( $p ) {
+		$site = (string) ( $p['website'] ?? '' );
+		$etat = '';
+		if ( function_exists( 'ag_site_kind' ) ) {
+			$k    = ag_site_kind( $site );
+			$etat = is_array( $k ) ? (string) ( $k[0] ?? '' ) : (string) $k;
+		}
+		$a11y_sc  = isset( $p['a11y_score'] ) ? (int) $p['a11y_score'] : -1;
+		$a11y_cst = trim( (string) ( $p['a11y_constat'] ?? '' ) );
+		if ( ag_closer_est_pro_web( $p ) ) { return 'securite'; }
+		if ( ag_closer_est_marchand( $p ) && 'real' === $etat && $a11y_sc >= 0 && $a11y_sc < 70 && '' !== $a11y_cst ) { return 'accessibilite'; }
+		if ( 'real' !== $etat ) { return 'creation'; }
+		return 'conformite';
+	}
+}
+
 if ( ! function_exists( 'ag_closer_redige' ) ) {
 	/**
 	 * Fait ecrire le message par l'IA. Sans IA, on retombe sur un gabarit
@@ -371,18 +398,9 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		   - Avec un vrai site → refonte/amelioration selon ce que le robot a vu.
 		   Le constat factuel (ag-enrichir, deja filtre : jamais de faille
 		   exploitable) guide ce que Hugo peut mentionner. */
-		$pro_web  = function_exists( 'ag_closer_est_pro_web' ) && ag_closer_est_pro_web( $p );
-		$marchand = function_exists( 'ag_closer_est_marchand' ) && ag_closer_est_marchand( $p );
 		$a11y_sc  = isset( $p['a11y_score'] ) ? (int) $p['a11y_score'] : -1;
 		$a11y_cst = trim( (string) ( $p['a11y_constat'] ?? '' ) );
-		if ( $pro_web )                { $angle = 'securite'; }
-		// Appoint e-commerce : marchand avec un vrai site peu accessible → angle accessibilité (EAA).
-		elseif ( $marchand && 'real' === $etat && $a11y_sc >= 0 && $a11y_sc < 70 && '' !== $a11y_cst ) { $angle = 'accessibilite'; }
-		elseif ( 'real' !== $etat && ! $site ) { $angle = 'creation'; }
-		elseif ( 'real' !== $etat )    { $angle = 'creation'; }
-		// FILON (29/10) : tout pro qui a déjà un vrai site → SÉCURITÉ + CONFORMITÉ (RGPD art. 32),
-		// le moteur du filon, à la place du générique « refonte ». cf docs/FILON.md.
-		else                           { $angle = 'conformite'; }
+		$angle    = ag_closer_angle( $p );
 
 		$consigne_angle = '';
 		if ( 'accessibilite' === $angle ) {
@@ -419,6 +437,22 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 				. "sans denigrer son travail actuel.\n";
 		}
 
+		/* Premier message : l'intention par defaut parle de « montrer a quoi
+		   ressemblerait son site ». Vrai pour l'angle creation seulement. Pour
+		   les autres, elle contredisait l'angle (rapport, securite) et l'IA
+		   recevait deux consignes opposees. */
+		$intention = (string) $etape['intention'];
+		$premier   = 0 === (int) ( $p['closer_step'] ?? 0 );
+		$bouton    = '';
+		if ( $premier && 'creation' !== $angle ) {
+			$intention = "Premier contact. Tu as REGARDE son site. Dis UNE chose precise et vraie sur ce que tu as vu, puis fais la proposition prevue par l'ANGLE ci-dessus, et seulement celle-la. Ne propose ni maquette ni refonte de son site. Trois phrases maximum.";
+			if ( $site ) {
+				$bouton = "- Un bouton « Voir le rapport de mon site » est ajoute automatiquement sous ton message : il ouvre le test gratuit, deja rempli avec l'adresse de son site. Tu peux y renvoyer en une courte phrase (« le bouton ci-dessous »). N'ecris aucune adresse web toi-meme.\n";
+			}
+		} elseif ( $premier && $site ) {
+			$bouton = "- Un bouton « Voir une maquette de mon site » est ajoute automatiquement sous ton message. Tu peux y renvoyer en une courte phrase (« le bouton ci-dessous »). N'ecris aucune adresse web toi-meme.\n";
+		}
+
 		$systeme = "Tu ecris un email de prospection B2B en francais, pour Alliance Groupe, une petite agence qui cree des sites et securise des sites pour des artisans, des independants et des professionnels.\n"
 			. "REGLES ABSOLUES :\n"
 			. "- Vouvoiement. Le tutoiement est interdit.\n"
@@ -431,6 +465,8 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 			. "- Pas de flatterie creuse, pas de « j'espere que vous allez bien ».\n"
 			. "- Court : un email de prospection long n'est pas lu.\n"
 			. "- Ecris comme un professionnel ecrit a un autre, pas comme un service marketing.\n"
+			. "- Francais soigne, avec TOUS les accents (é, è, à, ç...). Aucun tiret long, ni dans l'objet ni dans le texte.\n"
+			. $bouton
 			. $consigne_angle
 			. ( $avocat ? "- Le destinataire est AVOCAT : ton confraternel, sobre, aucune sollicitation agressive, aucune promesse de resultat.\n" : '' )
 			. "SORTIE : premiere ligne « OBJET: ... », puis une ligne vide, puis le corps en texte brut. Pas de HTML, pas de signature (elle est ajoutee ensuite).";
@@ -449,7 +485,7 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 				? "Points d'accessibilite releves (factuels, a citer avec tact) : " . $a11y_cst . ".\n"
 					. ( $a11y_sc >= 0 ? 'Score d\'accessibilite indicatif : ' . $a11y_sc . "/100.\n" : '' )
 				: '' )
-			. "\nIntention de CE message : " . $etape['intention'];
+			. "\nIntention de CE message : " . $intention;
 
 		$opts = array( 'max_tokens' => 700, 'temperature' => 0.75, 'timeout' => 45 );
 		if ( function_exists( 'ag_ia_model' ) ) { $opts['model'] = ag_ia_model( 'fast' ); }
@@ -465,7 +501,10 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 			$objet = trim( $m[1] );
 			$txt   = trim( substr( $txt, strlen( $m[0] ) ) );
 		}
-		if ( '' === $objet ) { $objet = $nom ? ( 'Votre visibilite en ligne — ' . $nom ) : 'Votre visibilite en ligne'; }
+		if ( '' === $objet ) { $objet = $nom ? ( 'Votre visibilité en ligne, ' . $nom ) : 'Votre visibilité en ligne'; }
+		// Aucun tiret long dans ce qui part chez un prospect, quoi qu'ait écrit l'IA.
+		$objet = trim( preg_replace( '/\s*[—–]\s*/u', ', ', $objet ) );
+		$txt   = preg_replace( '/\s*—\s*/u', ', ', $txt );
 		return array( 'objet' => $objet, 'corps' => $txt );
 	}
 }
@@ -481,10 +520,10 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 		$marchand = function_exists( 'ag_closer_est_marchand' ) && ag_closer_est_marchand( $p );
 		if ( $marchand && '' !== $a11y_cst ) {
 			$corps = "Bonjour,\n\n"
-				. 'En regardant le site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", j'ai note quelques points d'accessibilite : " . $a11y_cst . ".\n\n"
-				. "Depuis juin 2025, l'accessibilite des sites marchands est une obligation. Je peux vous envoyer votre rapport (score d'accessibilite et points a corriger), sans engagement.\n\n"
-				. "Si cela ne vous interesse pas, le lien en bas de ce message me le fait savoir definitivement.";
-			return array( 'objet' => ( $nom ? 'Accessibilite de votre site — ' . $nom : 'Accessibilite de votre site' ), 'corps' => $corps );
+				. 'En regardant le site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", j'ai noté quelques points d'accessibilité : " . $a11y_cst . ".\n\n"
+				. "Depuis juin 2025, l'accessibilité des sites marchands est une obligation. Je peux vous envoyer votre rapport (score d'accessibilité et points à corriger), sans engagement.\n\n"
+				. "Si cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
+			return array( 'objet' => ( $nom ? 'Accessibilité de votre site, ' . $nom : 'Accessibilité de votre site' ), 'corps' => $corps );
 		}
 
 		// Repli angle CONFORMITE (pro avec un vrai site : le moteur du filon, cf docs/FILON.md).
@@ -497,21 +536,21 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 		$pro_web_g = function_exists( 'ag_closer_est_pro_web' ) && ag_closer_est_pro_web( $p );
 		if ( 'real' === $etat_g && ! $pro_web_g ) {
 			$corps = "Bonjour,\n\n"
-				. 'En regardant le site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", je me suis pose une question simple, "
-				. "que je pose a beaucoup de professionnels : en cas d'incident sur vos donnees, pourriez-vous prouver "
-				. "aujourd'hui les mesures de securite que vous avez prises ?\n\n"
-				. "La reglementation (RGPD, article 32) rend chaque professionnel responsable de la securite des donnees "
-				. "qu'il traite. Je peux vous envoyer le rapport « Tester mon site » : un etat des lieux de surface "
-				. "(certificat, en-tetes de securite, bandeau cookies), sans aucune intrusion, avec les points a verifier.\n\n"
-				. "Si cela ne vous interesse pas, le lien en bas de ce message me le fait savoir definitivement.";
-			return array( 'objet' => ( $nom ? 'La securite de votre site — ' . $nom : 'La securite de votre site' ), 'corps' => $corps );
+				. 'En regardant le site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", je me suis posé une question simple, "
+				. "que je pose à beaucoup de professionnels : en cas d'incident sur vos donnees, pourriez-vous prouver "
+				. "aujourd'hui les mesures de sécurité que vous avez prises ?\n\n"
+				. "La réglementation (RGPD, article 32) rend chaque professionnel responsable de la sécurité des données "
+				. "qu'il traite. Je peux vous envoyer le rapport « Tester mon site » : un état des lieux de surface "
+				. "(certificat, en-têtes de sécurité, bandeau cookies), sans aucune intrusion, avec les points à vérifier.\n\n"
+				. "Si cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
+			return array( 'objet' => ( $nom ? 'La sécurité de votre site, ' . $nom : 'La sécurité de votre site' ), 'corps' => $corps );
 		}
 
 		$corps = "Bonjour,\n\n"
-			. 'Je suis tombe sur ' . ( $nom ? $nom : 'votre entreprise' ) . ( $ville ? ' a ' . $ville : '' ) . ", et je n'ai pas trouve de site a jour.\n\n"
-			. "Nous construisons des sites pour des artisans et des independants. Si vous voulez voir a quoi ressemblerait le votre, je peux vous en montrer une maquette, sans engagement.\n\n"
-			. "Si cela ne vous interesse pas, le lien en bas de ce message me le fait savoir definitivement.";
-		return array( 'objet' => ( $nom ? 'Votre site — ' . $nom : 'Votre site' ), 'corps' => $corps );
+			. 'Je suis tombé sur ' . ( $nom ? $nom : 'votre entreprise' ) . ( $ville ? ' à ' . $ville : '' ) . ", et je n'ai pas trouvé de site à jour.\n\n"
+			. "Nous construisons des sites pour des artisans et des indépendants. Si vous voulez voir à quoi ressemblerait le vôtre, je peux vous en montrer une maquette, sans engagement.\n\n"
+			. "Si cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
+		return array( 'objet' => ( $nom ? 'Votre site, ' . $nom : 'Votre site' ), 'corps' => $corps );
 	}
 }
 
@@ -540,7 +579,19 @@ if ( ! function_exists( 'ag_closer_envoyer' ) ) {
 		if ( function_exists( 'ag_email_button' ) ) {
 			$etape_idx = (int) ( $p['closer_step'] ?? 0 );
 			$site_p    = trim( (string) ( $p['website'] ?? '' ) );
-			if ( 0 === $etape_idx ) {
+			$angle_p   = ag_closer_angle( $p );
+			if ( 0 === $etape_idx && $site_p && 'creation' !== $angle_p ) {
+				/* Il a deja un vrai site : le message parle de securite et de
+				   preuve, pas de refaire son site. Le bouton ouvre donc le test
+				   gratuit, adresse deja remplie. Il reste a cliquer lui-meme sur
+				   « Tester mon site » (son accord), rien ne se lance sans lui.
+				   Lien signe : son test remonte sur sa fiche. */
+				$lien_test = add_query_arg( 'url', rawurlencode( $site_p ), home_url( '/tester-mon-site/' ) );
+				if ( function_exists( 'ag_refais_lien_args' ) ) {
+					$lien_test = add_query_arg( ag_refais_lien_args( (string) ( $p['id'] ?? '' ) ), $lien_test );
+				}
+				$corps_html .= ag_email_button( 'Voir le rapport de mon site', $lien_test );
+			} elseif ( 0 === $etape_idx ) {
 				$lien_maq = $site_p
 					? add_query_arg( 'url', rawurlencode( $site_p ), home_url( '/refais-mon-site' ) )
 					: home_url( '/refais-mon-site' );
@@ -551,17 +602,17 @@ if ( ! function_exists( 'ag_closer_envoyer' ) ) {
 				}
 				$corps_html .= ag_email_button( 'Voir une maquette de mon site', $lien_maq );
 			} elseif ( 2 === $etape_idx && $site_p ) {
-				$lien_audit = add_query_arg( 'url', $site_p, home_url( '/audit-seo' ) );
-				$corps_html .= ag_email_button( 'Voir le detail de ce que j\'ai trouve sur votre site', $lien_audit );
+				$lien_audit = add_query_arg( 'url', rawurlencode( $site_p ), home_url( '/audit-seo' ) );
+				$corps_html .= ag_email_button( 'Voir le détail de ce que j\'ai trouvé sur votre site', $lien_audit );
 			}
 		}
 		/* La mention et le lien d'opposition ne sont PAS optionnels : c'est ce
 		   qui separe une prospection d'un spam, en droit comme en fait. */
 		$corps_html .= '<p style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a8a94;'
 			. 'border-top:1px solid rgba(255,255,255,.12);padding-top:14px;margin-top:22px;">'
-			. 'Ce message vous est adresse par un systeme automatise d\'Alliance Groupe, parce que votre entreprise figure dans un annuaire public. '
-			. 'Vos coordonnees ne sont ni revendues ni cedees.<br>'
-			. '<a href="' . esc_url( $stop ) . '" style="color:#D4B45C;">Ne plus jamais recevoir de message de notre part</a> : un seul clic, rien a ecrire.</p>';
+			. 'Ce message vous est adressé par un système automatisé d\'Alliance Groupe, parce que votre entreprise figure dans un annuaire public. '
+			. 'Vos coordonnées ne sont ni revendues ni cédées.<br>'
+			. '<a href="' . esc_url( $stop ) . '" style="color:#D4B45C;">Ne plus jamais recevoir de message de notre part</a> : un seul clic, rien à écrire.</p>';
 
 		$sujet    = (string) $msg['objet'];
 		// Max l'expérimentateur : variante d'objet (A/B), collante par prospect, mesurée par Léa.

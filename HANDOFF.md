@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-04 — branche de travail : `claude/gallant-turing-0wqi2t` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-05 — branche de travail : `claude/gallant-turing-lfuxbe` (tampon auto à chaque commit).
+
+> **05/12 : dans le premier mail d'Hugo, pour un professionnel qui a déjà un site (le filon sécurité et conformité), le texte proposait le rapport « Tester mon site » mais le bouton disait « Voir une maquette de mon site ».** Corrigé : le bouton devient « Voir le rapport de mon site », ouvre le test avec l'adresse déjà remplie, le test remonte sur la fiche du prospect, Fabrice reçoit l'alerte « PROSPECT CHAUD » avec le score, et une commande du rapport à 49 € met à jour cette même fiche (`inc/ag-closer.php`, `inc/ag-tester.php`). Sans vrai site, le bouton maquette reste. Messages de repli réécrits avec accents. À constater en ligne après la SYNC, sur le prochain premier mail d'Hugo. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits (sans eux, le rapport à 49 € commandé ne peut pas être payé en ligne). Détail : journal du 05/12 dans `CARTOGRAPHIE.md`.
 
 > **04/12 : une fois les 9,90 € payés, la maquette achetée pouvait disparaître (stockage de 30 jours, vidé aussi par une purge de cache) et le client pouvait payer une deuxième fois en revenant la voir.** Corrigé : la maquette payée est gardée pour de bon, sa page affiche « Commande reçue, en ligne sous 24 heures » sans bouton de paiement, et l'écran Pilotage, Maquettes payées propose « Télécharger le fichier » avec le mode d'emploi en 4 étapes (`inc/ag-refais-acces.php`). Email du client réécrit avec accents. À constater en ligne après la SYNC. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 04/12 dans `CARTOGRAPHIE.md`.
 

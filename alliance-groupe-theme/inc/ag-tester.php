@@ -254,6 +254,54 @@ if ( ! function_exists( 'ag_quicktest' ) ) {
 		) );
 	}
 }
+if ( ! function_exists( 'ag_tester_prospect_test' ) ) {
+	/**
+	 * Un prospect d'Hugo vient de tester son site depuis le bouton du message.
+	 * Sa fiche est marquée. Au premier test : journal du tunnel, journal
+	 * d'activité et alerte sur le téléphone de Fabrice, avec quoi faire.
+	 */
+	function ag_tester_prospect_test( $id, $url, $score, $result_url ) {
+		$list = (array) get_option( 'ag_prospects', array() );
+		foreach ( $list as $i => $p ) {
+			if ( ( $p['id'] ?? '' ) !== $id || '' === $id ) { continue; }
+			$premier = empty( $p['test_vu'] );
+			$list[ $i ]['test_vu']    = time();
+			$list[ $i ]['test_score'] = (int) $score;
+			$list[ $i ]['test_lien']  = (string) $result_url;
+			$list[ $i ]['test_clics'] = (int) ( $p['test_clics'] ?? 0 ) + 1;
+			if ( $premier ) {
+				$list[ $i ]['notes'] = trim( ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' )
+					. ' : a testé son site depuis le message, score ' . (int) $score . '/100. Son résultat : ' . $result_url );
+			}
+			update_option( 'ag_prospects', $list, false );
+			if ( ! $premier ) { return; }
+
+			do_action( 'ag_funnel_event', 'clicked', array(
+				'metier'   => (string) ( $p['type'] ?? '' ),
+				'ville'    => (string) ( $p['city'] ?? '' ),
+				'etape'    => (int) ( $p['closer_step'] ?? 0 ),
+				'variante' => (string) ( $p['ab'] ?? '' ),
+			) );
+			$qui = (string) ( $p['name'] ?? '' ) . ( ! empty( $p['type'] ) ? ', ' . $p['type'] : '' ) . ( ! empty( $p['city'] ) ? ', ' . $p['city'] : '' );
+			if ( function_exists( 'ag_activity_log' ) ) {
+				ag_activity_log( 'Test du site depuis le message : ' . $qui . ', score ' . (int) $score . '/100' );
+			}
+			if ( function_exists( 'ag_push' ) ) {
+				$tel = trim( (string) ( $p['phone'] ?? '' ) );
+				if ( function_exists( 'ag_refais_lien_sans_appel' ) && ag_refais_lien_sans_appel( $p ) ) {
+					$quoi = 'Avocat : pas d\'appel. Lui écrire par email : ' . (string) ( $p['email'] ?? '' );
+				} elseif ( '' !== $tel ) {
+					$quoi = 'A appeler maintenant : ' . $tel;
+				} else {
+					$quoi = 'Pas de téléphone sur la fiche. Lui écrire : ' . (string) ( $p['email'] ?? '' );
+				}
+				ag_push( 'PROSPECT CHAUD', $qui . ' vient de tester son site (' . $url . ') depuis le message d\'Hugo : score '
+					. (int) $score . '/100. ' . $quoi . '. Son résultat : ' . $result_url );
+			}
+			return;
+		}
+	}
+}
 if ( ! function_exists( 'ag_tester_run' ) ) {
 	function ag_tester_run() {
 		$retour = home_url( '/tester-mon-site/' );
@@ -273,11 +321,20 @@ if ( ! function_exists( 'ag_tester_run' ) ) {
 		$tel    = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
 		if ( ! $url ) { wp_safe_redirect( $retour . '?err=url#ag-tester-form' ); exit; }
 
+		/* Prospect venu par le bouton du message d'Hugo (lien signé) : on le
+		   reconnaît. Son adresse email, déjà connue, préremplit la commande du
+		   rapport, et son test remonte sur SA fiche (pas de doublon). */
+		$connu = null;
+		if ( ! empty( $_POST['ag_p'] ) && ! empty( $_POST['ag_k'] ) && function_exists( 'ag_refais_lien_prospect' ) ) {
+			$connu = ag_refais_lien_prospect( wp_unslash( $_POST['ag_p'] ), wp_unslash( $_POST['ag_k'] ) );
+		}
+
 		$audit = function_exists( 'ag_audit_run' ) ? ag_audit_run( $url ) : array( 'url' => $url, 'checks' => array(), 'score' => 0, 'ts' => time() );
 		$aid   = wp_hash( $url . '|' . microtime() );
 		set_transient( 'ag_tester_' . $aid, array(
 			'audit'  => $audit,
-			'email'  => $email,
+			'prospect_id' => $connu ? (string) ( $connu['id'] ?? '' ) : '',
+			'email'  => ( $connu && ! $email ) ? sanitize_email( (string) ( $connu['email'] ?? '' ) ) : $email,
 			'prenom' => $prenom,
 			'phone'  => $tel,
 			'auth_at'=> current_time( 'mysql' ),
@@ -305,7 +362,19 @@ if ( ! function_exists( 'ag_tester_run' ) ) {
 				'notes' => 'A testé son site le ' . current_time( 'd/m/Y H:i' ) . ' — score ' . ( $audit['score'] ?? 0 ) . '/100',
 			) );
 		}
+		$base       = ! empty( $_POST['result_page'] ) ? esc_url_raw( wp_unslash( $_POST['result_page'] ) ) : ( wp_get_referer() ?: home_url( '/tester-mon-site' ) );
+		/* Le résultat s'ouvre sur une adresse propre : sans l'adresse du site ni
+		   le lien signé du message, pour qu'un lien transféré ne porte rien. */
+		$base       = remove_query_arg( array( 'url', 'ag_p', 'ag_k', 'err', 'aid', 'rapport', 'ok', 'expert' ), $base );
+		$result_url = add_query_arg( array( 'aid' => $aid ), $base );
+
 		$lead_lbl = $prenom ?: ( $email ?: ( wp_parse_url( $url, PHP_URL_HOST ) ?: $url ) );
+		if ( $connu ) {
+			// Fiche marquée + alerte « prospect chaud » : remplace l'alerte anonyme ci-dessous.
+			ag_tester_prospect_test( (string) ( $connu['id'] ?? '' ), $url, (int) ( $audit['score'] ?? 0 ), $result_url );
+			wp_safe_redirect( $result_url );
+			exit;
+		}
 		$tg_lead = '🔍 Nouveau test de site' . "\n" . $lead_lbl . ' — ' . $url . ' — score ' . ( $audit['score'] ?? 0 ) . '/100' . ( $tel ? "\n📞 " . $tel : '' );
 		$tg_sec_chat = ag_tester_opt( 'tg_sec' );
 		if ( $tg_sec_chat && function_exists( 'ag_tg_send' ) ) {
@@ -313,9 +382,6 @@ if ( ! function_exists( 'ag_tester_run' ) ) {
 		} elseif ( function_exists( 'ag_push' ) ) {
 			ag_push( '🔍 Nouveau test de site', $lead_lbl . ' — ' . $url . ' — score ' . ( $audit['score'] ?? 0 ) . '/100' );
 		}
-
-		$base       = ! empty( $_POST['result_page'] ) ? esc_url_raw( wp_unslash( $_POST['result_page'] ) ) : ( wp_get_referer() ?: home_url( '/tester-mon-site' ) );
-		$result_url = add_query_arg( array( 'aid' => $aid ), $base );
 
 		// Email d'aperçu (flouté) — AUCUNE facture ici, simple diagnostic.
 		$score = (int) ( $audit['score'] ?? 0 );
@@ -393,7 +459,21 @@ if ( ! function_exists( 'ag_tester_order' ) ) {
 		$pay_url    = $pay_real ?: home_url( '/contact' );
 
 		// Fiche CRM : un acheteur est le prospect le plus chaud, il doit apparaître dans le suivi.
-		if ( function_exists( 'ag_prospect_add_record' ) ) {
+		$note_cmd = 'A commandé le rapport complet (' . number_format_i18n( $price, 0 ) . ' €) le ' . current_time( 'd/m/Y H:i' ) . ', facture ' . $invoice_no;
+		$fiche_ok = false;
+		if ( ! empty( $data['prospect_id'] ) ) {
+			// Prospect d'Hugo : c'est SA fiche qui passe en « intéressé » (pas de doublon, plus de relance à froid).
+			$liste = (array) get_option( 'ag_prospects', array() );
+			foreach ( $liste as $i => $pp ) {
+				if ( ( $pp['id'] ?? '' ) !== $data['prospect_id'] ) { continue; }
+				if ( ! in_array( (string) ( $pp['status'] ?? '' ), array( 'client', 'ne_pas_contacter' ), true ) ) { $liste[ $i ]['status'] = 'interesse'; }
+				$liste[ $i ]['notes'] = trim( ( $pp['notes'] ?? '' ) . "\n" . $note_cmd . ( $email !== ( $pp['email'] ?? '' ) ? ' (email donné à la commande : ' . $email . ')' : '' ) );
+				update_option( 'ag_prospects', $liste, false );
+				$fiche_ok = true;
+				break;
+			}
+		}
+		if ( ! $fiche_ok && function_exists( 'ag_prospect_add_record' ) ) {
 			ag_prospect_add_record( array(
 				'name' => $nom ?: $email, 'email' => $email, 'phone' => (string) ( $data['phone'] ?? '' ), 'website' => $url,
 				'source' => 'commande-rapport', 'status' => 'interesse',
@@ -655,7 +735,21 @@ if ( ! function_exists( 'ag_tester_render_form' ) ) {
 					<?php endif; ?>
 					<?php wp_nonce_field( 'ag_tester' ); ?>
 					<input type="text" name="hp_field" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-					<input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="url" name="site_url" required autofocus placeholder="monsite.fr" style="<?php echo $in; // phpcs:ignore ?>">
+					<?php
+					/* Arrivée par le bouton du message d'Hugo : l'adresse du site est
+					   déjà remplie et le lien signé suit le formulaire. Rien ne se lance
+					   tout seul : c'est le clic du visiteur qui vaut accord. */
+					$ag_t_pre = '';
+					if ( isset( $_GET['url'] ) && function_exists( 'ag_site_url_clean' ) ) {
+						$ag_t_pre = (string) ag_site_url_clean( rawurldecode( (string) wp_unslash( $_GET['url'] ) ) );
+					}
+					$ag_t_p = isset( $_GET['ag_p'] ) ? sanitize_text_field( rawurldecode( (string) wp_unslash( $_GET['ag_p'] ) ) ) : '';
+					$ag_t_k = isset( $_GET['ag_k'] ) ? sanitize_text_field( (string) wp_unslash( $_GET['ag_k'] ) ) : '';
+					if ( '' !== $ag_t_p && '' !== $ag_t_k ) : ?>
+					<input type="hidden" name="ag_p" value="<?php echo esc_attr( $ag_t_p ); ?>">
+					<input type="hidden" name="ag_k" value="<?php echo esc_attr( $ag_t_k ); ?>">
+					<?php endif; ?>
+					<input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="url" name="site_url" required autofocus placeholder="monsite.fr" value="<?php echo esc_attr( preg_replace( '#^https?://#i', '', $ag_t_pre ) ); ?>" style="<?php echo $in; // phpcs:ignore ?>">
 					<button type="submit" style="margin-top:6px;padding:18px 36px;background:linear-gradient(135deg,#F37A1F,#D4B45C);color:#0a0a0f;font-weight:800;border:none;border-radius:999px;font-size:1.05rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:0 12px 32px rgba(243,122,31,.35)">🔍 Analyser mon site gratuitement →</button>
 					<p style="color:rgba(255,255,255,.5);font-size:.8rem;text-align:center;margin:12px 0 0">Diagnostic <strong style="color:rgba(255,255,255,.7)">non-intrusif</strong> : on lit uniquement vos pages publiques (comme un visiteur). Résultat immédiat, sans inscription.</p>
 				</form>
