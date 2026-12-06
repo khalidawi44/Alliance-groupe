@@ -121,6 +121,37 @@ if ( ! function_exists( 'ag_closer_sequence' ) ) {
 		);
 	}
 }
+if ( ! function_exists( 'ag_closer_bouton' ) ) {
+	/**
+	 * Le bouton place sous un message de la sequence : array( libelle, lien ) ou null.
+	 *
+	 * Une seule regle pour les quatre messages, pour que le texte et le bouton
+	 * disent toujours la meme chose :
+	 * - il a deja un vrai site : le rapport « Tester mon site », adresse deja remplie ;
+	 * - il n'en a pas : la maquette de son site.
+	 * Le lien est signe : le prospect est reconnu, on ne lui redemande pas son
+	 * email, et son clic remonte sur SA fiche avec l'alerte « PROSPECT CHAUD ».
+	 * Messages concernes : le 1er, le 3e (apport de valeur) et le 4e (la porte
+	 * laissee ouverte). Le 2e pose une question fermee : on y repond par retour de mail.
+	 */
+	function ag_closer_bouton( $p, $etape_idx ) {
+		$etape_idx = (int) $etape_idx;
+		if ( ! in_array( $etape_idx, array( 0, 2, 3 ), true ) ) { return null; }
+		$site = trim( (string) ( $p['website'] ?? '' ) );
+		$id   = (string) ( $p['id'] ?? '' );
+		$args = ( $site && function_exists( 'ag_refais_lien_args' ) ) ? ag_refais_lien_args( $id ) : array();
+		if ( $site && 'creation' !== ag_closer_angle( $p ) ) {
+			$lien = add_query_arg( 'url', rawurlencode( $site ), home_url( '/tester-mon-site/' ) );
+			return array( 'Voir le rapport de mon site', $args ? add_query_arg( $args, $lien ) : $lien );
+		}
+		if ( $site ) {
+			$lien = add_query_arg( 'url', rawurlencode( $site ), home_url( '/refais-mon-site' ) );
+			return array( 'Voir une maquette de mon site', $args ? add_query_arg( $args, $lien ) : $lien );
+		}
+		/* Rien en ligne : la page de la maquette au premier message seulement. */
+		return 0 === $etape_idx ? array( 'Voir une maquette de mon site', home_url( '/refais-mon-site' ) ) : null;
+	}
+}
 if ( ! function_exists( 'ag_closer_est_avocat' ) ) {
 	/** Avocat : email ou courrier uniquement. Meme test que le reste du CRM. */
 	function ag_closer_est_avocat( $p ) {
@@ -446,11 +477,15 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		$bouton    = '';
 		if ( $premier && 'creation' !== $angle ) {
 			$intention = "Premier contact. Tu as REGARDE son site. Dis UNE chose precise et vraie sur ce que tu as vu, puis fais la proposition prevue par l'ANGLE ci-dessus, et seulement celle-la. Ne propose ni maquette ni refonte de son site. Trois phrases maximum.";
-			if ( $site ) {
-				$bouton = "- Un bouton « Voir le rapport de mon site » est ajoute automatiquement sous ton message : il ouvre le test gratuit, deja rempli avec l'adresse de son site. Tu peux y renvoyer en une courte phrase (« le bouton ci-dessous »). N'ecris aucune adresse web toi-meme.\n";
-			}
-		} elseif ( $premier && $site ) {
-			$bouton = "- Un bouton « Voir une maquette de mon site » est ajoute automatiquement sous ton message. Tu peux y renvoyer en une courte phrase (« le bouton ci-dessous »). N'ecris aucune adresse web toi-meme.\n";
+		}
+		/* Le bouton reellement ajoute a l'envoi (meme fonction des deux cotes) :
+		   l'IA sait ce qu'il y a sous son texte et ne promet rien d'autre. */
+		$btn = ag_closer_bouton( $p, (int) ( $p['closer_step'] ?? 0 ) );
+		if ( $btn ) {
+			$quoi   = false !== strpos( $btn[1], 'tester-mon-site' )
+				? "il ouvre le test gratuit de son site, deja rempli avec son adresse"
+				: "il ouvre une maquette de son site";
+			$bouton = "- Un bouton « " . $btn[0] . " » est ajoute automatiquement sous ton message : " . $quoi . ". Tu peux y renvoyer en une courte phrase (« le bouton ci-dessous »), sans proposer autre chose. N'ecris aucune adresse web toi-meme.\n";
 		}
 
 		$systeme = "Tu ecris un email de prospection B2B en francais, pour Alliance Groupe, une petite agence qui cree des sites et securise des sites pour des artisans, des independants et des professionnels.\n"
@@ -515,6 +550,41 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 		$nom   = (string) ( $p['name'] ?? '' );
 		$ville = (string) ( $p['city'] ?? '' );
 
+		/* Relances : sans IA, les trois messages suivants ne doivent pas
+		   repeter le premier mot pour mot. Un texte propre a chaque etape,
+		   qui dit la meme chose que le bouton place dessous. */
+		$idx = (int) ( $p['closer_step'] ?? 0 );
+		if ( $idx >= 1 ) {
+			$btn_r  = function_exists( 'ag_closer_bouton' ) ? ag_closer_bouton( $p, $idx ) : null;
+			$test_r = $btn_r && false !== strpos( $btn_r[1], 'tester-mon-site' );
+			$sujet  = $test_r ? 'le rapport de votre site' : 'la maquette de votre site';
+			$fin    = "\n\nSi cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
+			if ( 1 === $idx ) {
+				$a_site = '' !== trim( (string) ( $p['website'] ?? '' ) ) && 'creation' !== ag_closer_angle( $p );
+				$corps  = "Bonjour,\n\n"
+					. ( $a_site
+						? "Je vous ai écrit il y a quelques jours au sujet de votre site. Souhaitez-vous que je vous envoie son rapport, gratuit et sans engagement ? Un simple oui en réponse suffit."
+						: "Je vous ai écrit il y a quelques jours au sujet de votre site. Souhaitez-vous que je vous en montre une maquette ? Un simple oui en réponse suffit." )
+					. $fin;
+				return array( 'objet' => ( $nom ? 'Une question, ' . $nom : 'Une question' ), 'corps' => $corps );
+			}
+			if ( 2 === $idx ) {
+				$corps = "Bonjour,\n\n"
+					. ( $test_r
+						? "Un point utile, que vous fassiez appel à nous ou non : le test de votre site est gratuit et ne demande aucune inscription. Il donne un score et la liste des points à vérifier (certificat, en-têtes de sécurité, bandeau cookies), sans aucune intrusion. Le bouton ci-dessous l'ouvre avec votre adresse déjà remplie."
+						: ( $btn_r
+							? "Un point utile, que vous fassiez appel à nous ou non : la plupart des clients cherchent un professionnel sur leur téléphone avant d'appeler, et une page claire avec vos horaires, vos tarifs et un bouton d'appel fait souvent la différence. Le bouton ci-dessous vous montre ce que cela donnerait pour vous."
+							: "Un point utile, que vous fassiez appel à nous ou non : la plupart des clients cherchent un professionnel sur leur téléphone avant d'appeler. Une fiche Google à jour, avec vos horaires et quelques photos, est gratuite et aide déjà beaucoup." ) )
+					. $fin;
+				return array( 'objet' => ( $nom ? 'Un point utile pour ' . $nom : 'Un point utile pour votre activité' ), 'corps' => $corps );
+			}
+			$corps = "Bonjour,\n\n"
+				. "C'est mon dernier message : vous n'entendrez plus parler de nous, sauf si vous le souhaitez. "
+				. ( $btn_r ? ucfirst( $sujet ) . ' reste disponible par le bouton ci-dessous, et une réponse à ce mail me parvient directement.' : 'Si le sujet revient un jour, une réponse à ce mail me parvient directement.' )
+				. "\n\nBonne continuation.";
+			return array( 'objet' => ( $nom ? 'Dernier message, ' . $nom : 'Dernier message' ), 'corps' => $corps );
+		}
+
 		// Repli angle ACCESSIBILITE (marchand avec un vrai site peu accessible).
 		$a11y_cst = trim( (string) ( $p['a11y_constat'] ?? '' ) );
 		$marchand = function_exists( 'ag_closer_est_marchand' ) && ag_closer_est_marchand( $p );
@@ -537,7 +607,7 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 		if ( 'real' === $etat_g && ! $pro_web_g ) {
 			$corps = "Bonjour,\n\n"
 				. 'En regardant le site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", je me suis posé une question simple, "
-				. "que je pose à beaucoup de professionnels : en cas d'incident sur vos donnees, pourriez-vous prouver "
+				. "que je pose à beaucoup de professionnels : en cas d'incident sur vos données, pourriez-vous prouver "
 				. "aujourd'hui les mesures de sécurité que vous avez prises ?\n\n"
 				. "La réglementation (RGPD, article 32) rend chaque professionnel responsable de la sécurité des données "
 				. "qu'il traite. Je peux vous envoyer le rapport « Tester mon site » : un état des lieux de surface "
@@ -571,40 +641,10 @@ if ( ! function_exists( 'ag_closer_envoyer' ) ) {
 
 		$corps_html = '<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.65;color:#e8e6e0;white-space:pre-line;">'
 			. esc_html( $msg['corps'] ) . '</p>';
-		/* Les deux outils de la maison, branches sur le site DU prospect :
-		   - 1er mail : la maquette de son site, deja preremplie (un clic, il le voit refait).
-		   - 3e mail (apport de valeur) : l'audit de son site, formulaire prerempli
-		     (il laisse son email pour voir le rapport -> lead capture). Surface only.
-		   Sans site en ligne, ces deux liens n'ont pas de sens : on ne les met pas. */
+		/* Le bouton : une seule regle pour toute la sequence, voir ag_closer_bouton(). */
 		if ( function_exists( 'ag_email_button' ) ) {
-			$etape_idx = (int) ( $p['closer_step'] ?? 0 );
-			$site_p    = trim( (string) ( $p['website'] ?? '' ) );
-			$angle_p   = ag_closer_angle( $p );
-			if ( 0 === $etape_idx && $site_p && 'creation' !== $angle_p ) {
-				/* Il a deja un vrai site : le message parle de securite et de
-				   preuve, pas de refaire son site. Le bouton ouvre donc le test
-				   gratuit, adresse deja remplie. Il reste a cliquer lui-meme sur
-				   « Tester mon site » (son accord), rien ne se lance sans lui.
-				   Lien signe : son test remonte sur sa fiche. */
-				$lien_test = add_query_arg( 'url', rawurlencode( $site_p ), home_url( '/tester-mon-site/' ) );
-				if ( function_exists( 'ag_refais_lien_args' ) ) {
-					$lien_test = add_query_arg( ag_refais_lien_args( (string) ( $p['id'] ?? '' ) ), $lien_test );
-				}
-				$corps_html .= ag_email_button( 'Voir le rapport de mon site', $lien_test );
-			} elseif ( 0 === $etape_idx ) {
-				$lien_maq = $site_p
-					? add_query_arg( 'url', rawurlencode( $site_p ), home_url( '/refais-mon-site' ) )
-					: home_url( '/refais-mon-site' );
-				/* Lien signe : le prospect est reconnu, sa maquette s'ouvre sans
-				   lui redemander son email, et son clic remonte sur sa fiche. */
-				if ( $site_p && function_exists( 'ag_refais_lien_args' ) ) {
-					$lien_maq = add_query_arg( ag_refais_lien_args( (string) ( $p['id'] ?? '' ) ), $lien_maq );
-				}
-				$corps_html .= ag_email_button( 'Voir une maquette de mon site', $lien_maq );
-			} elseif ( 2 === $etape_idx && $site_p ) {
-				$lien_audit = add_query_arg( 'url', rawurlencode( $site_p ), home_url( '/audit-seo' ) );
-				$corps_html .= ag_email_button( 'Voir le détail de ce que j\'ai trouvé sur votre site', $lien_audit );
-			}
+			$btn = ag_closer_bouton( $p, (int) ( $p['closer_step'] ?? 0 ) );
+			if ( $btn ) { $corps_html .= ag_email_button( $btn[0], $btn[1] ); }
 		}
 		/* La mention et le lien d'opposition ne sont PAS optionnels : c'est ce
 		   qui separe une prospection d'un spam, en droit comme en fait. */
