@@ -67,6 +67,7 @@ get_header();
                     <form class="ag-form" id="ag-contact-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="POST">
                         <input type="hidden" name="action" value="ag_contact_form">
                         <?php wp_nonce_field('ag_contact_nonce', 'ag_nonce'); ?>
+                        <input type="hidden" name="origine" id="ag-origine" value="">
 
                         <div class="ag-form__row">
                             <div class="ag-form__group">
@@ -97,6 +98,7 @@ get_header();
                                 <option value="publicite">Publicité Digitale</option>
                                 <option value="branding">Branding</option>
                                 <option value="conseil">Conseil Stratégique</option>
+                                <option value="correction-audit">Correction de mon site après l'audit</option>
                                 <option value="maintenance-serenite">Maintenance : formule Sérénité</option>
                                 <option value="maintenance-protection">Maintenance : formule Protection</option>
                                 <option value="maintenance-conformite">Maintenance : formule Conformité</option>
@@ -136,12 +138,34 @@ get_header();
                             ko.hidden = false;
                             try { ko.scrollIntoView({ block: 'center' }); } catch (e) {}
                         }
+                        var sel = document.getElementById('ag-service');
+                        var msg = document.getElementById('ag-message');
+                        var ori = document.getElementById('ag-origine');
+                        /* D'où vient le visiteur : noté dans un champ caché pour que
+                           l'alerte reçue le dise (démo du système, après un achat...). */
+                        var src = q ? (q.get('source') || '') : '';
+                        if (ori && src) { ori.value = (src + (q.get('pack') ? ' ' + q.get('pack') : '')).slice(0, 80); }
+                        /* Arrivée depuis le rapport d'audit (?audit=adresse&pts=5&score=62) :
+                           le service est choisi et le message est déjà écrit. */
+                        var site = q ? (q.get('audit') || '') : '';
+                        if (site) {
+                            site = site.replace(/[<>"'\s]/g, '').slice(0, 200);
+                            var pts = parseInt(q.get('pts'), 10) || 0;
+                            var sc = parseInt(q.get('score'), 10);
+                            if (ori) { ori.value = ('audit ' + site + (isNaN(sc) ? '' : ' score ' + sc + '/100') + (pts ? ' ' + pts + ' points' : '')).slice(0, 300); }
+                            if (sel) { sel.value = 'correction-audit'; }
+                            if (msg && !msg.value) {
+                                msg.value = 'Bonjour, je viens de faire l\'audit gratuit de mon site ' + site
+                                    + (isNaN(sc) ? '' : ' (score ' + sc + '/100)') + '.\n'
+                                    + 'Je souhaite un devis pour faire corriger '
+                                    + (pts > 1 ? 'les ' + pts + ' points relevés' : (pts === 1 ? 'le point relevé' : 'les points relevés')) + '.\n';
+                            }
+                            return;
+                        }
                         var noms = { serenite: 'Sérénité', protection: 'Protection', conformite: 'Conformité' };
                         var offre = '';
                         try { offre = (new URLSearchParams(window.location.search).get('offre') || '').toLowerCase(); } catch (e) {}
                         if (!noms[offre]) { return; }
-                        var sel = document.getElementById('ag-service');
-                        var msg = document.getElementById('ag-message');
                         if (sel) { sel.value = 'maintenance-' + offre; }
                         if (msg && !msg.value) {
                             msg.value = 'Bonjour, je souhaite la formule ' + noms[offre] + ' pour mon site.\nAdresse de mon site : ';

@@ -1260,7 +1260,13 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 					} else {
 						$cta_titre = $nb_pts . ' point' . ( $nb_pts > 1 ? 's' : '' ) . ' à corriger sur votre site';
 						$cta_texte = 'Nous corrigeons ces points sur votre site actuel, sans le refaire, et nous vous remettons le même rapport après correction pour que vous voyiez la différence.';
-						$cta_lien  = home_url( '/contact' );
+						/* Le formulaire s'ouvre déjà rempli : adresse du site, nombre de
+						   points et score. Le visiteur n'a rien à retaper. */
+						$cta_lien  = add_query_arg( array(
+							'audit' => rawurlencode( (string) $a['url'] ),
+							'pts'   => (int) $nb_pts,
+							'score' => (int) ( $a['score'] ?? 0 ),
+						), home_url( '/contact/' ) ) . '#ag-contact-form';
 						$cta_bouton = 'Faire corriger ces points';
 					}
 				?>

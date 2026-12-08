@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-07 — branche de travail : `claude/gallant-turing-aq6c82` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-08 — branche de travail : `claude/gallant-turing-lmhnz0` (tampon auto à chaque commit).
+
+> **08/12 : le formulaire de contact.** Vérifié en ligne : il s'affiche et son traitement répond. Le bouton « Faire corriger ces points » du rapport d'audit ouvre maintenant le formulaire déjà rempli (site, score, nombre de points), et l'origine de chaque demande (audit, démo du système, après achat) suit jusqu'à la fiche, l'email et l'alerte. À appliquer par la SYNC du thème. À faire par Fabrice : envoyer un vrai message d'essai depuis `/contact` pour confirmer que l'email et le SMS arrivent. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 08/12 dans `CARTOGRAPHIE.md`.
 
 > **07/12 : le rapport de l'audit SEO gratuit.** Il tutoyait, affichait « warn » et « fail », et renvoyait vers les packs de création un visiteur qui a déjà un site. Corrigé dans `inc/ag-audit-seo.php` : vouvoiement, états en français, bas du rapport avec le nombre de points à corriger et la suite adaptée (test de sécurité prérempli si point critique, correction sinon), téléphone, et alerte à Fabrice avec score, téléphone et lien du rapport. À appliquer par la SYNC du thème. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Prochain sujet repéré : vérifier que le formulaire de `/contact` arrive bien jusqu'à Fabrice (c'est là que mène désormais le rapport). Détail : journal du 07/12 dans `CARTOGRAPHIE.md`.
 

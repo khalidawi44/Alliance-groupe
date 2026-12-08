@@ -93,7 +93,7 @@ if ( ! function_exists( 'ag_prospect_upsert' ) ) {
 			}
 			$note = trim( (string) ( $data['notes'] ?? '' ) );
 			if ( '' !== $note ) {
-				$list[ $i ]['notes'] = trim( (string) ( $p['notes'] ?? '' ) . "\n" . current_time( 'd/m/Y' ) . ' — ' . $note );
+				$list[ $i ]['notes'] = trim( (string) ( $p['notes'] ?? '' ) . "\n" . current_time( 'd/m/Y' ) . ' : ' . $note );
 			}
 			update_option( 'ag_prospects', $list, false );
 			return 'updated';
@@ -123,6 +123,7 @@ if ( ! function_exists( 'ag_contact_form_handler' ) ) {
 		$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
 		$service = sanitize_text_field( wp_unslash( $_POST['service'] ?? '' ) );
 		$message = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
+		$origine = mb_substr( sanitize_text_field( wp_unslash( $_POST['origine'] ?? '' ) ), 0, 300 );
 
 		if ( '' === $name || ! is_email( $email ) || '' === trim( $message ) ) {
 			wp_safe_redirect( $retour . '?err=1#ag-contact-retour' ); exit;
@@ -143,17 +144,17 @@ if ( ! function_exists( 'ag_contact_form_handler' ) ) {
 			'email'  => $email,
 			'phone'  => $phone,
 			'source' => 'contact',
-			'notes'  => 'Formulaire contact' . ( $service ? ' (' . $service . ')' : '' ) . ' : ' . $message,
+			'notes'  => 'Formulaire contact' . ( $service ? ' (' . $service . ')' : '' ) . ( $origine ? ' [vient de : ' . $origine . ']' : '' ) . ' : ' . $message,
 		), true );
 
 		// 2) La maison est prévenue là où arrivent toutes ses alertes.
 		$to   = apply_filters( 'ag_calendar_notify_email', get_option( 'ag_calendar_email', get_option( 'admin_email' ) ) );
 		$body = "Nouveau message depuis la page Contact\n\n"
-			. "Nom : $name\nEmail : $email\n" . ( $phone ? "Téléphone : $phone\n" : '' ) . ( $service ? "Service : $service\n" : '' )
+			. "Nom : $name\nEmail : $email\n" . ( $phone ? "Téléphone : $phone\n" : '' ) . ( $service ? "Service : $service\n" : '' ) . ( $origine ? "Vient de : $origine\n" : '' )
 			. "\nMessage :\n$message\n";
 		wp_mail( $to, '✉️ Contact : ' . $name, $body, array( 'Reply-To: ' . $email ) );
 		if ( function_exists( 'ag_push' ) ) {
-			ag_push( '✉️ Message de contact', $name . ( $phone ? ' (' . $phone . ')' : '' ) . ' : ' . mb_substr( $message, 0, 120 ) );
+			ag_push( '✉️ Message de contact', $name . ( $phone ? ' (' . $phone . ')' : '' ) . ( $origine ? ' [' . mb_substr( $origine, 0, 60 ) . ']' : '' ) . ' : ' . mb_substr( $message, 0, 120 ) );
 		}
 
 		wp_safe_redirect( $retour . '?envoye=1#ag-contact-retour' );
