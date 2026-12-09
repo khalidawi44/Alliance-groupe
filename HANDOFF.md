@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-08 — branche de travail : `claude/gallant-turing-lmhnz0` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-09 — branche de travail : `claude/gallant-turing-r9zkii` (tampon auto à chaque commit).
+
+> **09/12 : le devis instantané (`/devis-instant`) annonçait d'autres prix et délais que la page de vente.** Essai en ligne : « Pack Pro, 890 à 990 €, 2 à 3 semaines » alors que `/sites-express` vend 890 € prix fixe livré en 8 jours ; aucun bouton pour commander ; le devis promis par email ne partait pas. Corrigé dans `inc/ag-devis-instant.php` : prix, délai et lien de paiement repris des vrais packs, bouton « Commander le pack », email du devis au visiteur, email et alerte « PROSPECT CHAUD » à Fabrice, tout gardé au rechargement, vouvoiement. À appliquer par la SYNC du thème, puis refaire un essai sur `/devis-instant`. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 09/12 dans `CARTOGRAPHIE.md`.
 
 > **08/12 : le formulaire de contact.** Vérifié en ligne : il s'affiche et son traitement répond. Le bouton « Faire corriger ces points » du rapport d'audit ouvre maintenant le formulaire déjà rempli (site, score, nombre de points), et l'origine de chaque demande (audit, démo du système, après achat) suit jusqu'à la fiche, l'email et l'alerte. À appliquer par la SYNC du thème. À faire par Fabrice : envoyer un vrai message d'essai depuis `/contact` pour confirmer que l'email et le SMS arrivent. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 08/12 dans `CARTOGRAPHIE.md`.
 
