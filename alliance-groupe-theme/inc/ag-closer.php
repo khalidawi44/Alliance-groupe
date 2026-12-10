@@ -353,6 +353,7 @@ if ( ! function_exists( 'ag_closer_eligible' ) ) {
 		if ( $step >= count( $seq ) )                       { return false; } // sequence finie
 		if ( ! empty( $p['closer_stop'] ) )                 { return false; } // opposition
 		if ( ! empty( $p['replied'] ) )                     { return false; } // il a repondu
+		if ( ! empty( $p['email_bounce'] ) )                { return false; } // adresse refusee par son serveur (avis de non-remise)
 		if ( ! is_email( (string) ( $p['email'] ?? '' ) ) ) { return false; } // rien pour ecrire
 		if ( ag_closer_email_bloque( (string) ( $p['email'] ?? '' ) ) ) { return false; } // la maison ou une adresse ecartee : on ne s'ecrit pas a soi-meme
 		if ( function_exists( 'ag_prospect_parasite' ) && ag_prospect_parasite( $p ) ) { return false; } // notre domaine / spam connu

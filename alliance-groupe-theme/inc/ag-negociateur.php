@@ -228,7 +228,9 @@ if ( ! function_exists( 'ag_nego_envoyer' ) ) {
 	 * @return array ok, raison, accord
 	 */
 	function ag_nego_envoyer( &$p, $texte ) {
-		$to = sanitize_email( (string) ( $p['email'] ?? '' ) );
+		/* On repond a l'adresse depuis laquelle il vient d'ecrire, si elle differe de celle de la fiche. */
+		$to = sanitize_email( (string) ( $p['reply_from'] ?? '' ) );
+		if ( ! is_email( $to ) ) { $to = sanitize_email( (string) ( $p['email'] ?? '' ) ); }
 		if ( ! is_email( $to ) ) {
 			return array( 'ok' => false, 'raison' => 'pas d\'adresse', 'accord' => false );
 		}

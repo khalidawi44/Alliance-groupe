@@ -34,13 +34,13 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-if ( ! defined( 'AG_BOITE_VER' ) ) { define( 'AG_BOITE_VER', '1.0.0' ); }
+if ( ! defined( 'AG_BOITE_VER' ) ) { define( 'AG_BOITE_VER', '1.1.0' ); }
 
 /** Fenetre de lecture : au-dela, un message est considere comme traite ou perdu. */
 if ( ! defined( 'AG_BOITE_JOURS' ) ) { define( 'AG_BOITE_JOURS', 3 ); }
 
 /** Plafond par releve : une boucle qui s'emballe ne doit pas noyer le serveur. */
-if ( ! defined( 'AG_BOITE_MAX' ) ) { define( 'AG_BOITE_MAX', 20 ); }
+if ( ! defined( 'AG_BOITE_MAX' ) ) { define( 'AG_BOITE_MAX', 60 ); }
 
 /* ── 1. Reglages ─────────────────────────────────────────────────────── */
 
@@ -90,32 +90,95 @@ if ( ! function_exists( 'ag_boite_dispo' ) ) {
 
 /* ── 2. Lire sans rien abimer ────────────────────────────────────────── */
 
-if ( ! function_exists( 'ag_boite_corps' ) ) {
+if ( ! function_exists( 'ag_boite_parties' ) ) {
 	/**
-	 * Le texte utile d'un message : on prefere la version texte brut, et on
-	 * coupe la citation du message precedent — sinon l'IA qualifie notre
-	 * propre demarchage au lieu de la reponse du prospect.
+	 * Le message decode : `texte` (version lisible) et `brut` (toutes les
+	 * parties texte, balises comprises). Le brut sert a retrouver, dans la
+	 * citation, le lien d'opposition de notre propre message : il porte
+	 * l'identifiant de la fiche.
 	 */
-	function ag_boite_corps( $flux, $num, $structure ) {
+	function ag_boite_parties( $flux, $num, $structure ) {
 		$texte = '';
+		$brut  = '';
 
-		if ( isset( $structure->parts ) && is_array( $structure->parts ) ) {
-			foreach ( $structure->parts as $i => $partie ) {
-				if ( 0 === (int) $partie->type ) { /* 0 = text */
-					$sous = strtolower( (string) ( $partie->subtype ?? '' ) );
-					$brut = imap_fetchbody( $flux, $num, (string) ( $i + 1 ) );
-					$brut = ag_boite_decode( $brut, (int) ( $partie->encoding ?? 0 ) );
-					if ( 'plain' === $sous ) { $texte = $brut; break; }
-					if ( '' === $texte ) { $texte = wp_strip_all_tags( $brut ); }
+		$feuilles = array();
+		$parcours = function ( $parties, $prefixe ) use ( &$parcours, &$feuilles ) {
+			foreach ( (array) $parties as $i => $partie ) {
+				$section = $prefixe . ( $i + 1 );
+				if ( ! empty( $partie->parts ) && is_array( $partie->parts ) ) {
+					$parcours( $partie->parts, $section . '.' );
+				} elseif ( 0 === (int) ( $partie->type ?? -1 ) ) { /* 0 = text */
+					$feuilles[] = array( $section, $partie );
 				}
 			}
-		}
-		if ( '' === $texte ) {
-			$texte = ag_boite_decode( imap_body( $flux, $num ), (int) ( $structure->encoding ?? 0 ) );
-			if ( false !== stripos( $texte, '<html' ) ) { $texte = wp_strip_all_tags( $texte ); }
+		};
+		if ( isset( $structure->parts ) && is_array( $structure->parts ) ) {
+			$parcours( $structure->parts, '' );
 		}
 
-		return ag_boite_utile( $texte );
+		foreach ( array_slice( $feuilles, 0, 6 ) as $f ) {
+			list( $section, $partie ) = $f;
+			$sous = strtolower( (string) ( $partie->subtype ?? '' ) );
+			$dec  = ag_boite_decode( (string) imap_fetchbody( $flux, $num, $section ), (int) ( $partie->encoding ?? 0 ) );
+			$brut .= "\n" . $dec;
+			if ( 'plain' === $sous && '' === $texte ) { $texte = $dec; }
+		}
+		if ( '' === $texte && $feuilles ) {
+			$texte = wp_strip_all_tags( preg_replace( '/<(br|\/p|\/div)[^>]*>/i', "\n", $brut ) );
+		}
+		if ( '' === $texte ) {
+			$dec   = ag_boite_decode( (string) imap_body( $flux, $num ), (int) ( $structure->encoding ?? 0 ) );
+			$brut  = $dec;
+			$texte = false !== stripos( $dec, '<html' ) ? wp_strip_all_tags( $dec ) : $dec;
+		}
+
+		return array( 'texte' => ag_boite_utile( $texte ), 'brut' => mb_substr( $brut, 0, 60000 ) );
+	}
+}
+
+if ( ! function_exists( 'ag_boite_corps' ) ) {
+	/** Le texte utile d'un message (conserve pour les appels existants). */
+	function ag_boite_corps( $flux, $num, $structure ) {
+		$p = ag_boite_parties( $flux, $num, $structure );
+		return $p['texte'];
+	}
+}
+
+if ( ! function_exists( 'ag_boite_rebond' ) ) {
+	/**
+	 * Un avis de non-remise : le serveur du destinataire a refuse notre message.
+	 *
+	 * @return bool
+	 */
+	function ag_boite_rebond( $exp, $sujet ) {
+		if ( preg_match( '/^(mailer-daemon|postmaster)@/i', (string) $exp ) ) { return true; }
+		return (bool) preg_match(
+			'/(undeliver|delivery status notification|mail delivery (failed|failure|subsystem)|returned mail|message not delivered|non remis|non distribu|[ée]chec de (la )?(remise|distribution))/iu',
+			(string) $sujet
+		);
+	}
+}
+
+if ( ! function_exists( 'ag_boite_rebond_adresses' ) ) {
+	/**
+	 * Les adresses definitivement refusees citees dans un avis de non-remise.
+	 * Une boite pleine ou un serveur momentanement injoignable ne compte pas :
+	 * seulement « cette adresse n'existe pas ».
+	 *
+	 * @return string[] adresses en minuscules
+	 */
+	function ag_boite_rebond_adresses( $corps ) {
+		$corps = (string) $corps;
+		$definitif = (bool) preg_match(
+			'/(\b5\.1\.[0-9]\b|\b5\.4\.[0-9]\b|\b550\b|\b551\b|\b553\b|user unknown|unknown user|no such user|does not exist|doesn.t exist|address rejected|recipient rejected|mailbox unavailable|mailbox not found|account (is )?disabled|adresse .{0,30}introuvable|n.existe pas|destinataire inconnu|host or domain name not found|domain not found)/iu',
+			$corps
+		);
+		if ( ! $definitif ) { return array(); }
+		if ( preg_match( '/(\b4\.[0-9]\.[0-9]\b.{0,80}(will retry|temporar)|mailbox full|quota exceeded|over quota|bo[iî]te pleine)/isu', $corps ) ) {
+			return array();
+		}
+		if ( ! preg_match_all( '/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/', $corps, $m ) ) { return array(); }
+		return array_values( array_unique( array_map( 'strtolower', $m[0] ) ) );
 	}
 }
 
@@ -174,7 +237,7 @@ if ( ! function_exists( 'ag_boite_relever' ) ) {
 	 * @return array lus, transmis, ignores, erreur
 	 */
 	function ag_boite_relever() {
-		$bilan = array( 'lus' => 0, 'transmis' => 0, 'ignores' => 0, 'total' => null, 'erreur' => '' );
+		$bilan = array( 'lus' => 0, 'transmis' => 0, 'ignores' => 0, 'absences' => 0, 'rebonds' => 0, 'total' => null, 'erreur' => '' );
 
 		$dispo = ag_boite_dispo();
 		if ( true !== $dispo ) { $bilan['erreur'] = $dispo; return $bilan; }
@@ -234,39 +297,106 @@ if ( ! function_exists( 'ag_boite_relever' ) ) {
 				$exp = strtolower( $entete->from[0]->mailbox . '@' . $entete->from[0]->host );
 			}
 			if ( ! is_email( $exp ) ) { continue; }
-
-			/* Seuls les prospects. Le reste du courrier ne nous regarde pas et
-			   n'est ni lu en entier, ni stocke, ni envoye a une IA. */
-			$connu = false;
-			foreach ( (array) get_option( 'ag_prospects', array() ) as $p ) {
-				if ( strtolower( (string) ( $p['email'] ?? '' ) ) === $exp ) { $connu = true; break; }
+			/* Nos propres messages (copies, alertes du site) ne sont pas des reponses. */
+			if ( function_exists( 'ag_closer_maison' ) && in_array( $exp, array_map( 'strtolower', (array) ag_closer_maison() ), true ) ) {
+				$bilan['ignores']++;
+				continue;
 			}
-			if ( ! $connu ) { $bilan['ignores']++; continue; }
 
-			$msgno  = imap_msgno( $flux, $uid );
-			$struct = @imap_fetchstructure( $flux, $msgno );
-			$texte  = $struct ? ag_boite_corps( $flux, $msgno, $struct ) : '';
-			if ( '' === trim( $texte ) ) { ag_boite_vus( $id ); continue; }
-
+			$msgno = imap_msgno( $flux, $uid );
 			$sujet = isset( $entete->subject )
-				? (string) iconv_mime_decode( $entete->subject, 0, 'UTF-8' ) : '';
+				? (string) iconv_mime_decode( $entete->subject, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8' ) : '';
+			$list  = (array) get_option( 'ag_prospects', array() );
+
+			/* ── Avis de non-remise : l'adresse n'existe pas, Hugo arrete d'y ecrire.
+			   Chaque relance vers une adresse morte abime la reputation d'envoi,
+			   et c'est elle qui fait arriver les autres messages en boite de
+			   reception plutot qu'en indesirables. */
+			if ( ag_boite_rebond( $exp, $sujet ) ) {
+				$corps   = ag_boite_decode( (string) @imap_body( $flux, $msgno ), 0 );
+				$corps   = quoted_printable_decode( mb_substr( $corps, 0, 40000 ) );
+				$mortes  = ag_boite_rebond_adresses( $corps );
+				$touches = array();
+				if ( $mortes ) {
+					foreach ( $list as $i => $p ) {
+						$mail = strtolower( (string) ( $p['email'] ?? '' ) );
+						if ( '' === $mail || ! in_array( $mail, $mortes, true ) || ! empty( $p['email_bounce'] ) ) { continue; }
+						$list[ $i ]['email_bounce'] = time();
+						$list[ $i ]['notes'] = trim( (string) ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' )
+							. ' : adresse ' . $mail . ' refusée par son serveur (elle n\'existe pas). Hugo ne lui écrit plus : le joindre par téléphone ou trouver une autre adresse.' );
+						$touches[] = (string) ( $p['name'] ?? $mail );
+					}
+				}
+				if ( $touches ) {
+					update_option( 'ag_prospects', $list, false );
+					$bilan['rebonds'] = (int) ( $bilan['rebonds'] ?? 0 ) + count( $touches );
+					ag_boite_journal( array(
+						'ts' => time(), 'de' => $exp, 'sujet' => $sujet,
+						'suite' => 'Adresse inexistante : ' . implode( ', ', $touches ) . '. Hugo ne lui écrit plus.',
+					) );
+				} else {
+					$bilan['ignores']++;
+				}
+				ag_boite_vus( $id );
+				continue;
+			}
+
+			/* ── Qui ecrit ? D'abord sans ouvrir le message : adresse, domaine, objet. */
+			$trouve = function_exists( 'ag_reponses_retrouver' )
+				? ag_reponses_retrouver( $exp, $sujet, '', $list )
+				: array( 'index' => null, 'par' => '', 'suite_hugo' => false );
+
+			/* Seuls les prospects. Le reste du courrier ne nous regarde pas : il
+			   n'est ni ouvert, ni stocke, ni envoye a une IA. Un message n'est
+			   ouvert que s'il vient d'une fiche, ou s'il repond a un objet que
+			   nous avons nous-memes envoye. */
+			if ( null === $trouve['index'] && empty( $trouve['suite_hugo'] ) ) { $bilan['ignores']++; continue; }
+
+			$struct  = @imap_fetchstructure( $flux, $msgno );
+			$parties = $struct ? ag_boite_parties( $flux, $msgno, $struct ) : array( 'texte' => '', 'brut' => '' );
+			$texte   = (string) $parties['texte'];
+
+			if ( null === $trouve['index'] && function_exists( 'ag_reponses_retrouver' ) ) {
+				/* L'objet est le notre mais l'adresse est inconnue : notre lien
+				   d'opposition, cite dans sa reponse, dit de quelle fiche il s'agit. */
+				$trouve = ag_reponses_retrouver( $exp, $sujet, (string) $parties['brut'], $list );
+			}
+
+			$entetes = (string) @imap_fetchheader( $flux, $msgno );
+			$auto    = function_exists( 'ag_reponses_auto' ) ? ag_reponses_auto( $sujet, $entetes ) : false;
+
+			if ( '' === trim( $texte ) && ! $auto ) { ag_boite_vus( $id ); continue; }
 
 			if ( function_exists( 'ag_reponses_traiter' ) ) {
-				$r = ag_reponses_traiter( $exp, $texte, $sujet );
+				$ctx = array( 'par' => (string) $trouve['par'], 'auto' => $auto );
+				if ( null !== $trouve['index'] ) { $ctx['id'] = (string) ( $list[ $trouve['index'] ]['id'] ?? '' ); }
+				$r = ag_reponses_traiter( $exp, $texte, $sujet, $ctx );
+
+				$reconnu = array(
+					'domaine' => 'reconnu par son nom de domaine',
+					'lien'    => 'reconnu par notre message cité dans sa réponse',
+					'objet'   => 'reconnu par l\'objet du message',
+				);
 				ag_boite_journal( array(
 					'ts'    => time(),
 					'de'    => $exp,
 					'sujet' => $sujet,
 					'suite' => is_array( $r )
-						? trim( (string) ( $r['intention'] ?? '' )
+						? trim( ( 'auto' === (string) ( $r['intention'] ?? '' ) ? 'message d\'absence' : (string) ( $r['intention'] ?? '' ) )
 							. ( isset( $r['sur'] ) && ! $r['sur'] ? ' (pas certain)' : '' )
-							. ( ! empty( $r['resume'] ) ? ' — ' . $r['resume'] : '' )
-							. ( ! empty( $r['prix_hors_grille'] ) ? ' · ⚠ montant hors grille' : '' )
+							. ( ! empty( $r['resume'] ) ? ' : ' . $r['resume'] : '' )
+							. ( isset( $reconnu[ $trouve['par'] ] ) ? ' · ' . $reconnu[ $trouve['par'] ] : '' )
+							. ( isset( $r['connu'] ) && ! $r['connu'] ? ' · adresse inconnue, fiche créée' : '' )
+							. ( ! empty( $r['prix_hors_grille'] ) ? ' · montant hors grille' : '' )
 							. ( ! empty( $r['nego'] ) ? ' · Enzo : ' . $r['nego'] : '' )
 							. ( ! empty( $r['contrat'] ) ? ' · Contrat : ' . $r['contrat'] : '' ) )
-						: 'non traite',
+						: 'non traité',
 				) );
-				$bilan['transmis']++;
+				if ( 'auto' === (string) ( $r['intention'] ?? '' ) ) {
+					$bilan['absences'] = (int) ( $bilan['absences'] ?? 0 ) + 1;
+				} else {
+					$bilan['transmis']++;
+				}
 			}
 			ag_boite_vus( $id );
 		}
@@ -382,8 +512,10 @@ if ( ! function_exists( 'ag_boite_ecran' ) ) {
 					<?php if ( $bilan['erreur'] ) : echo esc_html( $bilan['erreur'] ); else : ?>
 						Boite ouverte : <strong><?php echo (int) $bilan['total']; ?></strong> message(s) au total,
 						dont <?php echo (int) $bilan['lus']; ?> dans la fenetre de <?php echo (int) AG_BOITE_JOURS; ?> jours ·
-						<strong><?php echo (int) $bilan['transmis']; ?></strong> transmis a Alessia ·
-						<?php echo (int) $bilan['ignores']; ?> ignore(s) (expediteur inconnu du fichier).
+						<strong><?php echo (int) $bilan['transmis']; ?></strong> réponse(s) transmise(s) à Alessia ·
+						<?php echo (int) $bilan['absences']; ?> message(s) d'absence (la séquence continue) ·
+						<?php echo (int) $bilan['rebonds']; ?> adresse(s) inexistante(s) retirée(s) des envois ·
+						<?php echo (int) $bilan['ignores']; ?> ignoré(s) (sans rapport avec la prospection).
 						<?php if ( 0 === (int) $bilan['total'] ) : ?>
 							<br><strong>La boite est vide.</strong> Une redirection qui ne garde pas de copie
 							vide la boite a mesure : le courrier part chez vous et ne reste pas ici, donc
@@ -439,8 +571,16 @@ if ( ! function_exists( 'ag_boite_ecran' ) ) {
 				<li><strong>Il ne modifie rien.</strong> La connexion est ouverte en lecture seule :
 					aucun message n'est marque lu, deplace ou supprime. C'est le serveur qui
 					l'impose, pas nous qui le promettons.</li>
-				<li><strong>Il ne lit que les prospects.</strong> Un message dont l'expediteur n'est pas
-					dans le fichier est ignore : ni lu en entier, ni conserve, ni transmis a l'IA.</li>
+				<li><strong>Il ne lit que ce qui concerne la prospection.</strong> Un message n'est ouvert que
+					s'il vient d'une fiche du fichier (même adresse ou même nom de domaine d'entreprise), s'il
+					répond à un objet envoyé par Hugo, ou si c'est un avis de non-remise. Tout le reste est
+					ignoré : ni ouvert, ni conservé, ni transmis à l'IA.</li>
+				<li><strong>Il reconnaît le prospect qui répond d'une autre adresse.</strong> Le patron qui répond
+					depuis son téléphone est rattaché à sa fiche, et Hugo cesse de le relancer.</li>
+				<li><strong>Il ne confond pas une absence avec une réponse.</strong> Un message automatique
+					(« je suis en congé ») ne sort pas le prospect de la séquence et ne déclenche aucune alerte.</li>
+				<li><strong>Il retire les adresses qui n'existent pas.</strong> Quand le serveur du destinataire
+					refuse le message, Hugo n'y écrit plus : cela protège la réputation d'envoi.</li>
 				<li><strong>Il ne remonte pas le temps.</strong> Fenetre de <?php echo (int) AG_BOITE_JOURS; ?> jours,
 					<?php echo (int) AG_BOITE_MAX; ?> messages par releve au maximum.</li>
 				<li><strong>Il ne traite jamais deux fois le meme message</strong> : leur identifiant est retenu
