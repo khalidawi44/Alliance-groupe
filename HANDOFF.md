@@ -1,7 +1,7 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-11 — branche de travail : `claude/gallant-turing-5fdwom` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-11 — branche de travail : `main` (tampon auto à chaque commit).
 
 > **11/12 : le formulaire de rendez-vous « site personnalisé » (`/?ag_rdv=1`, bouton de `/sites-express`) acceptait un rendez-vous sans téléphone, à une date passée ou un dimanche, et perdait la saisie sur « Session expirée ».** Corrigé dans `inc/ag-mandat.php` : téléphone obligatoire, créneau du lundi au samedi de 9 h à 18 h 30 (ou rappel au plus vite), plus de jeton bloquant, brouillon gardé au rechargement, budget envisagé, fiche existante mise à jour par l'email (Hugo cesse de relancer), SMS et email à Fabrice avec numéro, créneau et budget, confirmation au visiteur avec le créneau. À appliquer par la SYNC du thème. À faire par Fabrice : prendre un rendez-vous d'essai et vérifier que le SMS, l'email et l'événement d'agenda arrivent ; dire si les horaires (lundi au samedi, 9 h à 18 h 30) et le rappel sous 24 heures ouvrées conviennent. Toujours à régler par Fabrice : prix Premium 69 € contre paiement à 149 €, et les 2 liens PayPal des audits. Détail : journal du 11/12 dans `CARTOGRAPHIE.md`.
 
