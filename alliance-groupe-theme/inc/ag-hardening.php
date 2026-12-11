@@ -77,3 +77,37 @@ add_filter( 'the_generator', '__return_empty_string' );
 /* ---- 6. Retire les liens de découverte inutiles (RSD/xmlrpc, manifest) ---- */
 remove_action( 'wp_head', 'rsd_link' );
 remove_action( 'wp_head', 'wlwmanifest_link' );
+
+/* ---- 7. Retire la meta <generator> des plugins (ex. « Site Kit by Google X.Y.Z »)
+ * que remove_action(wp_generator) ne couvre pas : on met wp_head en tampon et on
+ * efface uniquement les balises generator. N'affecte que le <head>, rien d'autre. */
+add_action( 'wp_head', function () {
+	if ( is_admin() ) { return; }
+	ob_start();
+}, 0 );
+add_action( 'wp_head', function () {
+	if ( is_admin() ) { return; }
+	$html = ob_get_clean();
+	if ( false === $html ) { return; }
+	echo preg_replace( '#\s*<meta[^>]*name=(["\'])generator\1[^>]*>#i', '', $html );
+}, PHP_INT_MAX );
+
+/* ---- 8. security.txt (RFC 9116) servi dynamiquement, sans fichier à déposer.
+ * Répond sur /.well-known/security.txt (canonique) ET /security.txt. Le champ
+ * Expires est recalculé à +1 an à chaque requête : jamais périmé. */
+add_action( 'init', function () {
+	$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
+	$path = strtok( $uri, '?' );
+	if ( '/.well-known/security.txt' === $path || '/security.txt' === $path ) {
+		$expires = gmdate( 'Y-m-d\TH:i:s\Z', time() + YEAR_IN_SECONDS );
+		if ( ! headers_sent() ) {
+			header( 'Content-Type: text/plain; charset=utf-8' );
+			header( 'X-Content-Type-Options: nosniff' );
+		}
+		echo "Contact: mailto:contact@alliancegroupe-inc.com\n";
+		echo "Expires: " . $expires . "\n";
+		echo "Preferred-Languages: fr, en\n";
+		echo "Canonical: https://alliancegroupe-inc.com/.well-known/security.txt\n";
+		exit;
+	}
+}, 0 );

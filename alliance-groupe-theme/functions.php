@@ -405,21 +405,17 @@ add_action( 'wp_enqueue_scripts', function () {
     if ( ! is_page_template( 'templates/page-audit-securite.php' ) && ! is_page_template( 'templates/page-accueil-epuree.php' ) ) {
         return;
     }
-    foreach ( array( 'ag-theme-style', 'ag-main-css', 'ag-cinema-upgrades', 'ag-google-fonts' ) as $h ) {
+    foreach ( array( 'ag-theme-style', 'ag-main-css', 'ag-cinema-upgrades' ) as $h ) {
         wp_dequeue_style( $h );
         wp_deregister_style( $h );
     }
-    wp_enqueue_style(
-        'ag-audit-fonts',
-        'https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap',
-        array(),
-        null
-    );
+    // Polices auto-hebergees (ag-fonts-local, deja mise en file plus bas) :
+    // couvre Fraunces + Manrope + JetBrains Mono. Aucun appel a Google (RGPD).
     $ag_audit_css = get_stylesheet_directory() . '/assets/css/audit-home.css';
     wp_enqueue_style(
         'ag-audit-home',
         get_stylesheet_directory_uri() . '/assets/css/audit-home.css',
-        array( 'ag-audit-fonts' ),
+        array( 'ag-fonts-local' ),
         file_exists( $ag_audit_css ) ? filemtime( $ag_audit_css ) : '1.0'
     );
 }, 100 );
@@ -480,11 +476,14 @@ add_action( 'wp_enqueue_scripts', function () {
         '2.0.0'
     );
 
+    // Polices auto-hebergees (RGPD : plus aucun appel a fonts.googleapis.com /
+    // fonts.gstatic.com). Fichiers dans assets/fonts/ (licence OFL).
+    $ag_fonts_css = get_stylesheet_directory() . '/assets/css/fonts-local.css';
     wp_enqueue_style(
-        'ag-google-fonts',
-        'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap',
+        'ag-fonts-local',
+        get_stylesheet_directory_uri() . '/assets/css/fonts-local.css',
         array(),
-        null
+        file_exists( $ag_fonts_css ) ? filemtime( $ag_fonts_css ) : '1.0'
     );
 
     wp_enqueue_style(
