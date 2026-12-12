@@ -12,6 +12,16 @@
  */
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/*
+ * VERROU. Le meme durcissement est desormais livre avec chaque template vendu.
+ * Si l'un d'eux se retrouve sur ce site, il ne doit pas redeclarer
+ * `ag_hard_strip_ver()` : le premier charge fait le travail.
+ */
+if ( defined( 'AG_HARDENING_LOADED' ) ) {
+	return;
+}
+define( 'AG_HARDENING_LOADED', '1.0.0' );
+
 /* ---- 1. xmlrpc.php : bloqué entièrement (force brute + DDoS pingback) ---- */
 add_action( 'init', function () {
 	$sf  = isset( $_SERVER['SCRIPT_FILENAME'] ) ? basename( (string) $_SERVER['SCRIPT_FILENAME'] ) : '';
@@ -63,6 +73,8 @@ add_action( 'send_headers', function () {
 	header( 'X-Frame-Options: SAMEORIGIN' );
 	header( 'Referrer-Policy: strict-origin-when-cross-origin' );
 	header( 'Permissions-Policy: geolocation=(), microphone=(), camera=()' );
+	// CSP « douce » : force les ressources en HTTPS sans rien bloquer (0 risque de casse).
+	header( 'Content-Security-Policy: upgrade-insecure-requests' );
 	if ( function_exists( 'is_ssl' ) && is_ssl() ) {
 		header( 'Strict-Transport-Security: max-age=31536000; includeSubDomains' );
 	}
@@ -78,7 +90,82 @@ add_filter( 'the_generator', '__return_empty_string' );
 remove_action( 'wp_head', 'rsd_link' );
 remove_action( 'wp_head', 'wlwmanifest_link' );
 
-/* ---- 7. Retire la meta <generator> des plugins (ex. « Site Kit by Google X.Y.Z »)
+/* ---- 7. Durcissement .htaccess (niveau serveur, ce que PHP ne peut pas faire) :
+ *        désactive le LISTING de répertoires (uploads, wp-content, wp-includes)
+ *        et bloque readme.txt / license.txt / wp-config / .env / .git (fuite de version).
+ *        Écrit UNE fois, dans un bloc balisé (réversible), seulement si le .htaccess
+ *        est accessible en écriture. Gardes IfModule → jamais de 500 (Apache 2.2/2.4). */
+add_action( 'admin_init', function () {
+	if ( '3' === (string) get_option( 'ag_htaccess_hard', '' ) ) return; // déjà appliqué
+	if ( ! function_exists( 'get_home_path' ) )       require_once ABSPATH . 'wp-admin/includes/file.php';
+	if ( ! function_exists( 'insert_with_markers' ) ) require_once ABSPATH . 'wp-admin/includes/misc.php';
+	$home = function_exists( 'get_home_path' ) ? get_home_path() : ABSPATH;
+	$file = rtrim( $home, '/\\' ) . '/.htaccess';
+	if ( ! file_exists( $file ) || ! is_writable( $file ) ) {
+		update_option( 'ag_htaccess_hard_note', 'manuel', false ); // à ajouter à la main (voir Sécurité)
+		return;
+	}
+	$rules = array(
+		'Options -Indexes',
+		'<FilesMatch "(?i)^(readme\.html|readme\.txt|license\.txt|licence\.txt|wp-config\.php|\.env|\.git.*)$">',
+		'<IfModule mod_authz_core.c>',
+		'Require all denied',
+		'</IfModule>',
+		'<IfModule !mod_authz_core.c>',
+		'Order allow,deny',
+		'Deny from all',
+		'</IfModule>',
+		'</FilesMatch>',
+	);
+	if ( function_exists( 'insert_with_markers' ) && insert_with_markers( $file, 'AG Hardening', $rules ) ) {
+		update_option( 'ag_htaccess_hard', '3', false );
+		delete_option( 'ag_htaccess_hard_note' );
+	}
+} );
+
+/* Petit rappel admin si le .htaccess n'était pas modifiable (à coller à la main). */
+add_action( 'admin_notices', function () {
+	if ( ! current_user_can( 'manage_options' ) ) return;
+	if ( 'manuel' !== (string) get_option( 'ag_htaccess_hard_note', '' ) ) return;
+	echo '<div class="notice notice-warning"><p><strong>Sécurité :</strong> le fichier <code>.htaccess</code> n\'a pas pu être durci automatiquement (droits en écriture). Ajoute ces lignes en haut de ton <code>.htaccess</code> pour bloquer le listing de répertoires et la fuite de version :</p>'
+		. '<pre style="background:#fff;padding:10px;border:1px solid #ccd0d4;">Options -Indexes' . "\n" . '&lt;FilesMatch "(?i)^(readme\.html|readme\.txt|license\.txt|wp-config\.php|\.env)$"&gt;' . "\n" . '  Require all denied' . "\n" . '&lt;/FilesMatch&gt;</pre></div>';
+} );
+
+/*
+ * 7. Masque les versions de plugins dans les URL des CSS/JS — SANS casser le
+ * cassage de cache.
+ *
+ * La premiere version retirait purement le ?ver=. Erreur : ce parametre est
+ * AUSSI ce qui force le navigateur a recharger une feuille modifiee. Le
+ * supprimer figeait le CSS des visiteurs a la version qu'ils avaient deja,
+ * indefiniment — une mise a jour du theme ne leur parvenait jamais.
+ *
+ * On ne le retire donc plus : on le REMPLACE par une empreinte courte de sa
+ * valeur. Le numero de version disparait (un attaquant ne sait plus quelle
+ * faille connue tenter), mais l'empreinte change des que la version change,
+ * donc le navigateur recharge. Les deux objectifs sont tenus.
+ */
+if ( ! function_exists( 'ag_hard_strip_ver' ) ) {
+	function ag_hard_strip_ver( $src ) {
+		if ( is_user_logged_in() || ! $src ) {
+			return $src;
+		}
+		$ver = '';
+		$q   = wp_parse_url( $src, PHP_URL_QUERY );
+		if ( $q ) {
+			parse_str( $q, $args );
+			$ver = isset( $args['ver'] ) ? (string) $args['ver'] : '';
+		}
+		if ( '' === $ver ) {
+			return $src;
+		}
+		return add_query_arg( 'ver', substr( md5( $ver ), 0, 8 ), $src );
+	}
+}
+add_filter( 'style_loader_src', 'ag_hard_strip_ver', 9999 );
+add_filter( 'script_loader_src', 'ag_hard_strip_ver', 9999 );
+
+/* ---- 9. Retire la meta <generator> des plugins (ex. « Site Kit by Google X.Y.Z »)
  * que remove_action(wp_generator) ne couvre pas : on met wp_head en tampon et on
  * efface uniquement les balises generator. N'affecte que le <head>, rien d'autre. */
 add_action( 'wp_head', function () {
@@ -92,7 +179,7 @@ add_action( 'wp_head', function () {
 	echo preg_replace( '#\s*<meta[^>]*name=(["\'])generator\1[^>]*>#i', '', $html );
 }, PHP_INT_MAX );
 
-/* ---- 8. security.txt (RFC 9116) servi dynamiquement, sans fichier à déposer.
+/* ---- 10. security.txt (RFC 9116) servi dynamiquement, sans fichier à déposer.
  * Répond sur /.well-known/security.txt (canonique) ET /security.txt. Le champ
  * Expires est recalculé à +1 an à chaque requête : jamais périmé. */
 add_action( 'init', function () {
