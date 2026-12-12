@@ -41,6 +41,8 @@ if ( ! function_exists( 'ag_modules_liste' ) ) {
 			'ag-seo-localbiz',
 			'ag-portfolio',
 			'ag-miftah',
+			// Audits : un seul endroit (Espace Audit), scan léger rafraîchi à chaque résultat Kali.
+			'ag-audit-unifie',
 			// Tunnels sans appel : commande d'audit avec mandat, rendez-vous.
 			'ag-mandat',
 			// Prospection élargie et ambassadeurs.
