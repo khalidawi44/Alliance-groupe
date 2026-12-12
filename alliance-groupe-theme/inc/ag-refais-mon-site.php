@@ -38,13 +38,13 @@ function ag_refais_rate_hit() {
 /* ── Génération de la maquette (AJAX public, avec anti-abus) ─────────────── */
 function ag_refais_generate() {
 	if ( ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_refais' ) ) {
-		wp_send_json_error( array( 'msg' => 'Session expirée, recharge la page.' ) );
+		wp_send_json_error( array( 'msg' => 'La page est restée ouverte trop longtemps. Rechargez-la puis recommencez.' ) );
 	}
 	if ( ! ag_ia_ready() ) {
-		wp_send_json_error( array( 'msg' => "L'outil IA n'est pas encore activé. Reviens très vite !" ) );
+		wp_send_json_error( array( 'msg' => "L'outil IA n'est pas disponible pour le moment. Appelez le 07 44 82 95 16, nous préparons votre maquette." ) );
 	}
 	if ( ag_refais_rate_hit() ) {
-		wp_send_json_error( array( 'msg' => 'Tu as déjà testé plusieurs sites. Réessaie dans une heure ' ) );
+		wp_send_json_error( array( 'msg' => 'Vous avez déjà testé plusieurs sites. Réessayez dans une heure.' ) );
 	}
 
 	/*
@@ -154,14 +154,14 @@ add_action( 'wp_ajax_nopriv_ag_refais_generate', 'ag_refais_generate' );
 /* ── Capture du lead (le visiteur veut sa vraie maquette) ────────────────── */
 function ag_refais_lead() {
 	if ( ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_refais' ) ) {
-		wp_send_json_error( array( 'msg' => 'Session expirée.' ) );
+		wp_send_json_error( array( 'msg' => 'La page est restée ouverte trop longtemps. Rechargez-la puis recommencez.' ) );
 	}
 	$name  = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
 	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 	$phone = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
 	$site  = esc_url_raw( wp_unslash( $_POST['site'] ?? '' ) );
 	if ( '' === $name || ( '' === $email && '' === $phone ) ) {
-		wp_send_json_error( array( 'msg' => 'Indique ton nom et un email ou un téléphone.' ) );
+		wp_send_json_error( array( 'msg' => 'Indiquez votre nom et un email ou un téléphone.' ) );
 	}
 	$ctx = (array) get_transient( 'ag_refais_ctx_' . ag_refais_ip() );
 	if ( '' === $site && ! empty( $ctx['url'] ) ) { $site = $ctx['url']; }
@@ -174,13 +174,13 @@ function ag_refais_lead() {
 			'website' => $site,
 			'status'  => 'interesse',
 			'source'  => 'refais-mon-site',
-			'notes'   => 'Lead « Refais mon site par l\'IA ». Site actuel : ' . ( $site ? $site : '—' ),
+			'notes'   => 'Lead « Refais mon site par l\'IA ». Site actuel : ' . ( $site ? $site : 'non indiqué' ),
 		) );
 	}
 	if ( function_exists( 'ag_push' ) ) {
-		ag_push( "Nouveau lead « Refais mon site » : " . $name . ' — ' . ( $email ? $email : $phone ) . ( $site ? ' — ' . $site : '' ) );
+		ag_push( "Nouveau lead « Refais mon site » : " . $name . ' : ' . ( $email ? $email : $phone ) . ( $site ? ' | ' . $site : '' ) );
 	}
-	wp_send_json_success( array( 'msg' => 'Reçu ! On te recontacte très vite avec ta vraie maquette ' ) );
+	wp_send_json_success( array( 'msg' => 'Bien reçu. Nous vous recontactons sous 24 heures ouvrées avec votre maquette sur mesure.' ) );
 }
 add_action( 'wp_ajax_ag_refais_lead', 'ag_refais_lead' );
 add_action( 'wp_ajax_nopriv_ag_refais_lead', 'ag_refais_lead' );
@@ -237,8 +237,8 @@ function ag_refais_render() {
 		@keyframes agrHandle{0%,100%{left:18%}50%{left:82%}}
 		@media(prefers-reduced-motion:reduce){.agr-before{animation:none;clip-path:inset(0 50% 0 0)}.agr-handle{animation:none;left:50%}}
 		.agr-form{display:flex;gap:10px;max-width:600px;margin:22px auto 0;flex-wrap:wrap;justify-content:center}
-		.agr-form input[type=url]{flex:1;min-width:230px;padding:11px 14px;border:1px solid #d9d2c2;border-radius:10px;font-size:.98rem}
-		.agr-form input[type=url]:focus{outline:none;border-color:#c8962c;box-shadow:0 0 0 3px rgba(200,150,44,.15)}
+		.agr-form #agr-url{flex:1;min-width:230px;padding:11px 14px;border:1px solid #d9d2c2;border-radius:10px;font-size:.98rem}
+		.agr-form #agr-url:focus{outline:none;border-color:#c8962c;box-shadow:0 0 0 3px rgba(200,150,44,.15)}
 		.agr-btn{background:linear-gradient(135deg,#c8962c,#e6b84a);color:#1a1205;font-weight:800;border:0;border-radius:10px;padding:11px 22px;font-size:.98rem;cursor:pointer}
 		.agr-btn:disabled{opacity:.5;cursor:not-allowed}
 		.agr-note{font-size:.82rem;color:#8a8272;text-align:center;margin-top:10px}
@@ -254,17 +254,17 @@ function ag_refais_render() {
 		.agr-lead input{width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-radius:10px;margin:6px 0;font-size:1rem}
 		.agr-lead .agr-btn{width:100%;margin-top:8px}
 		.agr-ok{display:none;text-align:center;color:#1f7a3d;font-weight:700;margin-top:14px}
-		@media (prefers-color-scheme:dark){.agr-head p{color:#c9c0b0}.agr-form input[type=url]{background:#211a0e;color:#f0e8d6}}
+		@media (prefers-color-scheme:dark){.agr-head p{color:#c9c0b0}.agr-form #agr-url{background:#211a0e;color:#f0e8d6}}
 	</style>
 	<div class="agr-wrap">
 		<div class="agr-head">
 			<span class="agr-badge">Nouveau · propulsé par l'IA</span>
-			<h1>Vois ton site refait par l'IA en 60 secondes</h1>
-			<p>Colle l'adresse de ton site actuel. Notre IA le lit et te montre <strong>tout de suite</strong> à quoi il pourrait ressembler, modernisé. Gratuit, sans inscription.</p>
+			<h1>Voyez votre site refait par l'IA en 60 secondes</h1>
+			<p>Collez l'adresse de votre site actuel. Notre IA le lit et vous montre <strong>tout de suite</strong> à quoi il pourrait ressembler, modernisé. Gratuit, sans inscription.</p>
 		</div>
 
 		<div class="agr-demo">
-			<div class="agr-demo-inner" title="Glisse pour comparer">
+			<div class="agr-demo-inner" title="Glissez pour comparer">
 				<div class="agr-after" style="background-image:url('<?php echo esc_url( $ag_after_img ); ?>')"></div>
 				<div class="agr-before">
 					<div class="o">
@@ -277,32 +277,32 @@ function ag_refais_render() {
 				<span class="agr-tag agr-tagR">APRÈS</span>
 				<div class="agr-handle"></div>
 			</div>
-			<p class="agr-demo-cap">Exemple — ton site, avant / après</p>
+			<p class="agr-demo-cap">Exemple : votre site, avant et après</p>
 		</div>
 
 		<?php if ( ! $ready ) : ?>
-			<p class="agr-note">L'outil est en cours d'activation. Reviens très bientôt !</p>
+			<p class="agr-note">L'outil est momentanément indisponible. Appelez le 07 44 82 95 16, nous préparons votre maquette.</p>
 		<?php endif; ?>
 
 		<form class="agr-form" id="agr-form" <?php echo $ready ? '' : 'style="opacity:.5;pointer-events:none"'; ?>>
 			<input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="url" id="agr-url" placeholder="mon-site-actuel.fr" required>
 			<button type="submit" class="agr-btn" id="agr-go">Moderniser</button>
 		</form>
-		<p class="agr-note">On ne modifie jamais ton vrai site. C'est une simulation.</p>
+		<p class="agr-note">Nous ne modifions jamais votre vrai site. C'est une simulation.</p>
 
 		<div class="agr-status" id="agr-status"></div>
 
 		<div class="agr-cmp" id="agr-cmp" style="display:none">
-			<div class="agr-col"><h3>Ton site aujourd'hui</h3><iframe class="agr-frame" id="agr-old" title="Site actuel"></iframe></div>
+			<div class="agr-col"><h3>Votre site aujourd'hui</h3><iframe class="agr-frame" id="agr-old" title="Site actuel"></iframe></div>
 			<div class="agr-col new"><h3>Proposé par l'IA</h3><iframe class="agr-frame" id="agr-new" title="Maquette IA" sandbox referrerpolicy="no-referrer"></iframe></div>
 		</div>
 
 		<div class="agr-lead" id="agr-lead">
-			<h2>Ça te plaît ?</h2>
-			<p>Laisse tes coordonnées : on te renvoie une vraie maquette sur-mesure, gratuitement.</p>
-			<input type="text" id="agr-name" placeholder="Ton prénom / entreprise" autocomplete="name">
-			<input type="email" id="agr-email" placeholder="Ton email" autocomplete="email">
-			<input type="tel" id="agr-phone" placeholder="Ton téléphone (optionnel)" autocomplete="tel">
+			<h2>Cette maquette vous plaît ?</h2>
+			<p>Laissez vos coordonnées : nous vous envoyons une maquette sur mesure, gratuitement.</p>
+			<input type="text" id="agr-name" placeholder="Votre nom ou votre entreprise" autocomplete="name">
+			<input type="email" id="agr-email" placeholder="Votre email" autocomplete="email">
+			<input type="tel" id="agr-phone" placeholder="Votre téléphone (facultatif)" autocomplete="tel">
 			<button class="agr-btn" id="agr-send">Je veux ma maquette →</button>
 			<div class="agr-ok" id="agr-ok"></div>
 		</div>
@@ -316,7 +316,7 @@ function ag_refais_render() {
 		var oldF=document.getElementById('agr-old'), newF=document.getElementById('agr-new');
 		var lead=document.getElementById('agr-lead');
 		if(!form) return;
-		var steps=['L\'IA lit ton site…','Elle repense le design…','Elle construit la maquette…','Presque prêt…'], si=0, tmr=null;
+		var steps=['L\'IA lit votre site…','Elle repense le design…','Elle construit la maquette…','Presque prêt…'], si=0, tmr=null;
 		function tick(){ st.textContent=steps[si%steps.length]; si++; }
 		form.addEventListener('submit',function(e){
 			e.preventDefault();
@@ -336,7 +336,7 @@ function ag_refais_render() {
 			fetch(AJAX,{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){
 				clearInterval(tmr); go.disabled=false;
 				if(!j||!j.success){ st.textContent=''+((j&&j.data&&j.data.msg)||'Une erreur est survenue.'); return; }
-				if(j.data.voir){ st.textContent='Ta maquette est prête, elle s\'ouvre…'; location.href=j.data.voir; return; }
+				if(j.data.voir){ st.textContent='Votre maquette est prête, elle s\'ouvre…'; location.href=j.data.voir; return; }
 				st.textContent='';
 				try{
 					var u=j.data.src;
@@ -358,7 +358,7 @@ function ag_refais_render() {
 				   passe : la page fonctionne comme avant. */
 				document.dispatchEvent(new CustomEvent('ag-refais:result',{detail:{token:j.data.token,frame:newF}}));
 				if(!j.data.token){ lead.style.display='block'; lead.scrollIntoView({behavior:'smooth',block:'center'}); }
-			}).catch(function(){ clearInterval(tmr); go.disabled=false; st.textContent='Connexion interrompue, réessaie.'; });
+			}).catch(function(){ clearInterval(tmr); go.disabled=false; st.textContent='Connexion interrompue. Réessayez.'; });
 		});
 		var send=document.getElementById('agr-send'), ok=document.getElementById('agr-ok');
 		if(send){ send.addEventListener('click',function(){
@@ -366,14 +366,14 @@ function ag_refais_render() {
 			var email=document.getElementById('agr-email').value.trim();
 			var phone=document.getElementById('agr-phone').value.trim();
 			var site=document.getElementById('agr-url').value.trim();
-			if(!name||(!email&&!phone)){ ok.style.display='block'; ok.style.color='#c0392b'; ok.textContent='Indique ton nom + un email ou téléphone.'; return; }
+			if(!name||(!email&&!phone)){ ok.style.display='block'; ok.style.color='#c0392b'; ok.textContent='Indiquez votre nom et un email ou un téléphone.'; return; }
 			send.disabled=true;
 			var fd=new FormData(); fd.append('action','ag_refais_lead'); fd.append('_n',N);
 			fd.append('name',name); fd.append('email',email); fd.append('phone',phone); fd.append('site',site);
 			fetch(AJAX,{method:'POST',body:fd}).then(function(r){return r.json();}).then(function(j){
 				send.disabled=false; ok.style.display='block';
 				if(j&&j.success){ ok.style.color='#7CFFB0'; ok.textContent=j.data.msg; send.style.display='none'; }
-				else{ ok.style.color='#ffb3b3'; ok.textContent=(j&&j.data&&j.data.msg)||'Erreur, réessaie.'; }
+				else{ ok.style.color='#ffb3b3'; ok.textContent=(j&&j.data&&j.data.msg)||'Une erreur est survenue. Réessayez.'; }
 			}).catch(function(){ send.disabled=false; });
 		}); }
 		/* Arrive par un lien (Hugo) : ?url=... -> on prerempli et on lance direct,
@@ -413,7 +413,7 @@ add_shortcode( 'ag_refais_mon_site', 'ag_refais_render' );
 /** Titre SEO. */
 add_filter( 'document_title_parts', function ( $parts ) {
 	if ( is_page( 'refais-mon-site' ) ) {
-		$parts['title'] = "Vois ton site refait par l'IA en 60 secondes — Alliance Groupe";
+		$parts['title'] = "Voyez votre site refait par l'IA en 60 secondes | Alliance Groupe";
 	}
 	return $parts;
 }, 20 );

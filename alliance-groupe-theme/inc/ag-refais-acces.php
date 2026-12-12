@@ -261,7 +261,7 @@ add_filter( 'ag_refais_result_payload', function ( $payload, $html, $page ) {
 /* ── A. Le visiteur laisse son adresse : on envoie la confirmation ───────── */
 function ag_refais_optin() {
 	if ( ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_refais' ) ) {
-		wp_send_json_error( array( 'msg' => 'Session expirée, recharge la page.' ) );
+		wp_send_json_error( array( 'msg' => 'La page est restée ouverte trop longtemps. Rechargez-la puis recommencez.' ) );
 	}
 	$token = sanitize_text_field( wp_unslash( $_POST['token'] ?? '' ) );
 	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
@@ -269,13 +269,13 @@ function ag_refais_optin() {
 
 	$mk = ag_refais_get( $token );
 	if ( ! $mk ) {
-		wp_send_json_error( array( 'msg' => 'Cette maquette a expiré. Relance la génération.' ) );
+		wp_send_json_error( array( 'msg' => 'Cette maquette a expiré. Relancez la génération.' ) );
 	}
 	if ( ! is_email( $email ) ) {
 		wp_send_json_error( array( 'msg' => 'Cette adresse email ne semble pas valide.' ) );
 	}
 	if ( ! ag_refais_email_domaine_ok( $email ) ) {
-		wp_send_json_error( array( 'msg' => 'Ce domaine email est introuvable, vérifie l\'adresse (ex. gmail.com).' ) );
+		wp_send_json_error( array( 'msg' => 'Ce domaine email est introuvable, vérifiez l\'adresse (ex. gmail.com).' ) );
 	}
 
 	$mk['email'] = $email;
@@ -283,7 +283,7 @@ function ag_refais_optin() {
 	ag_refais_put( $token, $mk );
 
 	$lien = add_query_arg( 'ag_refais_ok', $token, home_url( '/refais-mon-site' ) );
-	$site = $mk['src'] ? wp_parse_url( $mk['src'], PHP_URL_HOST ) : 'ton site';
+	$site = $mk['src'] ? wp_parse_url( $mk['src'], PHP_URL_HOST ) : 'votre site';
 
 	/* D. La suite payante, annoncée sobrement dans l'email de confirmation.
 	   Elle ne remplace pas le lien : on ne vend rien avant d'avoir donné. */
@@ -306,23 +306,23 @@ function ag_refais_optin() {
 		. 'Un seul clic pour la voir en grand, sans flou :</p>'
 		. ag_email_button( 'Voir ma maquette', $lien )
 		. '<p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#b0b0bc;">'
-		. 'Ce lien reste valable ' . (int) AG_REFAIS_GARDE_JOURS . ' jours. Tu peux le partager avec qui tu veux.<br>'
-		. 'Rappel : nous n\'avons jamais touché à ton vrai site. C\'est une simulation.</p>'
+		. 'Ce lien reste valable ' . (int) AG_REFAIS_GARDE_JOURS . ' jours. Vous pouvez le partager avec qui vous voulez.<br>'
+		. 'Rappel : nous n\'avons jamais touché à votre vrai site. C\'est une simulation.</p>'
 		. $offre_html
 		. '<p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#7a7a86;">'
-		. 'Si tu n\'as rien demandé, ignore simplement ce message : sans ce clic, ton adresse n\'est pas enregistrée.</p>';
+		. 'Si vous n\'avez rien demandé, ignorez simplement ce message : sans ce clic, votre adresse n\'est pas enregistrée.</p>';
 
 	$ok = wp_mail(
 		$email,
-		'Ta maquette est prête : un clic pour la voir',
-		ag_email_wrap( 'Ta maquette est prête', $corps ),
+		'Votre maquette est prête : un clic pour la voir',
+		ag_email_wrap( 'Votre maquette est prête', $corps ),
 		array( 'Content-Type: text/html; charset=UTF-8' )
 	);
 
 	if ( ! $ok ) {
-		wp_send_json_error( array( 'msg' => "L'email n'a pas pu partir. Réessaie dans un instant." ) );
+		wp_send_json_error( array( 'msg' => "L'email n'a pas pu partir. Réessayez dans un instant." ) );
 	}
-	wp_send_json_success( array( 'msg' => 'Regarde ta boîte mail : un clic sur le lien et ta maquette s\'ouvre en grand. Pense aux indésirables.' ) );
+	wp_send_json_success( array( 'msg' => 'Regardez votre boîte mail : un clic sur le lien et votre maquette s\'ouvre en grand. Pensez aux indésirables.' ) );
 }
 add_action( 'wp_ajax_ag_refais_optin', 'ag_refais_optin' );
 add_action( 'wp_ajax_nopriv_ag_refais_optin', 'ag_refais_optin' );
@@ -434,7 +434,7 @@ function ag_refais_voir() {
 		exit;
 	}
 
-	$titre = $mk['title'] ? $mk['title'] : 'Ta maquette';
+	$titre = $mk['title'] ? $mk['title'] : 'Votre maquette';
 	$host  = $mk['src'] ? (string) wp_parse_url( $mk['src'], PHP_URL_HOST ) : '';
 
 	/* D. La micro-offre qui suit la maquette. Le prix vient de ag-offres.php,
@@ -523,7 +523,7 @@ function ag_refais_voir() {
 </style>
 </head><body>
   <div class="bar">
-    <b>&#10024; Ta maquette<small><?php echo $host ? 'imagin&eacute;e &agrave; partir de ' . esc_html( $host ) : 'propos&eacute;e par l&rsquo;IA'; ?> &middot; <?php echo $payee ? 'commande re&ccedil;ue' : 'lien valable ' . (int) AG_REFAIS_GARDE_JOURS . ' jours'; ?></small></b>
+    <b>Votre maquette<small><?php echo $host ? 'imagin&eacute;e &agrave; partir de ' . esc_html( $host ) : 'propos&eacute;e par l&rsquo;IA'; ?> &middot; <?php echo $payee ? 'commande re&ccedil;ue' : 'lien valable ' . (int) AG_REFAIS_GARDE_JOURS . ' jours'; ?></small></b>
     <?php if ( $payee ) : ?>
     <a class="bar__ok" href="#offre">&#10003; Commande re&ccedil;ue</a>
     <?php else : ?>
@@ -538,9 +538,9 @@ function ag_refais_voir() {
       <?php if ( $payee ) : ?>
       <div class="off__ok">
         <b>&#10003; Commande re&ccedil;ue le <?php echo esc_html( date_i18n( 'd/m/Y', (int) $mk['paye'] ) ); ?></b>
-        <p>Ton paiement est bien enregistr&eacute;. Nous mettons cette maquette en ligne sous 24 heures et tu re&ccedil;ois l&rsquo;adresse de ton site par email. Rien d&rsquo;autre &agrave; faire.</p>
+        <p>Votre paiement est bien enregistr&eacute;. Nous mettons cette maquette en ligne sous 24 heures et vous recevez l&rsquo;adresse de votre site par email. Rien d&rsquo;autre &agrave; faire.</p>
       </div>
-      <p class="off__tel">Une question&nbsp;? Appelle le <a href="tel:+33744829516">07&nbsp;44&nbsp;82&nbsp;95&nbsp;16</a></p>
+      <p class="off__tel">Une question&nbsp;? Appelez le <a href="tel:+33744829516">07&nbsp;44&nbsp;82&nbsp;95&nbsp;16</a></p>
       <?php else : ?>
       <div class="off__prix"><?php echo esc_html( $offre['prix'] ); ?><?php if ( ! empty( $offre['unite'] ) ) : ?><small><?php echo esc_html( $offre['unite'] ); ?></small><?php endif; ?><span><?php echo esc_html( $offre['delai'] ); ?></span></div>
       <h2 style="margin-top:14px"><?php echo esc_html( $offre['nom'] ); ?></h2>
@@ -551,7 +551,7 @@ function ag_refais_voir() {
         <?php endforeach; ?>
       </ul>
       <a class="off__cta" href="<?php echo esc_url( $offre['url'] ); ?>"><?php echo $offre['payable'] ? 'La mettre en ligne &rarr;' : 'En parler au t&eacute;l&eacute;phone &rarr;'; ?></a>
-      <p class="off__tel">Une question avant de te d&eacute;cider&nbsp;? Appelle le <a href="tel:+33744829516">07&nbsp;44&nbsp;82&nbsp;95&nbsp;16</a></p>
+      <p class="off__tel">Une question avant de vous d&eacute;cider&nbsp;? Appelez le <a href="tel:+33744829516">07&nbsp;44&nbsp;82&nbsp;95&nbsp;16</a></p>
       <p class="off__note"><?php echo esc_html( $offre['deduit'] ); ?></p>
       <?php if ( ! empty( $offre['engagement'] ) ) : ?>
         <p class="off__note"><?php echo esc_html( $offre['engagement'] ); ?></p>
@@ -662,8 +662,8 @@ add_action( 'wp_footer', function () {
 					+ '<div style="height:100vh;display:flex;align-items:center;justify-content:center;'
 					+ 'background:#0b0b12;color:#d4b45c;font-family:Arial,sans-serif;text-align:center;padding:24px">'
 					+ '<div><div style="font-size:46px">&#128274;</div>'
-					+ '<div style="margin-top:12px;font-weight:700;font-size:18px">Ta maquette est pr&ecirc;te</div>'
-					+ '<div style="margin-top:6px;color:#9aa3b4;font-size:14px">Laisse ton email pour la d&eacute;bloquer</div></div></div>';
+					+ '<div style="margin-top:12px;font-weight:700;font-size:18px">Votre maquette est pr&ecirc;te</div>'
+					+ '<div style="margin-top:6px;color:#9aa3b4;font-size:14px">Laissez votre email pour la d&eacute;bloquer</div></div></div>';
 			} catch (err) {}
 
 			var old = host.querySelector('.agrg');
@@ -673,13 +673,13 @@ add_action( 'wp_footer', function () {
 			g.className = 'agrg';
 			g.innerHTML =
 				'<div class="agrg__box">'
-				+ '<div class="agrg__t">Ta maquette est prête 🔒</div>'
-				+ '<div class="agrg__p">Laisse ton email : tu reçois aussitôt le lien pour la voir en grand (on vérifie que l’adresse est bonne).</div>'
-				+ '<input type="text" class="agrg-n" placeholder="Ton prénom / entreprise" autocomplete="name">'
-				+ '<input type="email" class="agrg-e" placeholder="Ton email" autocomplete="email" inputmode="email">'
+				+ '<div class="agrg__t">Votre maquette est prête</div>'
+				+ '<div class="agrg__p">Laissez votre email : vous recevez aussitôt le lien pour la voir en grand (on vérifie que l’adresse est bonne).</div>'
+				+ '<input type="text" class="agrg-n" placeholder="Votre nom ou votre entreprise" autocomplete="name">'
+				+ '<input type="email" class="agrg-e" placeholder="Votre email" autocomplete="email" inputmode="email">'
 				+ '<button type="button" class="agrg-go">Recevoir ma maquette →</button>'
 				+ '<div class="agrg__m" role="status" aria-live="polite"></div>'
-				+ '<div class="agrg__l">Un email de confirmation part immédiatement. Sans ce clic, ton adresse n’est pas enregistrée.</div>'
+				+ '<div class="agrg__l">Un email de confirmation part immédiatement. Sans ce clic, votre adresse n’est pas enregistrée.</div>'
 				+ '</div>';
 			host.appendChild(g);
 
@@ -689,7 +689,7 @@ add_action( 'wp_footer', function () {
 				    email = g.querySelector('.agrg-e').value.trim();
 				if (!email || email.indexOf('@') < 1) {
 					msg.style.color = '#ffb3b3';
-					msg.textContent = 'Indique une adresse email valide.';
+					msg.textContent = 'Indiquez une adresse email valide.';
 					return;
 				}
 				go.disabled = true;
@@ -710,13 +710,13 @@ add_action( 'wp_footer', function () {
 							go.style.display = 'none';
 						} else {
 							msg.style.color = '#ffb3b3';
-							msg.textContent = (j && j.data && j.data.msg) || 'Erreur, réessaie.';
+							msg.textContent = (j && j.data && j.data.msg) || 'Une erreur est survenue. Réessayez.';
 						}
 					})
 					.catch(function(){
 						go.disabled = false;
 						msg.style.color = '#ffb3b3';
-						msg.textContent = 'Connexion interrompue, réessaie.';
+						msg.textContent = 'Connexion interrompue. Réessayez.';
 					});
 			});
 		});
