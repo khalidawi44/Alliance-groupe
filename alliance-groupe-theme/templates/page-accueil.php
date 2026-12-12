@@ -22,13 +22,13 @@ $packs = array(
 );
 $marquee = array( 'Sites sécurisés', 'Propulsé par l\'IA', 'SEO Google', 'De Naples à Nantes', 'Un seul interlocuteur', 'Livré en 5 jours', 'Design sur-mesure', 'Audit gratuit' );
 $chapters = array(
-	array( 'n' => '01', 't' => 'Un artisan, pas une usine', 'p' => 'De Naples à Nantes, un seul interlocuteur, du conseil à la livraison. Vous parlez directement à la personne qui fait le travail.', 'img' => 'team/fabrizio-about.jpg' ),
-	array( 'n' => '02', 't' => 'La sécurité, incluse', 'p' => 'Chaque site est livré sécurisé, ce qui est rare chez les agences classiques. On commence toujours par un audit gratuit, pour partir sur des bases saines.', 'img' => 'team/reunion-naples.jpg' ),
+	array( 'n' => '01', 't' => 'Un artisan, pas une usine', 'p' => 'De Naples à Nantes, un seul interlocuteur — du conseil à la livraison. Vous parlez directement à la personne qui fait le travail.', 'img' => 'team/fabrizio-about.jpg' ),
+	array( 'n' => '02', 't' => 'La sécurité, incluse', 'p' => 'Chaque site est livré sécurisé — rare chez les agences classiques. On commence toujours par un audit gratuit, pour partir sur des bases saines.', 'img' => 'team/reunion-naples.jpg' ),
 	array( 'n' => '03', 't' => 'Propulsé par l\'IA', 'p' => 'Devis en 30 secondes, maquette régénérée, contenu créé : l\'IA fait le gros du travail, vous gardez le contrôle et le style.', 'img' => 'atelier/ia.webp' ),
 );
 ?>
 <style>
-.ag-lm{--gold:#d4b45c;--gold2:#f4d06f;background:#05050a;color:#eef1f6;overflow-x:hidden;overflow-x:clip;}
+.ag-lm{--gold:#d4b45c;--gold2:#f4d06f;background:#05050a;color:#eef1f6;overflow-x:hidden;}
 .ag-lm *{box-sizing:border-box;}
 /* HERO */
 .ag-lm__hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;}
@@ -141,49 +141,6 @@ $chapters = array(
 @media(max-width:900px){.ag-lm__egerie{height:min(80vh,860px);right:50%;transform:translateX(50%)}.ag-lm__hin{text-align:center;max-width:none;margin:0 auto;padding-bottom:34px}.ag-lm__cta{justify-content:center}.ag-lm__hsub{margin-left:auto;margin-right:auto}}
 @media(max-width:760px){.ag-lm__chap{grid-template-columns:1fr}.ag-lm__chap:nth-child(even) .ag-lm__chtext{order:0}.ag-lm__float{display:none}.ag-lm__egerie{height:70vh;opacity:.98}}
 @media(prefers-reduced-motion:reduce){.ag-lm__cw .ag-lm__chip,.ag-lm__cta .ag-btnp,.ag-lm__egerie{animation:none}}
-
-/* ===== DISSOLUTION : le bureau de Naples se change en poussière d'or au défilement ===== */
-/* Par défaut : bloc compact (photo + texte). Le tunnel animé de 250svh ne s'active
-   que si le script tourne (html.ag-cine-on) : jamais de tunnel vide sans JS, sur
-   mobile fragile ou avec « réduire les animations ». */
-.ag-dissolve{position:relative}
-.ag-dissolve__stick{position:relative;min-height:60svh;display:grid;place-items:center;overflow:hidden;background:#05050a center/cover no-repeat;padding:72px 0}
-#ag-cv{display:none}
-.ag-dissolve__dust{display:none}
-.ag-dissolve__veil{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(5,5,10,.55),transparent 30%,rgba(5,5,10,.92))}
-.ag-dissolve__cap{position:relative;z-index:3;left:0;right:0;text-align:center;padding:0 24px}
-.ag-dissolve__cap h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:clamp(1.9rem,5.4vw,4rem);line-height:1.05;color:#f6f1e4;margin:0}
-.ag-dissolve__cap h2 em{font-style:italic;color:var(--gold2)}
-.ag-dissolve__cap p{margin:16px auto 0;max-width:52ch;color:#c7c1b0;line-height:1.6}
-html.ag-cine-on .ag-dissolve{height:520svh}
-html.ag-cine-on .ag-dissolve__stick{position:sticky;top:0;height:100svh;min-height:0;padding:0;display:block}
-html.ag-cine-on #ag-cv{display:block;position:absolute;inset:0;width:100%;height:100%}
-/* La main : invisible tant que l'image n'est pas entièrement dissoute, puis elle ouvre la paume. */
-html.ag-cine-on .ag-dissolve__dust{display:block;position:absolute;z-index:4;left:0;right:0;top:0;bottom:0;margin:auto;width:min(52vw,620px);height:auto;opacity:0;mix-blend-mode:screen;pointer-events:none;will-change:transform,opacity}
-html.ag-cine-on .ag-dissolve__cap{position:absolute;bottom:12vh;z-index:5}
-/* Les offres sortent de la paume : la section est déplacée dans la scène par le script. */
-html.ag-cine-on .ag-dissolve__stick>.ag-lm__offres{position:absolute;inset:0;z-index:6;max-width:none;margin:0;padding:clamp(84px,12vh,120px) 20px clamp(20px,4vh,40px);display:flex;flex-direction:column;justify-content:center;opacity:0;visibility:hidden;pointer-events:none;overflow:hidden}
-html.ag-cine-on .ag-dissolve__stick>.ag-lm__offres.is-live{pointer-events:auto}
-html.ag-cine-on .ag-dissolve__stick>.ag-lm__offres>*{width:100%;max-width:1180px;margin-left:auto;margin-right:auto}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__stitle{font-size:clamp(1.7rem,4vw,2.8rem)}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__sdesc{margin-bottom:clamp(14px,3vh,28px)}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__packs{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__pack{will-change:transform,opacity}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__packimg{text-align:center}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__packimg img{width:auto;max-width:100%;max-height:min(34svh,300px);margin:0 auto}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__maint{margin-top:clamp(12px,2.4vh,24px)}
-@media(max-width:700px){
-html.ag-cine-on .ag-dissolve{height:580svh}
-html.ag-cine-on .ag-dissolve__dust{top:2svh;bottom:auto;width:min(96vw,440px)}
-html.ag-cine-on .ag-dissolve__cap{bottom:21svh;padding:0 20px}
-html.ag-cine-on .ag-dissolve__cap h2{font-size:clamp(1.7rem,7.4vw,2.4rem)}
-html.ag-cine-on .ag-dissolve__cap p{font-size:.94rem;margin-top:12px}
-html.ag-cine-on .ag-dissolve__stick>.ag-lm__offres{padding:84px 16px 96px}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__sdesc{display:none}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__packs{display:block;position:relative;height:min(50svh,400px);margin-top:12px}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__pack{position:absolute;inset:0;margin:auto;height:max-content;width:min(80vw,310px)}
-html.ag-cine-on .ag-dissolve__stick .ag-lm__packimg img{max-height:none;width:100%}
-}
 </style>
 
 <main class="ag-lm" id="ag-main-content">
@@ -208,7 +165,7 @@ html.ag-cine-on .ag-dissolve__stick .ag-lm__packimg img{max-height:none;width:10
 		<!-- Texte (bas gauche) -->
 		<div class="ag-lm__hin">
 			<h1 class="ag-lm__h1">Je crée &amp; <em>sécurise</em> votre site,<br>propulsé par l'<em>IA</em>.</h1>
-			<p class="ag-lm__hsub">Un seul interlocuteur, du conseil à la livraison. Des sites premium, rapides et sécurisés, dès 490 €.</p>
+			<p class="ag-lm__hsub">Un seul interlocuteur, du conseil à la livraison. Des sites premium, rapides et sécurisés — dès 490 €.</p>
 			<div class="ag-lm__cta">
 				<button type="button" class="ag-btnp" data-devis>Lancer mon projet</button>
 				<a class="ag-btno" href="#offres">Voir les offres</a>
@@ -239,34 +196,21 @@ html.ag-cine-on .ag-dissolve__stick .ag-lm__packimg img{max-height:none;width:10
 		<?php endforeach; ?>
 	</section>
 
-	<!-- DISSOLUTION : le bureau se change en poussière d'or (canvas piloté au défilement) -->
-	<section class="ag-dissolve" aria-label="Du marbre à l'or">
-		<div class="ag-dissolve__stick" style="background-image:url('<?php echo esc_url( $dir . '/assets/images/team/1_bureau_naples.jpg' ); ?>');">
-			<canvas id="ag-cv" data-src="<?php echo esc_url( $dir . '/assets/images/team/1_bureau_naples.jpg' ); ?>" aria-hidden="true"></canvas>
-			<img class="ag-dissolve__dust" src="<?php echo esc_url( $dir . '/assets/images/cinematique/main-poussiere-or.jpg' ); ?>" alt="" aria-hidden="true" loading="lazy">
-			<div class="ag-dissolve__veil"></div>
-			<div class="ag-dissolve__cap">
-				<h2>De la matière brute<br>au sur-mesure <em>ciselé</em>.</h2>
-				<p>Chaque site est taillé à la main, du bloc de marbre jusqu'à l'or fin.</p>
-			</div>
-		</div>
-	</section>
-
 	<!-- OFFRES / PRIX -->
 	<section class="ag-lm__offres" id="offres">
 		<h2 class="ag-lm__stitle ag-rv">Des offres claires, à prix fixe</h2>
-		<p class="ag-lm__sdesc ag-rv">Pas de devis interminable. Vous choisissez, on livre vite.</p>
+		<p class="ag-lm__sdesc ag-rv">Pas de devis interminable. Vous choisissez, on livre — vite.</p>
 		<div class="ag-lm__packs">
 			<?php foreach ( $packs as $p ) : ?>
 				<div class="ag-lm__pack ag-rv<?php echo $p['star'] ? ' star' : ''; ?>">
-					<a class="ag-lm__packimg" href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>" aria-label="Pack <?php echo esc_attr( $p['nom'] . ' : ' . $p['prix'] ); ?>">
-						<img src="<?php echo esc_url( $dir . '/assets/images/' . $p['img'] ); ?>" alt="Pack <?php echo esc_attr( $p['nom'] . ' : ' . $p['prix'] . '. ' . $p['desc'] ); ?>" loading="lazy">
+					<a class="ag-lm__packimg" href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>" aria-label="Pack <?php echo esc_attr( $p['nom'] . ' — ' . $p['prix'] ); ?>">
+						<img src="<?php echo esc_url( $dir . '/assets/images/' . $p['img'] ); ?>" alt="Pack <?php echo esc_attr( $p['nom'] . ' — ' . $p['prix'] . '. ' . $p['desc'] ); ?>" loading="lazy">
 					</a>
-					<a class="ag-btnp ag-lm__pcta" href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>">Choisir <?php echo esc_html( $p['nom'] ); ?> : <?php echo esc_html( $p['prix'] ); ?></a>
+					<a class="ag-btnp ag-lm__pcta" href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>">Choisir <?php echo esc_html( $p['nom'] ); ?> — <?php echo esc_html( $p['prix'] ); ?></a>
 				</div>
 			<?php endforeach; ?>
 		</div>
-		<p class="ag-lm__maint ag-rv">+ Maintenance &amp; hébergement à partir de <strong>29 €/mois</strong> : <a href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>">voir les formules</a>.</p>
+		<p class="ag-lm__maint ag-rv">+ Maintenance &amp; hébergement à partir de <strong>29 €/mois</strong> — <a href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>">voir les formules</a>.</p>
 	</section>
 
 	<!-- ATELIER IA (galerie des outils) -->
@@ -293,7 +237,7 @@ html.ag-cine-on .ag-dissolve__stick .ag-lm__packimg img{max-height:none;width:10
 				<button type="submit" class="ag-btnp">Diagnostic</button>
 			</div>
 		</form>
-		<div class="ag-md__or">ou</div>
+		<div class="ag-md__or">— ou —</div>
 		<a class="ag-btnp" style="display:block;text-align:center;text-decoration:none;" href="<?php echo esc_url( home_url( '/devis-instant' ) ); ?>">Devis instantané par l'IA</a>
 	</div>
 </div>
@@ -327,179 +271,6 @@ html.ag-cine-on .ag-dissolve__stick .ag-lm__packimg img{max-height:none;width:10
 			cws.forEach(function(c){ var d = parseFloat(c.getAttribute('data-depth'))||24; c.style.transform = 'translate('+(x*d)+'px,'+(y*d)+'px)'; });
 		});
 		hero.addEventListener('mouseleave', function(){ cws.forEach(function(c){ c.style.transform=''; }); });
-	}
-	// Scène unique, pilotée au défilement et sans bibliothèque :
-	// le bureau se change en carrés d'or, la main apparaît, les offres sortent de la paume.
-	var cv = document.getElementById('ag-cv');
-	var dis = document.querySelector('.ag-dissolve');
-	var calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-	if(cv && dis && cv.getContext && !calme){
-		var stick = dis.querySelector('.ag-dissolve__stick');
-		var mainEl = dis.querySelector('.ag-dissolve__dust');
-		var legende = dis.querySelector('.ag-dissolve__cap');
-		var offres = document.getElementById('offres');
-		var ctx = cv.getContext('2d');
-		var pic = new Image();
-		var cell = 12, cols = 0, rows = 0, seed = null, progress = 0, pret = false, attente = false, actif = false;
-		var seg = function(p, a, b){ return p <= a ? 0 : ( p >= b ? 1 : (p - a) / (b - a) ); };
-		var lerp = function(a, b, t){ return a + (b - a) * t; };
-		var sort3 = function(t){ return 1 - Math.pow(1 - t, 3); };
-		var cle = function(pts, p){
-			if(p <= pts[0][0]) return pts[0][1];
-			for(var i = 1; i < pts.length; i++){
-				if(p <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], seg(p, pts[i - 1][0], pts[i][0]));
-			}
-			return pts[pts.length - 1][1];
-		};
-		// Calendrier de la scène (fractions du défilement). Tablette et bureau : les 3 offres ensemble.
-		// Téléphone : une offre à la fois, pour tenir dans le cadre.
-		var CAL_B = {
-			dis: .30, cap: [.28, .33], mainIn: [.30, .36],
-			o: [[0,0],[.30,0],[.36,.95],[.38,.95],[.50,.22],[.64,.22],[.70,.95],[.76,.95],[.86,0],[1,0]],
-			s: [[0,.78],[.30,.78],[.36,1.05],[.38,1.05],[.50,1.2],[.64,1.2],[.70,1.05],[.76,1.05],[.88,1.28],[1,1.28]],
-			textIn: [.37, .43], textOut: [.63, .69], couche: [.36, .38, .72, .74], vivant: [.44, .64],
-			debut: function(i){ return .38 + i * .025; }, duree: .13,
-			sortie: function(i){ return .62 + i * .02; }, dureeSortie: .09, ecart: 150, montee: 60, tel: false
-		};
-		var CAL_T = {
-			dis: .20, cap: [.17, .21], mainIn: [.19, .25],
-			o: [[0,0],[.19,0],[.25,.98],[.28,.98],[.40,.34],[.56,.34],[.62,.95],[.68,.95],[.84,0],[1,0]],
-			s: [[0,.8],[.19,.8],[.25,1],[.28,1],[.40,1.16],[.56,1.16],[.62,1],[.68,1],[.86,1.2],[1,1.2]],
-			textIn: [.26, .31], textOut: [.57, .62], couche: [.25, .27, .64, .66], vivant: [.31, .57],
-			debut: function(i){ return .28 + i * .09; }, duree: .07,
-			sortie: function(i){ return .28 + (i + 1) * .09 - .02; }, dureeSortie: .035, ecart: 0, montee: 30, tel: true
-		};
-		var cal = function(){ return window.innerWidth <= 700 ? CAL_T : CAL_B; };
-		var packs = offres ? [].slice.call(offres.querySelectorAll('.ag-lm__pack')) : [];
-		var textes = offres ? [].slice.call(offres.querySelectorAll('.ag-lm__stitle,.ag-lm__sdesc,.ag-lm__maint')) : [];
-		var ancre = function(){
-			var r = dis.getBoundingClientRect();
-			var course = Math.max(1, r.height - window.innerHeight);
-			return Math.min(1, Math.max(0, -r.top / course));
-		};
-		var dessine = function(){
-			attente = false;
-			if(!pret) return;
-			ctx.fillStyle = '#05050a'; ctx.fillRect(0, 0, cv.width, cv.height);
-			var k0 = Math.max(cv.width / pic.naturalWidth, cv.height / pic.naturalHeight);
-			var iw = pic.naturalWidth * k0, ih = pic.naturalHeight * k0;
-			ctx.drawImage(pic, (cv.width - iw) / 2, (cv.height - ih) / 2 * 1.1, iw, ih);
-			var p = progress, c = cell;
-			if(p <= 0) return;
-			for(var y = 0; y < rows; y++){
-				for(var x = 0; x < cols; x++){
-					var i = y * cols + x;
-					var th = (x / cols) * 0.45 + (y / rows) * 0.25 + seed[i] * 0.55;
-					var k = (p - th) / 0.35;
-					if(k <= 0) continue;
-					ctx.fillStyle = '#05050a'; ctx.fillRect(x * c, y * c, c + 1, c + 1);
-					if(k < 1){
-						var a = 1 - k, dy = k * c * 5 * (seed[i] - 0.3), dx = k * c * 3 * (seed[i] - 0.5);
-						ctx.fillStyle = 'rgba(' + Math.round(212 + 32 * k) + ',' + Math.round(180 + 28 * k) + ',' + Math.round(92 + 20 * k) + ',' + (a * 0.95) + ')';
-						var s = c * (1 - k * 0.6);
-						ctx.fillRect(x * c + dx, y * c - dy, s, s);
-					}
-				}
-			}
-		};
-		// Position d'un élément dans la scène, sans tenir compte de ses transformations.
-		var centre = function(el){
-			var x = 0, y = 0, n = el;
-			while(n && n !== stick){ x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-			return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2 };
-		};
-		var paume = function(){
-			return { x: mainEl.offsetLeft + mainEl.offsetWidth * .46, y: mainEl.offsetTop + mainEl.offsetHeight * .5 };
-		};
-		var compose = function(){
-			attente = false;
-			if(!pret) return;
-			var p = ancre(), C = cal();
-			var d = seg(p, 0, C.dis) * 1.65;
-			if(d !== progress){ progress = d; dessine(); }
-			// légende
-			var co = seg(p, C.cap[0], C.cap[1]);
-			legende.style.opacity = String(1 - co);
-			legende.style.transform = 'translateY(' + (-30 * co) + 'px)';
-			// main
-			var ent = seg(p, C.mainIn[0], C.mainIn[1]);
-			mainEl.style.opacity = String(cle(C.o, p));
-			mainEl.style.transform = 'translateY(' + (10 * (1 - ent)) + '%) scale(' + cle(C.s, p) + ')';
-			// couche des offres
-			var L = C.couche;
-			var lo = seg(p, L[0], L[1]) * (1 - seg(p, L[2], L[3]));
-			offres.style.opacity = String(lo);
-			offres.style.visibility = lo > 0 ? 'visible' : 'hidden';
-			offres.classList.toggle('is-live', p > C.vivant[0] && p < C.vivant[1]);
-			var ti = seg(p, C.textIn[0], C.textIn[1]), to = seg(p, C.textOut[0], C.textOut[1]);
-			textes.forEach(function(t){
-				t.style.opacity = String(ti * (1 - to));
-				t.style.transform = 'translateY(' + (30 * (1 - ti) - 40 * to) + 'px)';
-			});
-			if(lo <= 0) return;
-			var pm = paume();
-			packs.forEach(function(el, i){
-				var t = seg(p, C.debut(i), C.debut(i) + C.duree);
-				var q = seg(p, C.sortie(i), C.sortie(i) + C.dureeSortie);
-				if(t <= 0){ el.style.opacity = '0'; el.style.transform = 'none'; el.style.filter = ''; return; }
-				var ce = centre(el), dx = pm.x - ce.x, dy = pm.y - ce.y, r = i - 1;
-				var op, sc, ro, x, y, u;
-				if(t < .5){
-					u = t * 2;
-					op = u; sc = lerp(.07, .5, u); ro = lerp(r * 26, r * 14, u);
-					x = lerp(dx, dx * .45 + r * C.ecart, u);
-					y = lerp(dy, dy * .5 - C.montee, u);
-				} else {
-					u = sort3((t - .5) * 2);
-					op = 1; sc = lerp(.5, 1, u); ro = lerp(r * 14, 0, u);
-					x = lerp(dx * .45 + r * C.ecart, 0, u);
-					y = lerp(dy * .5 - C.montee, 0, u);
-				}
-				if(q > 0){ op = 1 - q; sc *= lerp(1, .86, q); y += -70 * q; }
-				el.style.opacity = String(op);
-				el.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + ro + 'deg) scale(' + sc + ')';
-				el.style.filter = q > 0 ? 'blur(' + (8 * q) + 'px)' : '';
-			});
-		};
-		var planifie = function(){ if(!attente){ attente = true; requestAnimationFrame(compose); } };
-		var mesure = function(){
-			var dpr = Math.min(window.devicePixelRatio || 1, 2);
-			cv.width = Math.floor(cv.clientWidth * dpr); cv.height = Math.floor(cv.clientHeight * dpr);
-			if(!pic.complete || !pic.naturalWidth) return;
-			cell = Math.round(12 * dpr);
-			cols = Math.ceil(cv.width / cell); rows = Math.ceil(cv.height / cell);
-			if(!seed || seed.length !== cols * rows){
-				seed = new Float32Array(cols * rows);
-				for(var i = 0; i < seed.length; i++) seed[i] = Math.random();
-			}
-			pret = true; progress = -1; planifie();
-		};
-		var allerAuxOffres = function(){
-			var r = dis.getBoundingClientRect();
-			var C = cal();
-			var cible = (C.tel ? .45 : .5);
-			window.scrollTo({ top: window.pageYOffset + r.top + (r.height - window.innerHeight) * cible, behavior: 'smooth' });
-		};
-		pic.onload = function(){
-			// Le tunnel collant exige que <main> ne soit pas un conteneur de defilement
-			// (overflow-x:clip). Sans ce support, on garde la version compacte.
-			if(!(window.CSS && CSS.supports && CSS.supports('overflow-x','clip'))) return;
-			if(!offres || !mainEl || !legende || !stick) return;
-			// Les offres rejoignent la scène ; sans ce script elles restent à leur place, lisibles.
-			stick.appendChild(offres);
-			[].slice.call(offres.querySelectorAll('.ag-rv')).forEach(function(n){ n.classList.remove('ag-rv'); });
-			mainEl.removeAttribute('loading');
-			document.documentElement.classList.add('ag-cine-on');
-			actif = true;
-			mesure();
-			[].slice.call(document.querySelectorAll('a[href="#offres"]')).forEach(function(a){
-				a.addEventListener('click', function(e){ e.preventDefault(); allerAuxOffres(); });
-			});
-			if(window.location.hash === '#offres'){ setTimeout(allerAuxOffres, 60); }
-		};
-		pic.src = cv.getAttribute('data-src') || '';
-		window.addEventListener('resize', function(){ if(actif) mesure(); }, {passive:true});
-		window.addEventListener('scroll', function(){ if(pret) planifie(); }, {passive:true});
 	}
 	var md = document.getElementById('ag-devis-modal');
 	function open(){ md.classList.add('open'); document.body.style.overflow='hidden'; var i=md.querySelector('input[name=site_url]'); if(i) setTimeout(function(){i.focus();},80); }
