@@ -844,23 +844,6 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 		$findings = array();
 		foreach ( $labels as $nm => $sc ) { if ( ! isset( $rich[ $nm ] ) ) { $findings[] = array( 'name' => $nm, 'score' => $sc ); } }
 		foreach ( $rich as $rf ) { $findings[] = $rf; }
-		// Nettoyage : (1) le référencement n'est pas de la sécurité : gravité plafonnée à « Faible » ;
-		// (2) les contrôles génériques en double (RGPD avec/sans accent, performance, CVE…) sont fusionnés.
-		$merge_types = array( 'rgpd', 'perf', 'cve', 'headers', 'email', 'dns' );
-		$clean = array();
-		foreach ( $findings as $f ) {
-			$nm = (string) ( $f['name'] ?? '' );
-			$ty = ! empty( $f['type'] ) ? sanitize_key( (string) $f['type'] ) : ag_rap_guess_type( $nm );
-			if ( 'seo' === $ty && empty( $f['type'] ) ) { $f['score'] = min( 3.0, (float) ( $f['score'] ?? 3 ) ); }
-			$norm = preg_replace( '#[^a-z0-9]+#', '', strtolower( remove_accents( $nm ) ) );
-			$key  = ( empty( $f['type'] ) && in_array( $ty, $merge_types, true ) && ! preg_match( '#cve-\d{4}-\d+#i', $nm ) ) ? 'T:' . $ty : 'N:' . $norm;
-			if ( isset( $clean[ $key ] ) ) {
-				if ( (float) ( $f['score'] ?? 0 ) > (float) ( $clean[ $key ]['score'] ?? 0 ) ) { $clean[ $key ] = $f; }
-				continue;
-			}
-			$clean[ $key ] = $f;
-		}
-		$findings = array_values( $clean );
 		return array(
 			'findings'    => $findings,
 			'modes'       => array_keys( $modes ),
@@ -868,38 +851,6 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 			'critical'    => (int) $crit,
 			'rapport_url' => $rap,
 		);
-	}
-}
-
-if ( ! function_exists( 'ag_rap_guess_type' ) ) {
-	/** Devine le type d'une faille à partir de son NOM (les cas précis passent AVANT les mots larges). */
-	function ag_rap_guess_type( $name ) {
-		$n = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $name ) : strtolower( (string) $name );
-		if ( preg_match( '#security\.txt|rfc 9116#u', $n ) ) { return 'sectxt'; }
-		if ( preg_match( '#\bbreach\b#u', $n ) ) { return 'breach'; }
-		if ( preg_match( '#\betag\b#u', $n ) ) { return 'etag'; }
-		if ( preg_match( '#dnssec|\bcaa\b#u', $n ) ) { return 'dns'; }
-		if ( preg_match( '#meta[ -]?description|open ?graph|attribut alt|images? (avec|sans)|sitemap|balise title|titre de page|robots\.txt|\bseo\b|référencement|viewport#u', $n ) ) { return 'seo'; }
-		if ( preg_match( '#divulgation de version|versions?\b.*(expos|techno)|technologies? expos|\bgenerator\b#u', $n ) ) { return 'version'; }
-		if ( preg_match( '#injection sql|\bsqli\b#u', $n ) ) { return 'sqli'; }
-		if ( preg_match( '#xxe|entité externe#u', $n ) ) { return 'xxe'; }
-		if ( false !== strpos( $n, 'xss' ) ) { return 'xss'; }
-		if ( preg_match( '#en-tête|header#u', $n ) ) { return 'headers'; }
-		if ( preg_match( '#rgpd|conformité#u', $n ) ) { return 'rgpd'; }
-		if ( preg_match( '#dmarc|spf|dkim|usurpation|e-?mail#u', $n ) ) { return 'email'; }
-		if ( preg_match( '#performance#u', $n ) ) { return 'perf'; }
-		if ( preg_match( '#fuite d.informations?#u', $n ) ) { return 'info'; }
-		if ( preg_match( '#mot de passe|identifiant|fuite|compromis|pwned#u', $n ) ) { return 'leak'; }
-		if ( preg_match( '#lecture de fichiers|traversal|\blfi\b#u', $n ) ) { return 'lfi'; }
-		if ( preg_match( '#\brce\b|exécution de code|command#u', $n ) ) { return 'rce'; }
-		if ( false !== strpos( $n, 'ssrf' ) ) { return 'ssrf'; }
-		if ( false !== strpos( $n, 'cookie' ) ) { return 'cookies'; }
-		if ( false !== strpos( $n, 'cors' ) ) { return 'cors'; }
-		if ( preg_match( '#contenu mixte|https|tls|en clair|non chiffr#u', $n ) ) { return 'tls'; }
-		if ( preg_match( '#\bcve\b|vulnérab|extension|thème#u', $n ) ) { return 'cve'; }
-		if ( preg_match( '#énumération|comptes#u', $n ) ) { return 'enum'; }
-		if ( preg_match( '#upload|téléversement|fichier non filtr#u', $n ) ) { return 'upload'; }
-		return 'info';
 	}
 }
 
@@ -931,10 +882,6 @@ if ( ! function_exists( 'ag_rap_novice_info' ) ) {
 			'perf'    => array( 'Votre site est ralenti (pas de compression/cache, pages lourdes).', 'Visiteurs qui partent, moins de ventes, moins bien référencé.' ),
 			'seo'     => array( 'Des bases du référencement technique manquent (titres, descriptions, mobile).', 'Moins de visibilité sur Google, moins de clients potentiels.' ),
 			'dns'     => array( 'La configuration DNS de sécurité est incomplète (DNSSEC / CAA).', 'Risque d\'usurpation de domaine ou de certificat pirate.' ),
-			'version' => array( 'Le site laisse voir le nom et la version de ses logiciels (génération, en-têtes, fichiers).', 'Un intrus sait quelle faille connue viser sans avoir à chercher.' ),
-			'sectxt'  => array( 'Le fichier security.txt (RFC 9116) n\'est pas publié : les chercheurs en sécurité ne savent pas à qui signaler une faille.', 'Un signalement utile peut se perdre ou être publié sans vous prévenir.' ),
-			'breach'  => array( 'La compression des pages peut, dans des cas très précis, aider à deviner un contenu secret.', 'Risque théorique et faible : il ne concerne que les pages qui mêlent secret et texte choisi par un tiers.' ),
-			'etag'    => array( 'L\'en-tête ETag peut révéler des détails internes du serveur (fichiers, dates).', 'Information mineure qui aide un peu à cartographier le serveur.' ),
 		);
 		$REM = array(
 			'headers' => 'Ajouter HSTS, Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy (protège du clickjacking, du MIME-sniffing, des fuites de référent).',
@@ -954,13 +901,31 @@ if ( ! function_exists( 'ag_rap_novice_info' ) ) {
 			'rce'     => 'Ne pas construire de commande shell à partir d\'entrées ; API sûres ; whitelist stricte.',
 			'info'    => 'Retirer le fichier/endpoint exposé ; contrôle d\'accès ; masquer les versions.',
 			'dns'     => 'Activer DNSSEC et publier un enregistrement CAA chez l\'hébergeur DNS.',
-			'version' => 'Masquer les versions (balise generator, en-têtes, ?ver= des fichiers), mettre à jour, retirer les versions bêta en production.',
-			'sectxt'  => 'Publier /.well-known/security.txt avec un contact et une politique de signalement (RFC 9116).',
-			'breach'  => 'Ne pas mettre de jeton secret dans les pages compressées, ou désactiver la compression sur les pages sensibles ; jetons CSRF aléatoires par requête.',
-			'etag'    => 'Désactiver ou normaliser l\'en-tête ETag sur le serveur.',
 		);
 		$t = sanitize_key( (string) $type );
-		if ( ! isset( $N[ $t ] ) ) { $t = ag_rap_guess_type( $name ); }
+		if ( ! isset( $N[ $t ] ) ) {
+			$n = mb_strtolower( (string) $name );
+			$t = 'info';
+			if ( preg_match( '#injection sql|\bsqli\b#u', $n ) ) { $t = 'sqli'; }
+			elseif ( preg_match( '#xxe|entité externe#u', $n ) ) { $t = 'xxe'; }
+			elseif ( strpos( $n, 'xss' ) !== false ) { $t = 'xss'; }
+			elseif ( preg_match( '#mot de passe|identifiant|fuite|compromis|pwned#u', $n ) ) { $t = 'leak'; }
+			elseif ( preg_match( '#lecture de fichiers|traversal|\blfi\b#u', $n ) ) { $t = 'lfi'; }
+			elseif ( preg_match( '#\brce\b|exécution de code|command#u', $n ) ) { $t = 'rce'; }
+			elseif ( strpos( $n, 'ssrf' ) !== false ) { $t = 'ssrf'; }
+			elseif ( preg_match( '#en-tête|header#u', $n ) ) { $t = 'headers'; }
+			elseif ( preg_match( '#rgpd|conformité#u', $n ) ) { $t = 'rgpd'; }
+			elseif ( preg_match( '#dmarc|spf|dkim|usurpation|e-?mail#u', $n ) ) { $t = 'email'; }
+			elseif ( strpos( $n, 'seo' ) !== false ) { $t = 'seo'; }
+			elseif ( strpos( $n, 'cookie' ) !== false ) { $t = 'cookies'; }
+			elseif ( strpos( $n, 'cors' ) !== false ) { $t = 'cors'; }
+			elseif ( preg_match( '#contenu mixte|https|tls|en clair|non chiffr#u', $n ) ) { $t = 'tls'; }
+			elseif ( preg_match( '#\bcve\b|vulnérab|extension|thème#u', $n ) ) { $t = 'cve'; }
+			elseif ( preg_match( '#énumération|comptes#u', $n ) ) { $t = 'enum'; }
+			elseif ( preg_match( '#upload|téléversement|fichier non filtr#u', $n ) ) { $t = 'upload'; }
+			elseif ( preg_match( '#dnssec|caa#u', $n ) ) { $t = 'dns'; }
+			elseif ( preg_match( '#performance#u', $n ) ) { $t = 'perf'; }
+		}
 		$info = isset( $N[ $t ] ) ? $N[ $t ] : $N['info'];
 		$rem  = ( '' !== trim( (string) $rem_in ) ) ? (string) $rem_in : ( isset( $REM[ $t ] ) ? $REM[ $t ] : 'Corriger le point identifié selon les bonnes pratiques ; re-test après correction.' );
 		return array( 'r' => $info[0], 'i' => $info[1], 'rem' => $rem );
