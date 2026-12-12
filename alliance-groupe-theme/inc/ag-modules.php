@@ -40,6 +40,7 @@ if ( ! function_exists( 'ag_modules_liste' ) ) {
 			'ag-offres',
 			'ag-seo-localbiz',
 			'ag-portfolio',
+			'ag-miftah',
 			// Tunnels sans appel : commande d'audit avec mandat, rendez-vous.
 			'ag-mandat',
 			// Prospection élargie et ambassadeurs.

@@ -39,6 +39,18 @@
                     'desc'  => 'Blog photo WordPress pour une photographe portraitiste à Nantes. Design immersif mettant en valeur ses clichés avec une navigation fluide et un SEO optimisé.',
                     'stats' => ['31 articles publiés', 'Réservation en ligne', 'Portfolio complet'],
                 ],
+                [
+                    'id'        => 'miftah',
+                    'title'     => 'Miftâh, la clé du Coran',
+                    'url'       => 'https://miftahcoran.fr',
+                    'url_label' => 'Voir le site ↗',
+                    'img'       => $img_base . 'miftah-maquette.webp',
+                    'tags'      => ['Application éducative', 'Gratuite'],
+                    'desc'      => 'Une application pour apprendre l\'arabe du Coran, puis comprendre sa religion. Parcours en 6 niveaux de l\'alphabet au Coran, récitation vérifiée au micro avec diplôme, hadiths sourcés, 147 récitateurs. Conçue, illustrée et hébergée par nos soins, offerte gratuitement.',
+                    'stats'     => ['6 niveaux diplômants', 'Marche sans connexion', 'Récitation vérifiée au micro'],
+                    'etude'     => home_url( '/realisation-miftah' ),
+                    'no_google' => true,
+                ],
             ];
             // Projets ajoutés par l'admin (Réalisations) — tous les sites créés + fiche Google.
             if ( function_exists( 'ag_portfolio_projects' ) ) {
@@ -50,7 +62,7 @@
                 $img_path = ! empty( $p['img'] ) ? get_stylesheet_directory() . '/assets/images/realisations/' . basename( $p['img'] ) : '';
                 $has_img = ( $img_path && file_exists( $img_path ) ) || ( ! empty( $p['img'] ) && preg_match( '#^https?://#i', $p['img'] ) );
                 // Lien « fiche Google » : fourni, sinon généré depuis le nom du projet.
-                $p_google = ! empty( $p['google'] ) ? $p['google'] : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( (string) ( $p['title'] ?? '' ) );
+                $p_google = ! empty( $p['no_google'] ) ? '' : ( ! empty( $p['google'] ) ? $p['google'] : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( (string) ( $p['title'] ?? '' ) ) );
             ?>
             <div class="ag-rcard ag-anim" data-anim="real" id="<?php echo esc_attr( $p['id'] ); ?>">
                 <div class="ag-rcard__img">
@@ -80,7 +92,7 @@
                     </div>
                     <div class="ag-rcard__links" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
                         <?php if ( $p['url'] !== '#' ) : ?>
-                        <a href="<?php echo esc_url( $p['url'] ); ?>" target="_blank" rel="noopener noreferrer" class="ag-rcard__link">Voir le projet →</a>
+                        <a href="<?php echo esc_url( $p['url'] ); ?>" target="_blank" rel="noopener noreferrer" class="ag-rcard__link"><?php echo esc_html( ! empty( $p['url_label'] ) ? $p['url_label'] : 'Voir le projet →' ); ?></a>
                         <?php else : ?>
                         <span class="ag-rcard__link">Projet client confidentiel</span>
                         <?php endif; ?>
