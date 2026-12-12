@@ -28,7 +28,7 @@ $chapters = array(
 );
 ?>
 <style>
-.ag-lm{--gold:#d4b45c;--gold2:#f4d06f;background:#05050a;color:#eef1f6;overflow-x:hidden;}
+.ag-lm{--gold:#d4b45c;--gold2:#f4d06f;background:#05050a;color:#eef1f6;overflow-x:hidden;overflow-x:clip;}
 .ag-lm *{box-sizing:border-box;}
 /* HERO */
 .ag-lm__hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden;}
@@ -356,6 +356,9 @@ html.ag-cine-on .ag-dissolve__cap{position:absolute;bottom:12vh}
 			pret = true; progress = ancre(); planifie();
 		};
 		pic.onload = function(){
+			// Le tunnel collant exige que <main> ne soit pas un conteneur de defilement
+			// (overflow-x:clip). Sans ce support, on garde la version compacte.
+			if(!(window.CSS && CSS.supports && CSS.supports('overflow-x','clip'))) return;
 			document.documentElement.classList.add('ag-cine-on');
 			mesure();
 		};
