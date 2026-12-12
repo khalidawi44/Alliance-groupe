@@ -141,6 +141,25 @@ $chapters = array(
 @media(max-width:900px){.ag-lm__egerie{height:min(80vh,860px);right:50%;transform:translateX(50%)}.ag-lm__hin{text-align:center;max-width:none;margin:0 auto;padding-bottom:34px}.ag-lm__cta{justify-content:center}.ag-lm__hsub{margin-left:auto;margin-right:auto}}
 @media(max-width:760px){.ag-lm__chap{grid-template-columns:1fr}.ag-lm__chap:nth-child(even) .ag-lm__chtext{order:0}.ag-lm__float{display:none}.ag-lm__egerie{height:70vh;opacity:.98}}
 @media(prefers-reduced-motion:reduce){.ag-lm__cw .ag-lm__chip,.ag-lm__cta .ag-btnp,.ag-lm__egerie{animation:none}}
+
+/* ===== DISSOLUTION : le bureau de Naples se change en poussière d'or au défilement ===== */
+/* Par défaut : bloc compact (photo + texte). Le tunnel animé de 250svh ne s'active
+   que si le script tourne (html.ag-cine-on) : jamais de tunnel vide sans JS, sur
+   mobile fragile ou avec « réduire les animations ». */
+.ag-dissolve{position:relative}
+.ag-dissolve__stick{position:relative;min-height:60svh;display:grid;place-items:center;overflow:hidden;background:#05050a center/cover no-repeat;padding:72px 0}
+#ag-cv{display:none}
+.ag-dissolve__dust{display:none}
+.ag-dissolve__veil{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(180deg,rgba(5,5,10,.55),transparent 30%,rgba(5,5,10,.92))}
+.ag-dissolve__cap{position:relative;z-index:3;left:0;right:0;text-align:center;padding:0 24px}
+.ag-dissolve__cap h2{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:clamp(1.9rem,5.4vw,4rem);line-height:1.05;color:#f6f1e4;margin:0}
+.ag-dissolve__cap h2 em{font-style:italic;color:var(--gold2)}
+.ag-dissolve__cap p{margin:16px auto 0;max-width:52ch;color:#c7c1b0;line-height:1.6}
+html.ag-cine-on .ag-dissolve{height:250svh}
+html.ag-cine-on .ag-dissolve__stick{position:sticky;top:0;height:100svh;min-height:0;padding:0}
+html.ag-cine-on #ag-cv{display:block;position:absolute;inset:0;width:100%;height:100%}
+html.ag-cine-on .ag-dissolve__dust{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;opacity:.5;mix-blend-mode:screen;pointer-events:none}
+html.ag-cine-on .ag-dissolve__cap{position:absolute;bottom:12vh}
 </style>
 
 <main class="ag-lm" id="ag-main-content">
@@ -194,6 +213,19 @@ $chapters = array(
 				<div class="ag-lm__chimg"><img src="<?php echo esc_url( $dir . '/assets/images/' . $c['img'] ); ?>" alt="<?php echo esc_attr( $c['t'] ); ?>" loading="lazy"></div>
 			</div>
 		<?php endforeach; ?>
+	</section>
+
+	<!-- DISSOLUTION : le bureau se change en poussière d'or (canvas piloté au défilement) -->
+	<section class="ag-dissolve" aria-label="Du marbre à l'or">
+		<div class="ag-dissolve__stick" style="background-image:url('<?php echo esc_url( $dir . '/assets/images/team/1_bureau_naples.jpg' ); ?>');">
+			<canvas id="ag-cv" data-src="<?php echo esc_url( $dir . '/assets/images/team/1_bureau_naples.jpg' ); ?>" aria-hidden="true"></canvas>
+			<img class="ag-dissolve__dust" src="<?php echo esc_url( $dir . '/assets/images/cinematique/main-poussiere-or.jpg' ); ?>" alt="" aria-hidden="true" loading="lazy">
+			<div class="ag-dissolve__veil"></div>
+			<div class="ag-dissolve__cap">
+				<h2>De la matière brute<br>au sur-mesure <em>ciselé</em>.</h2>
+				<p>Chaque site est taillé à la main, du bloc de marbre jusqu'à l'or fin.</p>
+			</div>
+		</div>
 	</section>
 
 	<!-- OFFRES / PRIX -->
@@ -271,6 +303,65 @@ $chapters = array(
 			cws.forEach(function(c){ var d = parseFloat(c.getAttribute('data-depth'))||24; c.style.transform = 'translate('+(x*d)+'px,'+(y*d)+'px)'; });
 		});
 		hero.addEventListener('mouseleave', function(){ cws.forEach(function(c){ c.style.transform=''; }); });
+	}
+	// Dissolution en poussière d'or : le canvas suit le défilement, sans bibliothèque.
+	var cv = document.getElementById('ag-cv');
+	var dis = document.querySelector('.ag-dissolve');
+	var calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if(cv && dis && cv.getContext && !calme){
+		var ctx = cv.getContext('2d');
+		var pic = new Image();
+		var cell = 12, cols = 0, rows = 0, seed = null, progress = 0, pret = false, attente = false;
+		var ancre = function(){
+			var r = dis.getBoundingClientRect();
+			var course = Math.max(1, r.height - window.innerHeight);
+			return Math.min(1, Math.max(0, -r.top / course)) * 1.12;
+		};
+		var dessine = function(){
+			attente = false;
+			if(!pret) return;
+			ctx.fillStyle = '#05050a'; ctx.fillRect(0, 0, cv.width, cv.height);
+			var k0 = Math.max(cv.width / pic.naturalWidth, cv.height / pic.naturalHeight);
+			var iw = pic.naturalWidth * k0, ih = pic.naturalHeight * k0;
+			ctx.drawImage(pic, (cv.width - iw) / 2, (cv.height - ih) / 2 * 1.1, iw, ih);
+			var p = progress, c = cell;
+			if(p <= 0) return;
+			for(var y = 0; y < rows; y++){
+				for(var x = 0; x < cols; x++){
+					var i = y * cols + x;
+					var th = (x / cols) * 0.45 + (y / rows) * 0.25 + seed[i] * 0.55;
+					var k = (p - th) / 0.35;
+					if(k <= 0) continue;
+					ctx.fillStyle = '#05050a'; ctx.fillRect(x * c, y * c, c + 1, c + 1);
+					if(k < 1){
+						var a = 1 - k, dy = k * c * 5 * (seed[i] - 0.3), dx = k * c * 3 * (seed[i] - 0.5);
+						ctx.fillStyle = 'rgba(' + Math.round(212 + 32 * k) + ',' + Math.round(180 + 28 * k) + ',' + Math.round(92 + 20 * k) + ',' + (a * 0.95) + ')';
+						var s = c * (1 - k * 0.6);
+						ctx.fillRect(x * c + dx, y * c - dy, s, s);
+					}
+				}
+			}
+		};
+		var planifie = function(){ if(!attente){ attente = true; requestAnimationFrame(dessine); } };
+		var mesure = function(){
+			var dpr = Math.min(window.devicePixelRatio || 1, 2);
+			cv.width = Math.floor(cv.clientWidth * dpr); cv.height = Math.floor(cv.clientHeight * dpr);
+			if(!pic.complete || !pic.naturalWidth) return;
+			cell = Math.round(12 * dpr);
+			cols = Math.ceil(cv.width / cell); rows = Math.ceil(cv.height / cell);
+			if(!seed || seed.length !== cols * rows){
+				seed = new Float32Array(cols * rows);
+				for(var i = 0; i < seed.length; i++) seed[i] = Math.random();
+			}
+			pret = true; progress = ancre(); planifie();
+		};
+		pic.onload = function(){
+			document.documentElement.classList.add('ag-cine-on');
+			mesure();
+		};
+		pic.src = cv.getAttribute('data-src') || '';
+		window.addEventListener('resize', mesure, {passive:true});
+		window.addEventListener('scroll', function(){ if(pret){ progress = ancre(); planifie(); } }, {passive:true});
 	}
 	var md = document.getElementById('ag-devis-modal');
 	function open(){ md.classList.add('open'); document.body.style.overflow='hidden'; var i=md.querySelector('input[name=site_url]'); if(i) setTimeout(function(){i.focus();},80); }
