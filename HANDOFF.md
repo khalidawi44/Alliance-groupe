@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-12 — branche de travail : `claude/gallant-turing-n2gb2h` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-13 — branche de travail : `claude/gallant-turing-3xgf19` (tampon auto à chaque commit).
+
+> **13/12 : la feuille de route du matin (Coach, 8 h, et haut du Pilotage) ne rappelait pas l'argent en attente.** Corrigé dans `inc/ag-coach.php` : en tête de liste viennent maintenant les maquettes payées à mettre en ligne (marquées « EN RETARD » après 24 heures, rappelées chaque matin jusqu'au clic « C'est en ligne »), les Diagnostics Expert payés à livrer, les commandes d'audit signées mais pas payées (total à encaisser, nom, montant, ancienneté) et les prospects intéressés à appeler (nom et téléphone). À appliquer par la SYNC du thème, puis ouvrir Pilotage pour lire la feuille de route. La SYNC du 12/12 n'est pas encore passée en entier (`/refais-mon-site` sert encore un « ton site »). Toujours à régler par Fabrice (bloque des paiements) : les 2 liens PayPal des audits à 49 € et 290 €, et le Premium affiché 69 € qui ouvre un paiement à 149 €. Détail : journal du 13/12 dans `CARTOGRAPHIE.md`.
 
 > **12/12 : le parcours de la maquette à 9,90 € (`/refais-mon-site`) tutoyait le professionnel du début à la fin (page, mail « Ta maquette est prête », bloc de paiement, confirmation), alors que les mails d'Hugo qui y mènent le vouvoient ; le champ d'adresse avait perdu sa mise en forme.** Corrigé dans `inc/ag-refais-mon-site.php`, `inc/ag-refais-acces.php` et `inc/ag-offres.php` : vouvoiement partout, champ remis en forme, plus de tiret long ni d'émoji, messages d'erreur qui disent quoi faire. À appliquer par la SYNC du thème, puis générer une maquette d'essai pour relire le mail reçu. Toujours à régler par Fabrice (bloque des paiements) : les 2 liens PayPal des audits à 49 € et 290 € (Réglages, Tester / Audit), et le Premium affiché 69 € qui ouvre un paiement à 149 €. À décider : les 3 packs de `/sites-express` tutoient aussi, les passer au vouvoiement ou non. Détail : journal du 12/12 dans `CARTOGRAPHIE.md`.
 
@@ -299,6 +301,11 @@ Tous les enrichissements ciné : menu glassmorphism, hero pages photo, cards ima
 ---
 
 ## 9. Taches restantes (état au 30 mai)
+
+### À constater après la SYNC du 13/12 (feuille de route du Coach)
+- Pilotage, bloc « Ta feuille de route du jour » : les lignes d'argent (maquettes payées, audits signés non payés, prospects intéressés) passent en premier.
+- Le message de 8 h arrive sur Telegram et par email, sans émoji ni tiret long.
+- Piste suivante de la routine : donner un marqueur « livré » aux Diagnostics Expert payés (aujourd'hui le rappel dure 3 jours quoi qu'il arrive).
 
 ### À constater après la SYNC du 04/12 (après le paiement de la maquette)
 - Au premier vrai paiement à 9,90 € : l'email « MAQUETTE PAYÉE » contient le lien du fichier et les 4 étapes ; écran Pilotage, Maquettes payées : lien « Télécharger le fichier ».
