@@ -1,7 +1,9 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-13 — branche de travail : `claude/gallant-turing-3xgf19` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-14 — branche de travail : `claude/gallant-turing-721fjw` (tampon auto à chaque commit).
+
+> **14/12 : sur téléphone, la bulle de l'assistante recouvrait le bouton « Tout accepter » du bandeau de cookies et les libellés étaient rognés.** Corrigé dans `assets/css/main.css` : les 3 choix prennent toute la largeur, la barre est plus basse (116 px au lieu de 136 à 144), la bulle s'efface tant que le visiteur n'a pas choisi. Vérifié le même jour : les 3 liens PayPal des packs ouvrent bien 490 €, 890 € et 1 490 €. À appliquer par la SYNC du thème (celle du 12/12 et du 13/12 n'est pas encore passée en entier). Toujours à régler par Fabrice (bloque des paiements) : les 2 liens PayPal des audits à 49 € et 290 €, et le Premium affiché 69 € qui ouvre un paiement à 149 €. Détail : journal du 14/12 dans `CARTOGRAPHIE.md`.
 
 > **13/12 : la feuille de route du matin (Coach, 8 h, et haut du Pilotage) ne rappelait pas l'argent en attente.** Corrigé dans `inc/ag-coach.php` : en tête de liste viennent maintenant les maquettes payées à mettre en ligne (marquées « EN RETARD » après 24 heures, rappelées chaque matin jusqu'au clic « C'est en ligne »), les Diagnostics Expert payés à livrer, les commandes d'audit signées mais pas payées (total à encaisser, nom, montant, ancienneté) et les prospects intéressés à appeler (nom et téléphone). À appliquer par la SYNC du thème, puis ouvrir Pilotage pour lire la feuille de route. La SYNC du 12/12 n'est pas encore passée en entier (`/refais-mon-site` sert encore un « ton site »). Toujours à régler par Fabrice (bloque des paiements) : les 2 liens PayPal des audits à 49 € et 290 €, et le Premium affiché 69 € qui ouvre un paiement à 149 €. Détail : journal du 13/12 dans `CARTOGRAPHIE.md`.
 
