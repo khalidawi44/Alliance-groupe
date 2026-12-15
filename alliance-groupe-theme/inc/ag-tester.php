@@ -41,6 +41,40 @@ if ( ! function_exists( 'ag_tester_opt' ) ) {
 	}
 }
 
+/* ------------------------------------------------ Lien de paiement des audits
+ * Ordre : le lien collé dans Réglages, Tester / Audit ; sinon un lien PayPal
+ * fabriqué à partir de l'email PayPal de réception déjà réglé (Réglages,
+ * PayPal automatique), au prix exact de l'offre. Sans l'un ni l'autre : vide,
+ * et la commande repasse par l'envoi du lien à la main.
+ * $kind : 'audit' (rapport complet) ou 'expert' (Diagnostic Expert 24h).
+ * $ref  : repère libre repris dans l'intitulé PayPal (facture, site). */
+if ( ! function_exists( 'ag_tester_pay_link' ) ) {
+	function ag_tester_pay_link( $kind = 'audit', $ref = '' ) {
+		$expert = ( 'expert' === $kind );
+		$url    = trim( (string) ag_tester_opt( $expert ? 'deep_pay_url' : 'pay_url' ) );
+		if ( '' !== $url ) return $url;
+		if ( 'sandbox' === trim( (string) get_option( 'ag_paypal_mode', 'live' ) ) ) return '';
+		$pp    = sanitize_email( trim( (string) get_option( 'ag_paypal_email', '' ) ) );
+		$price = (float) str_replace( ',', '.', (string) ag_tester_opt( $expert ? 'deep_price' : 'price' ) );
+		if ( ! $pp || ! is_email( $pp ) || $price <= 0 ) return '';
+		$item = 'Alliance Groupe, ' . ( $expert ? 'Diagnostic Expert 24h' : 'Rapport d\'audit complet' );
+		$ref  = trim( preg_replace( '/[^A-Za-z0-9 ._\-]/', '', (string) $ref ) );
+		if ( '' !== $ref ) $item .= ', ' . substr( $ref, 0, 60 );
+		return 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=' . rawurlencode( $pp )
+			. '&item_name=' . rawurlencode( $item )
+			. '&amount=' . number_format( $price, 2, '.', '' )
+			. '&currency_code=EUR&no_shipping=1&no_note=1&lc=FR&charset=utf-8'
+			. '&return=' . rawurlencode( home_url( '/tester-mon-site/' ) );
+	}
+}
+/* Origine du lien, pour l'écran de réglages : 'regle', 'paypal' ou 'aucun'. */
+if ( ! function_exists( 'ag_tester_pay_source' ) ) {
+	function ag_tester_pay_source( $kind = 'audit' ) {
+		if ( '' !== trim( (string) ag_tester_opt( 'expert' === $kind ? 'deep_pay_url' : 'pay_url' ) ) ) return 'regle';
+		return '' !== ag_tester_pay_link( $kind ) ? 'paypal' : 'aucun';
+	}
+}
+
 /* --------------------------------------------------- Réglages (Settings API) */
 add_action( 'admin_menu', function () {
 	add_options_page( 'Tester / Audit', 'Tester / Audit', 'manage_options', 'ag-tester', 'ag_tester_settings_page' );
@@ -78,6 +112,28 @@ if ( ! function_exists( 'ag_tester_settings_page' ) ) {
 		<div class="wrap">
 			<h1>Tester / Audit — réglages facture &amp; prix</h1>
 			<p>Ces informations apparaissent sur la facture envoyée par email. Renseigne ton <strong>SIRET</strong> et ton <strong>adresse</strong> pour des documents valides.</p>
+			<?php
+			$ag_pay_etat = array(
+				'audit'  => 'Rapport complet (' . number_format_i18n( (float) ag_tester_opt( 'price' ), 0 ) . ' €)',
+				'expert' => 'Diagnostic Expert 24h (' . number_format_i18n( (float) ag_tester_opt( 'deep_price' ), 0 ) . ' €)',
+			);
+			?>
+			<div style="max-width:820px;margin:14px 0;padding:14px 18px;background:#fff;border:1px solid #ccd0d4;border-left:4px solid #D4B45C;">
+				<strong>Paiement en ligne des audits : état actuel</strong>
+				<ul style="margin:8px 0 0 18px;list-style:disc;">
+				<?php foreach ( $ag_pay_etat as $ag_k => $ag_lbl ) : $ag_src = ag_tester_pay_source( $ag_k ); $ag_lnk = ag_tester_pay_link( $ag_k ); ?>
+					<li><?php echo esc_html( $ag_lbl ); ?> :
+					<?php if ( 'regle' === $ag_src ) : ?>
+						<span style="color:#1a7f37;font-weight:600;">OK</span>, le lien collé ci-dessous est utilisé. <a href="<?php echo esc_url( $ag_lnk ); ?>" target="_blank" rel="noopener">Ouvrir pour vérifier le montant</a>
+					<?php elseif ( 'paypal' === $ag_src ) : ?>
+						<span style="color:#1a7f37;font-weight:600;">OK</span>, lien PayPal fabriqué tout seul à partir de l'email PayPal de réception (<?php echo esc_html( (string) get_option( 'ag_paypal_email', '' ) ); ?>). <a href="<?php echo esc_url( $ag_lnk ); ?>" target="_blank" rel="noopener">Ouvrir pour vérifier le montant</a>
+					<?php else : ?>
+						<span style="color:#b32d2e;font-weight:600;">BLOQUÉ</span>, aucun paiement en ligne possible. Colle un lien ci-dessous, ou renseigne l'email PayPal de réception dans <a href="<?php echo esc_url( admin_url( 'admin.php?page=ag-paypal-cfg' ) ); ?>">Réglages, PayPal automatique</a> : le lien se fabriquera tout seul au bon prix.
+					<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+				</ul>
+			</div>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'ag_tester_group' ); ?>
 				<table class="form-table"><tbody>
@@ -455,7 +511,7 @@ if ( ! function_exists( 'ag_tester_order' ) ) {
 
 		$base       = wp_get_referer() ?: home_url( '/tester-mon-site' );
 		$report_url = add_query_arg( array( 'rapport' => $aid ), $base );
-		$pay_real   = trim( (string) ag_tester_opt( 'pay_url' ) );
+		$pay_real   = ag_tester_pay_link( 'audit', $invoice_no );
 		$pay_url    = $pay_real ?: home_url( '/contact' );
 
 		// Fiche CRM : un acheteur est le prospect le plus chaud, il doit apparaître dans le suivi.
@@ -642,7 +698,8 @@ if ( ! function_exists( 'ag_tester_expert_order' ) ) {
 		}
 
 		// Email de confirmation au client (paiement + délai 24h).
-		$pay = ag_tester_opt( 'deep_pay_url' ) ?: ( ag_tester_opt( 'pay_url' ) ?: home_url( '/contact' ) );
+		// Jamais le lien du rapport à 49 € pour une commande à 290 € (mauvais montant).
+		$pay = ag_tester_pay_link( 'expert', $host ) ?: home_url( '/contact' );
 		if ( $email && function_exists( 'ag_email_wrap' ) ) {
 			$price = (float) ag_tester_opt( 'deep_price' );
 			$inner  = '<p>Bonjour ' . esc_html( $nom ?: '' ) . ',</p>';

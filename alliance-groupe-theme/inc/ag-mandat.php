@@ -22,7 +22,7 @@ if ( ! function_exists( 'ag_mandat_tier' ) ) {
 				'label' => 'Diagnostic Expert 24h',
 				'price' => $opt ? (float) ag_tester_opt( 'deep_price' ) : 290,
 				// UNIQUEMENT le lien 290 € dédié — jamais le lien 49 € (sinon mauvais montant).
-				'pay'   => $opt ? (string) ag_tester_opt( 'deep_pay_url' ) : '',
+				'pay'   => function_exists( 'ag_tester_pay_link' ) ? ag_tester_pay_link( 'expert' ) : ( $opt ? (string) ag_tester_opt( 'deep_pay_url' ) : '' ),
 				'desc'  => 'Scan de sécurité en profondeur (simulation d\'attaque réelle, ports, vulnérabilités connues, plugins). Rapport complet + plan de correction chiffré, livré en moins de 24 h.',
 			);
 		}
@@ -30,7 +30,7 @@ if ( ! function_exists( 'ag_mandat_tier' ) ) {
 			'kind'  => 'deep',
 			'label' => 'Audit approfondi',
 			'price' => $opt ? (float) ag_tester_opt( 'price' ) : 49,
-			'pay'   => $opt ? (string) ag_tester_opt( 'pay_url' ) : '',
+			'pay'   => function_exists( 'ag_tester_pay_link' ) ? ag_tester_pay_link( 'audit' ) : ( $opt ? (string) ag_tester_opt( 'pay_url' ) : '' ),
 			'desc'  => 'Analyse de sécurité complète de votre site : sauvegardes/config exposées, versions de plugins et du CMS, énumération des comptes, en-têtes de sécurité, SSL, xmlrpc… Rapport détaillé + recommandations de correction.',
 		);
 	}

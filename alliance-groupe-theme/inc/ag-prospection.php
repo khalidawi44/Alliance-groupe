@@ -2778,7 +2778,7 @@ if ( ! function_exists( 'ag_render_client_report' ) ) {
 		$col   = $score < 50 ? '#e5484d' : ( $score < 75 ? '#e6a817' : '#2ecc71' );
 		$shot  = 'https://s.wordpress.com/mshots/v1/' . rawurlencode( (string) $site ) . '?w=680';
 		$price = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'price' ) : 49;
-		$payurl = function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'pay_url' ) ) : '';
+		$payurl = function_exists( 'ag_tester_pay_link' ) ? ag_tester_pay_link( 'audit' ) : ( function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'pay_url' ) ) : '' );
 		$token    = isset( $_GET['k'] ) ? sanitize_text_field( wp_unslash( $_GET['k'] ) ) : '';
 		$unlocked = function_exists( 'ag_rapport_is_unlocked' ) ? ag_rapport_is_unlocked( $site, $token ) : false;
 		$cta   = '' !== $payurl ? $payurl : home_url( '/audit-securite?site=' . rawurlencode( (string) $site ) );
@@ -3048,7 +3048,7 @@ if ( ! function_exists( 'ag_rapport_checkout' ) ) {
 		if ( function_exists( 'ag_push' ) ) {
 			ag_push( '🛒 Rapport : commande en attente', $email . ' — ' . $site . ' (' . number_format_i18n( $price, 0 ) . ' €)' );
 		}
-		$payurl = function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'pay_url' ) ) : '';
+		$payurl = function_exists( 'ag_tester_pay_link' ) ? ag_tester_pay_link( 'audit' ) : ( function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'pay_url' ) ) : '' );
 		if ( '' !== $payurl ) { wp_redirect( $payurl ); exit; }
 		// Pas de lien de paiement configuré : on confirme l'enregistrement de la demande.
 		wp_safe_redirect( add_query_arg( 'ok', 'pending', $back ) ); exit;
