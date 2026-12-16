@@ -52,18 +52,36 @@ if ( ! function_exists( 'ag_lb_faq_html' ) ) {
 }
 
 if ( ! function_exists( 'ag_lb_cta_html' ) ) {
-	/** Bandeau CTA cohérent (devis + audit gratuit). */
-	function ag_lb_cta_html( $intro = '' ) {
+	/** Bandeau CTA cohérent (devis + audit gratuit).
+	 *  $audit_first = true : page sécurité, le test gratuit passe en premier
+	 *  (c'est lui qui mène au rapport payant), le devis en dernier. */
+	function ag_lb_cta_html( $intro = '', $audit_first = false ) {
 		$ctc   = esc_url( home_url( '/contact' ) );
 		$audit = esc_url( home_url( '/tester-mon-site' ) );
-		$intro = $intro ?: 'Discutons de votre projet — diagnostic gratuit, sans engagement, réponse sous 24 h.';
+		$intro = $intro ?: 'Discutons de votre projet : diagnostic gratuit, sans engagement, réponse sous 24 h.';
+		$tel   = '<a class="' . ( $audit_first ? 'ag-lb-btn-ghost' : 'ag-lb-btn-gold' ) . '" href="tel:+33744829516">Appeler le 07 44 82 95 16</a>';
+		$dev   = '<a class="ag-lb-btn-ghost" href="' . $ctc . '">Demander un devis &rarr;</a>';
+		$tst   = '<a class="' . ( $audit_first ? 'ag-lb-btn-gold' : 'ag-lb-btn-ghost' ) . '" href="' . $audit . '">' . ( $audit_first ? 'Test gratuit de mon site &rarr;' : '🔍 Tester mon site (gratuit)' ) . '</a>';
 		return '<div class="ag-lb-cta">'
 			. '<p class="ag-lb-cta__txt">' . esc_html( $intro ) . '</p>'
 			. '<div class="ag-lb-cta__btns">'
-			. '<a class="ag-lb-btn-gold" href="tel:+33744829516">07 44 82 95 16 — Appel gratuit</a>'
-			. '<a class="ag-lb-btn-ghost" href="' . $ctc . '">Demander un devis &rarr;</a>'
-			. '<a class="ag-lb-btn-ghost" href="' . $audit . '">🔍 Tester mon site (gratuit)</a>'
+			. ( $audit_first ? $tst . $tel . $dev : $tel . $dev . $tst )
 			. '</div></div>';
+	}
+}
+
+if ( ! function_exists( 'ag_lb_audit_prices' ) ) {
+	/** Prix des 2 audits payants, lus dans Réglages, Tester / Audit (source
+	 *  unique : la page sécurité annonce toujours le prix réellement facturé).
+	 *  Retourne array( rapport, expert ) en texte, '' si le prix est à 0 (sur devis). */
+	function ag_lb_audit_prices() {
+		$out = array();
+		foreach ( array( 'price' => '49', 'deep_price' => '290' ) as $k => $def ) {
+			$v = function_exists( 'ag_tester_opt' ) ? (string) ag_tester_opt( $k ) : $def;
+			$f = (float) str_replace( ',', '.', $v );
+			$out[] = $f > 0 ? number_format( $f, ( floor( $f ) == $f ) ? 0 : 2, ',', ' ' ) . ' €' : '';
+		}
+		return $out;
 	}
 }
 
@@ -176,15 +194,25 @@ if ( ! function_exists( 'ag_lb_deepen_map' ) ) {
 		$h .= "<li>Données : conformité RGPD, chiffrement, sauvegardes, plan de restauration.</li>\n";
 		$h .= "<li>Organisation : mots de passe, MFA, gestion des accès, sensibilisation.</li>\n";
 		$h .= "</ul>\n";
+		list( $p_rap, $p_exp ) = ag_lb_audit_prices();
+		$t_url = esc_url( home_url( '/tester-mon-site' ) );
+		$h .= "<h2>Les tarifs, affichés avant de commander</h2>\n";
+		$h .= "<ul>\n";
+		$h .= "<li><strong>Test public : gratuit.</strong> Note sur 100 et nombre de points à corriger, en 1 minute, sans rien installer.</li>\n";
+		$h .= "<li><strong>Rapport complet : " . ( $p_rap ? esc_html( $p_rap ) . ' TTC' : 'sur devis' ) . ".</strong> Le détail de chaque point relevé et la façon de le corriger, envoyé par email avec la facture.</li>\n";
+		$h .= "<li><strong>Diagnostic Expert 24 h : " . ( $p_exp ? esc_html( $p_exp ) . ' TTC' : 'sur devis' ) . ".</strong> Analyse en profondeur sur votre autorisation écrite, rapport et plan de correction chiffré sous 24 h.</li>\n";
+		$h .= "<li><strong>Test d'intrusion et accompagnement NIS2 : sur devis</strong>, selon la taille de votre système d'information.</li>\n";
+		$h .= "</ul>\n";
+		$h .= "<p>Tout part du test gratuit : vous voyez votre note, puis vous décidez. <a href=\"" . $t_url . "\">Tester mon site gratuitement &rarr;</a></p>\n";
 		$h .= "<h2>NIS2 : le calendrier et ce qu'il faut faire</h2>\n";
 		$h .= "<p>La directive <strong>NIS2</strong> est transposée en droit français et concerne bien plus d'entreprises que l'ancienne NIS : PME de secteurs sensibles, mais aussi de nombreux <strong>sous-traitants</strong> de grands donneurs d'ordre. Concrètement, on vous demande de prouver un socle de cybersécurité (gouvernance, gestion des risques, réponse aux incidents). Notre accompagnement : diagnostic d'exposition, plan de mise en conformité priorisé, sécurisation opérationnelle. Mieux vaut anticiper que subir un contrôle ou un refus d'assurance cyber.</p>\n";
 		$h .= ag_lb_faq_html( array(
 			array( 'Ma PME est-elle concernée par NIS2 ?', "Beaucoup de PME et de sous-traitants le sont sans le savoir. Le plus simple est de faire vérifier votre situation : le diagnostic initial est gratuit et vous dit où vous en êtes." ),
 			array( 'Un test d\'intrusion est-il légal ?', "Oui, uniquement sur mandat écrit du propriétaire du système. Sans mandat, nous ne réalisons qu'une analyse publique non-intrusive de ce qui est déjà visible de l'extérieur." ),
-			array( 'Combien coûte un audit de sécurité ?', "Le test public est gratuit. Un audit approfondi et un accompagnement NIS2 font l'objet d'un devis selon la taille de votre système d'information. Contactez-nous pour une estimation." ),
+			array( 'Combien coûte un audit de sécurité ?', 'Le test public est gratuit. Le rapport complet ' . ( $p_rap ? 'coûte ' . $p_rap . ' TTC' : 'est sur devis' ) . ', le Diagnostic Expert 24 h ' . ( $p_exp ? 'coûte ' . $p_exp . ' TTC' : 'est sur devis' ) . ". Le test d'intrusion et l'accompagnement NIS2 passent par un devis, selon la taille de votre système d'information." ),
 			array( 'Sécurisez-vous aussi les sites que vous n\'avez pas créés ?', "Oui. Nous auditons et sécurisons des sites existants (WordPress ou autres), même réalisés par une autre agence." ),
 		) );
-		$h .= ag_lb_cta_html( 'Commencez par le diagnostic gratuit — vous saurez exactement où vous en êtes.' );
+		$h .= ag_lb_cta_html( 'Commencez par le test gratuit : en 1 minute, vous savez où vous en êtes.', true );
 		$maps['securite-informatique-pme-nantes'] = $h;
 
 		/* ---- /creation-site-internet-saint-nazaire ---- */
