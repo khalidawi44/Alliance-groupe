@@ -4,7 +4,7 @@
  *
  * Le visiteur saisit nom du business / métier / slogan / couleur / contact.
  * On capture le lead (push + CRM) puis on l'envoie payer le pack Business
- * (149 €, lien PayPal `ag_stripe_business_url`). Au paiement vérifié
+ * (prix `ag_creator_price`, lien `ag_premium_pay_link()`). Au paiement vérifié
  * (`ag_paypal_payment_verified`), on génère un ZIP PERSONNALISÉ basé sur le
  * thème Avocat Business (le plus beau) avec un `ag-prefill.json` qui
  * pré-remplit nom/métier/slogan/couleur, et on l'envoie au client.
@@ -27,9 +27,69 @@ function ag_creator_price() {
 	return $p > 0 ? $p : 69;
 }
 
-/** Lien de paiement PayPal Premium (réutilise le lien « Business » interne). */
+/**
+ * Lien de paiement du Premium : le prix affiché fait foi.
+ *
+ * 1. Le lien collé dans Réglages, Liens de paiement sert seulement si le
+ *    montant qu'il encaisse a été confirmé (champ « Montant encaissé par ce
+ *    lien ») et qu'il est égal au prix affiché.
+ * 2. Sinon le site fabrique un lien PayPal au prix affiché, à partir de
+ *    l'email PayPal de réception (Pilotage, PayPal auto).
+ * 3. Si PayPal n'est pas utilisable (mode test, email absent), le lien collé
+ *    sert quand même, comme avant.
+ * Origine du lien : `ag_premium_pay_source()`.
+ */
+if ( ! function_exists( 'ag_premium_pay_state' ) ) {
+	function ag_premium_pay_state() {
+		$price = (float) ag_creator_price();
+		$link  = trim( (string) get_option( 'ag_stripe_business_url', '' ) );
+		if ( 'STRIPE_PLACEHOLDER' === $link || ! preg_match( '#^https://#i', $link ) ) {
+			$link = '';
+		}
+		$raw     = trim( str_replace( ',', '.', (string) get_option( 'ag_stripe_business_amount', '' ) ) );
+		$amount  = is_numeric( $raw ) ? (float) $raw : 0.0;
+		$confirm = ( '' !== $link && $amount > 0 && abs( $amount - $price ) < 0.5 );
+		if ( $confirm ) {
+			return array( 'url' => $link, 'source' => 'regle', 'amount' => $amount, 'price' => $price );
+		}
+		$paypal = '';
+		$pp     = sanitize_email( trim( (string) get_option( 'ag_paypal_email', '' ) ) );
+		if ( 'sandbox' !== trim( (string) get_option( 'ag_paypal_mode', 'live' ) ) && $pp && is_email( $pp ) && $price > 0 ) {
+			$paypal = 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=' . rawurlencode( $pp )
+				. '&item_name=' . rawurlencode( 'Alliance Groupe, licence Template Premium' )
+				. '&amount=' . number_format( $price, 2, '.', '' )
+				. '&currency_code=EUR&no_shipping=1&no_note=1&lc=FR&charset=utf-8'
+				. '&custom=' . rawurlencode( 'ag_licence:business' )
+				. '&return=' . rawurlencode( home_url( '/merci-achat/' ) );
+		}
+		if ( '' !== $paypal ) {
+			return array( 'url' => $paypal, 'source' => 'paypal', 'amount' => $amount, 'price' => $price );
+		}
+		if ( '' !== $link ) {
+			return array( 'url' => $link, 'source' => $amount > 0 ? 'ecart' : 'nonverifie', 'amount' => $amount, 'price' => $price );
+		}
+		return array( 'url' => '', 'source' => 'aucun', 'amount' => $amount, 'price' => $price );
+	}
+}
+if ( ! function_exists( 'ag_premium_pay_link' ) ) {
+	function ag_premium_pay_link() {
+		$s = ag_premium_pay_state();
+		return (string) $s['url'];
+	}
+}
+/* Origine : 'regle' (lien collé, montant confirmé), 'paypal' (lien fabriqué),
+   'ecart' (lien collé, montant différent du prix affiché), 'nonverifie'
+   (lien collé, montant jamais confirmé), 'aucun'. */
+if ( ! function_exists( 'ag_premium_pay_source' ) ) {
+	function ag_premium_pay_source() {
+		$s = ag_premium_pay_state();
+		return (string) $s['source'];
+	}
+}
+
+/** Lien de paiement du Premium pour le créateur de site (même règle). */
 function ag_creator_pay_url() {
-	return (string) get_option( 'ag_stripe_business_url', '' );
+	return ag_premium_pay_link();
 }
 
 /** Récupère la liste des demandes (option, capée). */
@@ -328,7 +388,7 @@ function ag_site_creator_admin() {
 	$reqs = ag_creator_reqs();
 	echo '<div class="wrap"><h1>Créateur de site — demandes</h1>';
 	if ( ! ag_creator_pay_url() ) {
-		echo '<div class="notice notice-warning"><p>⚠️ Aucun <strong>lien de paiement Premium</strong> configuré (Réglages → Liens de paiement, lien PayPal du pack Premium). Tant qu\'il est vide, le formulaire enregistre la demande mais ne propose pas le paiement.</p></div>';
+		echo '<div class="notice notice-warning"><p>Aucun <strong>paiement du Premium</strong> possible pour l\'instant : ni lien collé dans Réglages, Liens de paiement, ni email PayPal de réception dans Pilotage, PayPal auto. Tant que c\'est le cas, le formulaire enregistre la demande mais ne propose pas le paiement.</p></div>';
 	}
 	if ( empty( $reqs ) ) {
 		echo '<p>Aucune demande pour l\'instant.</p></div>';

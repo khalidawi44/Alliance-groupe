@@ -99,7 +99,7 @@ if ( ! function_exists( 'ag_shop_product_img' ) ) {
 /** Lien de paiement sécurisé (Stripe existant), sinon repli contact. */
 if ( ! function_exists( 'ag_shop_buy_url' ) ) {
 	function ag_shop_buy_url( $slug ) {
-		$u = (string) get_option( 'ag_stripe_business_url', 'STRIPE_PLACEHOLDER' );
+		$u = function_exists( 'ag_premium_pay_link' ) ? ag_premium_pay_link() : (string) get_option( 'ag_stripe_business_url', 'STRIPE_PLACEHOLDER' );
 		if ( '' !== $u && 'STRIPE_PLACEHOLDER' !== $u && preg_match( '#^https://#i', $u ) ) {
 			return array( $u, true ); // paiement direct
 		}
