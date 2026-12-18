@@ -13,26 +13,40 @@ get_header();
 $ph    = defined( 'AG_PACK_PLACEHOLDER' ) ? AG_PACK_PLACEHOLDER : 'STRIPE_PLACEHOLDER';
 $packs = function_exists( 'ag_sites_express_packs' ) ? ag_sites_express_packs() : array();
 
-$maint = array(
+/* Abonnements : nom, prix et lien viennent de ag_maintenance_plans()
+   (inc/ag-offres.php), les memes que sur /maintenance. Seuls le texte court
+   et la liste des services sont propres a cette page. */
+$maint_txt = array(
 	'serenite' => array(
-		'url'  => get_option( 'ag_stripe_maint_serenite_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=ARWC8AS5NM7HQ' ),
-		'nom'  => 'Sérénité', 'prix' => '29 €',
 		'desc' => 'Ton site entretenu et surveillé.',
 		'feats'=> array( 'Hébergement + nom de domaine', 'Sauvegardes quotidiennes', 'Mises à jour & monitoring', 'Scan malware mensuel', 'Support par email' ),
 	),
 	'croissance' => array(
-		'url'  => get_option( 'ag_stripe_maint_croissance_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=374X8TRBN6QQW' ),
-		'nom'  => 'Protection', 'prix' => '59 €',
 		'desc' => 'On bloque avant que ça rentre.',
 		'feats'=> array( 'Tout « Sérénité »', 'Pare-feu (WAF) + anti-bruteforce', 'Double authentification (2FA)', 'Veille des vulnérabilités', 'Rapport mensuel' ),
 	),
 	'performance' => array(
-		'url'  => get_option( 'ag_stripe_maint_performance_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=9Y6BHFKDPLMSQ' ),
-		'nom'  => 'Conformité', 'prix' => '99 €', 'star' => true,
+		'star' => true,
 		'desc' => 'Vous dormez tranquille, et vous pouvez le prouver.',
 		'feats'=> array( 'Tout « Protection »', 'Conformité RGPD & cookies', 'Registre léger des traitements', 'Veille réglementaire (selon secteur)', 'Attestation annuelle « art. 32 »' ),
 	),
 );
+$maint = array();
+if ( function_exists( 'ag_maintenance_plans' ) ) {
+	foreach ( ag_maintenance_plans() as $ag_mk => $ag_mp ) {
+		if ( ! isset( $maint_txt[ $ag_mk ] ) ) {
+			continue;
+		}
+		$maint[ $ag_mk ] = array_merge(
+			$maint_txt[ $ag_mk ],
+			array(
+				'nom'  => $ag_mp['nom'],
+				'prix' => $ag_mp['prix'] . ' €',
+				'url'  => $ag_mp['url'],
+			)
+		);
+	}
+}
 
 $paid = isset( $_GET['paid'] ) ? sanitize_key( $_GET['paid'] ) : '';
 $brief_ok = isset( $_GET['brief'] ) && $_GET['brief'] === 'ok';
