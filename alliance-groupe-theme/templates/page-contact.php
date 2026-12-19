@@ -152,10 +152,12 @@ get_header();
                             site = site.replace(/[<>"'\s]/g, '').slice(0, 200);
                             var pts = parseInt(q.get('pts'), 10) || 0;
                             var sc = parseInt(q.get('score'), 10);
-                            if (ori) { ori.value = ('audit ' + site + (isNaN(sc) ? '' : ' score ' + sc + '/100') + (pts ? ' ' + pts + ' points' : '')).slice(0, 300); }
+                            /* diag=1 : le visiteur vient du mail de son Diagnostic Expert (rapport payé). */
+                            var diag = q.get('diag') === '1';
+                            if (ori) { ori.value = ((diag ? 'diagnostic expert ' : 'audit ') + site + (isNaN(sc) ? '' : ' score ' + sc + '/100') + (pts ? ' ' + pts + ' points' : '')).slice(0, 300); }
                             if (sel) { sel.value = 'correction-audit'; }
                             if (msg && !msg.value) {
-                                msg.value = 'Bonjour, je viens de faire l\'audit gratuit de mon site ' + site
+                                msg.value = (diag ? 'Bonjour, j\'ai reçu le rapport du Diagnostic Expert de mon site ' : 'Bonjour, je viens de faire l\'audit gratuit de mon site ') + site
                                     + (isNaN(sc) ? '' : ' (score ' + sc + '/100)') + '.\n'
                                     + 'Je souhaite un devis pour faire corriger '
                                     + (pts > 1 ? 'les ' + pts + ' points relevés' : (pts === 1 ? 'le point relevé' : 'les points relevés')) + '.\n';
