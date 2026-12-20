@@ -199,17 +199,20 @@ if ( ! function_exists( 'ag_lb_deepen_map' ) ) {
 		$h .= "<h2>Les tarifs, affichés avant de commander</h2>\n";
 		$h .= "<ul>\n";
 		$h .= "<li><strong>Test public : gratuit.</strong> Note sur 100 et nombre de points à corriger, en 1 minute, sans rien installer.</li>\n";
-		$h .= "<li><strong>Rapport complet : " . ( $p_rap ? esc_html( $p_rap ) . ' TTC' : 'sur devis' ) . ".</strong> Le détail de chaque point relevé et la façon de le corriger, envoyé par email avec la facture.</li>\n";
-		$h .= "<li><strong>Diagnostic Expert 24 h : " . ( $p_exp ? esc_html( $p_exp ) . ' TTC' : 'sur devis' ) . ".</strong> Analyse en profondeur sur votre autorisation écrite, rapport et plan de correction chiffré sous 24 h.</li>\n";
+		$h .= "<li><strong>Rapport complet : " . ( $p_rap ? esc_html( $p_rap ) : 'sur devis' ) . ".</strong> Le détail de chaque point relevé et la façon de le corriger, envoyé par email avec la facture.</li>\n";
+		$h .= "<li><strong>Diagnostic Expert 24 h : " . ( $p_exp ? esc_html( $p_exp ) : 'sur devis' ) . ".</strong> Analyse en profondeur sur votre autorisation écrite, rapport et plan de correction chiffré sous 24 h.</li>\n";
 		$h .= "<li><strong>Test d'intrusion et accompagnement NIS2 : sur devis</strong>, selon la taille de votre système d'information.</li>\n";
 		$h .= "</ul>\n";
 		$h .= "<p>Tout part du test gratuit : vous voyez votre note, puis vous décidez. <a href=\"" . $t_url . "\">Tester mon site gratuitement &rarr;</a></p>\n";
-		$h .= "<h2>NIS2 : le calendrier et ce qu'il faut faire</h2>\n";
-		$h .= "<p>La directive <strong>NIS2</strong> est transposée en droit français et concerne bien plus d'entreprises que l'ancienne NIS : PME de secteurs sensibles, mais aussi de nombreux <strong>sous-traitants</strong> de grands donneurs d'ordre. Concrètement, on vous demande de prouver un socle de cybersécurité (gouvernance, gestion des risques, réponse aux incidents). Notre accompagnement : diagnostic d'exposition, plan de mise en conformité priorisé, sécurisation opérationnelle. Mieux vaut anticiper que subir un contrôle ou un refus d'assurance cyber.</p>\n";
+		$h .= "<h2>NIS2 : la loi est votée, ce que cela change pour une PME</h2>\n";
+		$h .= "<p>La loi qui transpose la directive <strong>NIS2</strong> en France (résilience des infrastructures critiques et renforcement de la cybersécurité) a été <strong>adoptée définitivement par le Parlement le 15 décembre 2026</strong>. Elle vise plus de 18 000 entités dans 18 secteurs, dont l'énergie, la santé et les transports. Le détail des obligations et le calendrier seront fixés par décrets, et l'ANSSI a annoncé un temps d'adaptation.</p>\n";
+		$h .= "<p>Une petite entreprise n'est en général pas visée directement. Elle est touchée autrement : une entité concernée doit s'assurer de la sécurité de ses fournisseurs. Si vous travaillez pour un hôpital, une collectivité, un industriel ou un acteur du numérique, attendez-vous à recevoir un <strong>questionnaire de sécurité</strong> et à devoir montrer ce que vous avez mis en place.</p>\n";
+		$h .= "<p>Ce que nous faisons : un état des lieux de ce qui est visible de l'extérieur, un plan de correction classé par priorité, puis le suivi dans le temps. Vous avez alors une réponse écrite à donner à votre client. <a href=\"" . $t_url . "\">Commencer par le test gratuit &rarr;</a></p>\n";
 		$h .= ag_lb_faq_html( array(
-			array( 'Ma PME est-elle concernée par NIS2 ?', "Beaucoup de PME et de sous-traitants le sont sans le savoir. Le plus simple est de faire vérifier votre situation : le diagnostic initial est gratuit et vous dit où vous en êtes." ),
+			array( 'Ma PME est-elle concernée par NIS2 ?', "La loi adoptée le 15 décembre 2026 vise plus de 18 000 entités dans 18 secteurs. Les très petites entreprises n'en font en général pas partie, mais leurs clients concernés leur demanderont des garanties de sécurité. Le test gratuit vous dit en 1 minute où en est votre site." ),
+			array( 'La loi NIS2 est-elle déjà applicable ?', "Le Parlement l'a adoptée définitivement le 15 décembre 2026. Les décrets qui fixent le détail des obligations et les délais restent à paraître, et l'ANSSI a annoncé un temps d'adaptation. Il n'y a donc pas d'urgence artificielle, mais c'est le bon moment pour savoir où vous en êtes." ),
 			array( 'Un test d\'intrusion est-il légal ?', "Oui, uniquement sur mandat écrit du propriétaire du système. Sans mandat, nous ne réalisons qu'une analyse publique non-intrusive de ce qui est déjà visible de l'extérieur." ),
-			array( 'Combien coûte un audit de sécurité ?', 'Le test public est gratuit. Le rapport complet ' . ( $p_rap ? 'coûte ' . $p_rap . ' TTC' : 'est sur devis' ) . ', le Diagnostic Expert 24 h ' . ( $p_exp ? 'coûte ' . $p_exp . ' TTC' : 'est sur devis' ) . ". Le test d'intrusion et l'accompagnement NIS2 passent par un devis, selon la taille de votre système d'information." ),
+			array( 'Combien coûte un audit de sécurité ?', 'Le test public est gratuit. Le rapport complet ' . ( $p_rap ? 'coûte ' . $p_rap : 'est sur devis' ) . ', le Diagnostic Expert 24 h ' . ( $p_exp ? 'coûte ' . $p_exp : 'est sur devis' ) . ". Le test d'intrusion et l'accompagnement NIS2 passent par un devis, selon la taille de votre système d'information." ),
 			array( 'Sécurisez-vous aussi les sites que vous n\'avez pas créés ?', "Oui. Nous auditons et sécurisons des sites existants (WordPress ou autres), même réalisés par une autre agence." ),
 		) );
 		$h .= ag_lb_cta_html( 'Commencez par le test gratuit : en 1 minute, vous savez où vous en êtes.', true );
@@ -223,7 +226,7 @@ if ( ! function_exists( 'ag_lb_deepen_map' ) ) {
 		$h .= ag_lb_faq_html( array(
 			array( 'Intervenez-vous sur toute la presqu\'île ?', "Oui : Saint-Nazaire, Pornichet, La Baule, Trignac, Montoir-de-Bretagne, Saint-André-des-Eaux et alentours, ainsi qu'à distance." ),
 			array( 'Gérez-vous les appels d\'offres et documents pro ?', "Nous concevons des sites qui mettent en avant vos certifications, références et zones d'intervention — utile pour les sous-traitants industriels et le BTP." ),
-			array( 'Quel budget pour un site à Saint-Nazaire ?', "Les mêmes offres claires qu'ailleurs : 490 € (Express), 890 € (Pro), 1 490 € (sur-mesure), maintenance de 29 à 99 €/mois." ),
+			array( 'Quel budget pour un site à Saint-Nazaire ?', "Les mêmes offres claires qu'ailleurs : 490 € (Essentiel), 890 € (Pro), 1 490 € (Boutique en ligne), maintenance de 29 à 99 €/mois." ),
 		) );
 		$h .= ag_lb_cta_html();
 		$maps['creation-site-internet-saint-nazaire'] = $h;
@@ -257,6 +260,41 @@ add_filter( 'the_content', function ( $c ) {
 	if ( 'meilleure-agence-web-nantes' !== (string) get_post_field( 'post_name' ) ) return $c;
 	return ag_lb_hero_html( 'meilleure-agence-web-nantes' ) . $c;
 }, 17 );
+
+/* Correctifs du texte ENREGISTRÉ EN BASE des pages piliers (créées une fois par
+ * ag-seo-pages.php, jamais réécrites). Une phrase d'origine devenue fausse ou
+ * datée est remplacée à l'affichage, à l'identique seulement : si Fabrice a
+ * retouché la phrase dans l'éditeur, elle ne correspond plus et rien ne change.
+ * Priorité 5 : avant wptexturize (10), qui transforme les apostrophes. */
+if ( ! function_exists( 'ag_lb_pilier_fixes' ) ) {
+	function ag_lb_pilier_fixes() {
+		return array(
+			'securite-informatique-pme-nantes' => array(
+				// Chiffre sans source remplacé par celui de l'ANSSI (docs/FILON.md).
+				'38 % des PME françaises ont déjà subi une cyberattaque.' => "Parmi les victimes de rançongiciel connues de l'ANSSI en 2024, 37 % sont des TPE, des PME ou des ETI.",
+				// « échéance 2026 » : fausse urgence, et la loi a été votée le 15/12/2026.
+				'<h2>NIS2 : êtes-vous concerné ? (échéance 2026)</h2>' => '<h2>NIS2 : êtes-vous concerné ?</h2>',
+				"La directive européenne <strong>NIS2</strong> élargit fortement le nombre d'entreprises devant prouver un niveau de cybersécurité minimal. Beaucoup de PME et de sous-traitants sont concernés sans le savoir, et les cyber-assureurs exigent désormais un audit récent." => "La loi qui transpose la directive européenne <strong>NIS2</strong> en France a été adoptée définitivement par le Parlement le 15 décembre 2026. Elle vise plus de 18 000 entités dans 18 secteurs (énergie, santé, transports...). Leurs fournisseurs et sous-traitants, même petits, devront montrer à leur tour ce qu'ils ont mis en place.",
+				'🔍 Tester la sécurité de mon site (gratuit)' => 'Tester la sécurité de mon site (gratuit)',
+			),
+			'creation-site-internet-saint-nazaire' => array(
+				'<strong>Site Express — 490 €</strong> · <strong>Site Pro — 890 €</strong> · <strong>Sur-mesure — 1 490 €</strong>' => '<strong>Essentiel : 490 €</strong> · <strong>Pro : 890 €</strong> · <strong>Boutique en ligne : 1 490 €</strong>',
+			),
+			'creation-site-internet-nantes' => array(
+				'<li><strong>Site Express — 490 €</strong> : vitrine pro prête vite, idéale pour démarrer.</li>' => '<li><strong>Essentiel : 490 €</strong>, vitrine pro prête vite, idéale pour démarrer.</li>',
+				'<li><strong>Site Pro — 890 €</strong> : design sur-mesure, plusieurs pages, SEO de base.</li>' => '<li><strong>Pro : 890 €</strong>, design sur-mesure, plusieurs pages, SEO de base.</li>',
+				'<li><strong>Site sur-mesure — 1 490 €</strong> : projet complet, fonctionnalités avancées.</li>' => '<li><strong>Boutique en ligne : 1 490 €</strong>, vente en ligne, paiement par carte, gestion des commandes.</li>',
+			),
+		);
+	}
+}
+add_filter( 'the_content', function ( $c ) {
+	if ( is_admin() || ! is_page() ) return $c;
+	$slug  = (string) get_post_field( 'post_name', get_the_ID() );
+	$fixes = ag_lb_pilier_fixes();
+	if ( empty( $fixes[ $slug ] ) ) return $c;
+	return str_replace( array_keys( $fixes[ $slug ] ), array_values( $fixes[ $slug ] ), $c );
+}, 5 );
 
 /* ═══════════════════════════════════════════════════════════════════════════
  *  B. PAGES MÉTIER-LOCAL (création idempotente, versionnée)
