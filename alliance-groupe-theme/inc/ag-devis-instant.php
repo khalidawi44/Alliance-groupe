@@ -45,14 +45,14 @@ function ag_devis_generate() {
 	}
 
 	$system = "Tu es chiffreur chez Alliance Groupe, agence web à Nantes. À partir de la description d'un projet, tu établis un devis RÉALISTE et honnête. "
-		. "Nos packs Site Express : Essentiel 490 € (site vitrine simple), Pro 890 € (multi-pages + SEO + formulaire), Premium 1490 € (sur-mesure, réservation/boutique, animations). "
+		. "Nos packs Site Express : Essentiel 490 € (site vitrine simple), Pro 890 € (multi-pages + SEO + formulaire), Boutique 1490 € (sur-mesure, réservation/boutique, animations). "
 		. "Maintenance possible : 29/59/99 €/mois. Choisis LE pack le plus adapté, donne une fourchette cohérente avec nos prix (ne dépasse pas 2500 € sauf projet vraiment complexe, et dis-le), liste 3 à 6 postes concrets, un délai réaliste, et un petit mot chaleureux. Reste en français, ton pro et rassurant.";
 
 	$schema = array(
 		'type' => 'object', 'additionalProperties' => false,
 		'required' => array( 'pack', 'prix_min', 'prix_max', 'postes', 'delai', 'mot' ),
 		'properties' => array(
-			'pack'     => array( 'type' => 'string', 'description' => 'Nom du pack conseillé (Essentiel, Pro, Premium ou Sur-mesure).' ),
+			'pack'     => array( 'type' => 'string', 'description' => 'Nom du pack conseillé (Essentiel, Pro, Boutique ou Sur-mesure).' ),
 			'prix_min' => array( 'type' => 'integer' ),
 			'prix_max' => array( 'type' => 'integer' ),
 			'maintenance' => array( 'type' => 'string', 'description' => 'Suggestion de maintenance mensuelle, ex "59 €/mois".' ),
