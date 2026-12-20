@@ -994,7 +994,7 @@ if ( ! function_exists( 'ag_audit_render' ) ) {
 		if ( $aid ) {
 			$data = get_transient( 'ag_audit_' . $aid );
 			if ( $data && ! empty( $data['audit'] ) ) {
-				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '' );
+				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '', '' );
 				return;
 			}
 		}
@@ -1044,7 +1044,7 @@ if ( ! function_exists( 'ag_audit_render_form' ) ) {
 }
 
 if ( ! function_exists( 'ag_audit_render_report' ) ) {
-	function ag_audit_render_report( $a, $prenom = '' ) {
+	function ag_audit_render_report( $a, $prenom = '', $aid = '' ) {
 		$score = (int) ( $a['score'] ?? 0 );
 		$color = $score >= 75 ? '#28a745' : ( $score >= 50 ? '#F37A1F' : '#E10F1A' );
 		$verdict = $score >= 75 ? 'Très bon site.' : ( $score >= 50 ? 'Site correct mais améliorable.' : 'Plusieurs points critiques.' );
@@ -1148,7 +1148,20 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 				<?php endif; ?>
 
 				<?php
-				/* Routage vers la VENTE : si l'accessibilité est faible, on propose
+				/* FLÈCHE PRIORITAIRE — la vente la plus facile : le Diagnostic Expert 24h,
+				   payé en ligne d'avance, sans contrat ni rendez-vous (demande Fabrice 20/12). */
+				$deep = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'deep_price' ) : 0;
+				$diag_url = $aid ? add_query_arg( array( 'aid' => $aid, 'expert' => '1' ), home_url( '/tester-mon-site' ) ) : home_url( '/tester-mon-site' );
+				?>
+				<div style="margin-top:50px;padding:30px;background:linear-gradient(135deg,rgba(225,15,26,.12) 0%,rgba(20,20,22,.6) 100%);border:2px solid rgba(225,15,26,.45);border-radius:16px;text-align:center">
+					<div style="display:inline-block;padding:5px 13px;background:rgba(225,15,26,.18);border:1px solid rgba(225,15,26,.5);border-radius:999px;color:#ff6b6b;font-size:.72rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">⚡ Le plus rapide</div>
+					<h3 style="font-family:Georgia,serif;font-size:1.6rem;margin:0 0 10px;color:#fff">Le Diagnostic Expert 24h</h3>
+					<p style="color:rgba(255,255,255,.8);margin:0 0 22px">Un audit de sécurité approfondi (sur mandat), livré sous 24h avec le plan de correction chiffré. Paiement en ligne, sans rendez-vous.</p>
+					<a href="<?php echo esc_url( $diag_url ); ?>" style="display:inline-block;padding:16px 34px;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;border-radius:999px;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-size:.95rem">🔬 Commander le Diagnostic Expert 24h<?php echo $deep > 0 ? ' — ' . esc_html( number_format_i18n( $deep, 0 ) ) . ' €' : ''; ?> →</a>
+				</div>
+
+				<?php
+				/* Routage vers la VENTE (secondaire) : si l'accessibilité est faible, on propose
 				   directement l'offre de mise en conformité (le filon), sinon les
 				   packs habituels. L'offre vit dans ag_accessibilite_offre(). */
 				$a11y_low = ( isset( $a['a11y']['score'] ) && (int) $a['a11y']['score'] < 70 );

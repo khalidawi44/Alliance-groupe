@@ -435,7 +435,7 @@ if ( ! function_exists( 'ag_tester_render' ) ) {
 			$data = get_transient( 'ag_tester_' . $rapport );
 			if ( $data && ! empty( $data['unlocked'] ) && function_exists( 'ag_audit_render_report' ) ) {
 				if ( isset( $_GET['ok'] ) ) echo '<p style="max-width:920px;margin:18px auto;color:#28a745;text-align:center;font-weight:700">✅ Commande enregistrée — votre facture vient de vous être envoyée par email.</p>';
-				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '' );
+				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '', $rapport );
 			} else {
 				echo '<section style="background:#0a0a0f;color:#fff;padding:80px 24px;text-align:center"><p>🔒 Ce rapport est verrouillé. Lancez un test ou débloquez votre rapport.</p></section>';
 			}

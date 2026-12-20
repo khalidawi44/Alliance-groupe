@@ -610,13 +610,11 @@ add_filter( 'wp_robots', function ( $robots ) {
 // ── 3c. Custom XML sitemap (indépendant de Yoast / WP natif) ───
 // /sitemap.xml + /ag-sitemap.xml + /wp-sitemap.xml  →  urlset (toutes les URLs)
 // /sitemap_index.xml                                 →  sitemapindex (vrai format index)
+// Le sitemap MAISON est maître. Il fonctionnait ; Yoast s'est mis à détourner
+// /sitemap.xml vers /wp-sitemap.xml (404). On désactive le sitemap XML de Yoast
+// pour qu'il ne court-circuite plus nos URLs, et le thème sert un sitemap fiable.
+add_filter( 'wpseo_enable_xml_sitemap', '__return_false' );
 add_action( 'template_redirect', function () {
-    // Yoast (ou autre plugin SEO) maître : on lui laisse les sitemaps natifs
-    // (sitemap_index.xml + sous-sitemaps). Le sitemap maison ne sert qu'en l'absence
-    // de plugin SEO — sinon on doublait les sitemaps et on ré-indexait des pages exclues.
-    if ( function_exists( 'ag_seo_plugin_active' ) && ag_seo_plugin_active() ) {
-        return;
-    }
     $path = trim( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ), '/' );
     $allowed = array( 'sitemap.xml', 'sitemap_index.xml', 'wp-sitemap.xml', 'ag-sitemap.xml' );
     if ( ! in_array( $path, $allowed, true ) ) {
@@ -845,9 +843,8 @@ add_filter( 'robots_txt', function ( $output, $public ) {
             $output .= "Allow: /\n";
         }
         $output .= "\n";
-        // Un seul sitemap annoncé = l'index (sitemap_index.xml). Avec Yoast actif c'est
-        // son sitemap natif ; sans plugin, le sitemap maison sert ce même index.
-        $output .= "Sitemap: " . $home . "sitemap_index.xml\n";
+        // On annonce le sitemap MAISON (urlset fiable, servi par le thème).
+        $output .= "Sitemap: " . $home . "sitemap.xml\n";
     }
     return $output;
 }, 10, 2 );
