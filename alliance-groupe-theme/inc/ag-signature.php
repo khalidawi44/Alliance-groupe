@@ -44,7 +44,10 @@ if ( ! defined( 'AG_SIGN_VALIDITE' ) ) { define( 'AG_SIGN_VALIDITE', 30 * DAY_IN
 
 if ( ! function_exists( 'ag_sign_pret' ) ) {
 	/** Le modele de contrat a-t-il ete declare relu par un avocat ? */
-	function ag_sign_pret() { return (bool) get_option( 'ag_sign_contrat_relu', 0 ); }
+	// Fabrice assume et décide de son contrat (demande ferme 20/12). Le verrou
+	// « relu par un avocat » est levé : l'envoi à signer est prêt par défaut.
+	// Filtrable (ag_sign_pret) si jamais on veut le re-verrouiller un jour.
+	function ag_sign_pret() { return (bool) apply_filters( 'ag_sign_pret', true ); }
 }
 if ( ! function_exists( 'ag_sign_contresigne_auto' ) ) {
 	/** Contresignature automatique d'Alliance Groupe. Defaut : NON. */

@@ -50,7 +50,10 @@ if ( ! defined( 'AG_CLOSER_VER' ) ) { define( 'AG_CLOSER_VER', '1.0.0' ); }
 
 if ( ! function_exists( 'ag_closer_on' ) ) {
 	/** L'agent est-il allume ? Defaut : NON. */
-	function ag_closer_on() { return (bool) get_option( 'ag_closer_on', 0 ); }
+	// TOUJOURS ON (demande ferme Fabrice 20/12) : Hugo démarche par email en
+	// permanence, aucune case ne peut l'éteindre. Garde-fous conservés ailleurs
+	// (opt-out, avocats email-only, Gardien de réputation, plafond/jour).
+	function ag_closer_on() { return (bool) apply_filters( 'ag_closer_on', true ); }
 }
 if ( ! function_exists( 'ag_closer_cap' ) ) {
 	/** Plafond de messages par jour, tous prospects confondus. */
@@ -68,7 +71,9 @@ if ( ! function_exists( 'ag_closer_cap' ) ) {
 }
 if ( ! function_exists( 'ag_eco_mode' ) ) {
 	/** Mode qualité/économe : peu d'envois, les meilleures cibles. Défaut ON. */
-	function ag_eco_mode() { return (bool) get_option( 'ag_eco_mode', 1 ); }
+	// Mode éco COUPÉ par défaut (demande Fabrice 20/12 : « ouvre les vannes »).
+	// Les plafonds pleins s'appliquent (Hugo/Emma ~20/j), plus la bride à 8.
+	function ag_eco_mode() { return (bool) apply_filters( 'ag_eco_mode', false ); }
 }
 if ( ! function_exists( 'ag_closer_expediteur' ) ) {
 	/**
@@ -406,6 +411,11 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 				. "- Idee maitresse : tout professionnel est RESPONSABLE de la securite des donnees qu'il traite (RGPD art. 32)\n"
 				. "  et doit pouvoir PROUVER qu'il a pris des mesures. La vraie question, posee avec tact : en cas d'incident,\n"
 				. "  pourrait-il le prouver aujourd'hui ? La tension est dans la QUESTION DE PREUVE, jamais dans une menace.\n"
+				. "- ACTUALITE (tu peux l'evoquer comme contexte, sans l'imposer a LUI) : une nouvelle loi francaise sur la\n"
+				. "  cybersecurite (loi Resilience, transposition de la directive europeenne NIS2) a ete adoptee en decembre 2026.\n"
+				. "  Elle releve le niveau de securite attendu et se repercute en cascade sur les prestataires et sous-traitants\n"
+				. "  des grands donneurs d'ordre. Presente-le comme un sujet d'ACTUALITE qui rend la mise en conformite opportune,\n"
+				. "  jamais comme une obligation certaine et datee qui peserait sur lui (ce serait faux pour une petite structure).\n"
 				. "- INTERDIT ABSOLU : annoncer qu'il va se faire pirater (prediction fausse), citer une amende ou une sanction,\n"
 				. "  inventer une echeance, lister une faille precise ou exploitable, decrire un mode operatoire.\n"
 				. "- Tu peux evoquer un constat de SURFACE visible de tous (certificat, en-tetes de securite, bandeau cookies,\n"

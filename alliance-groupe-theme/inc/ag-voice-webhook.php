@@ -283,6 +283,10 @@ if ( ! function_exists( 'ag_voice_call' ) ) {
 			$vars['now'] = function_exists( 'wp_date' ) ? wp_date( 'l j F Y, H\hi' ) : date_i18n( 'l j F Y, H\hi' );
 		}
 		// Accroche = TOUT PREMIER message d'Emma, différent selon l'angle choisi (bouton « Appel site » vs « Appel sécu »).
+		// Contexte « loi » passé à Retell ({{loi}}) — fait réel, daté, non menaçant.
+		if ( empty( $vars['loi'] ) ) {
+			$vars['loi'] = "Une nouvelle loi francaise sur la cybersecurite (loi Resilience, transposition NIS2) a ete adoptee en decembre 2026 : la securite des sites devient un sujet d'actualite qui se repercute sur toute la chaine des prestataires.";
+		}
 		if ( empty( $vars['accroche'] ) ) {
 			$angle = $vars['angle'] ?? '';
 			if ( 'securite' === $angle ) {
@@ -353,7 +357,10 @@ add_action( 'wp_ajax_ag_prospect_voice_bulk', function () {
  *    sensible : Fabrice l'active en connaissance de cause, pas l'auto-config).
  * ========================================================================== */
 if ( ! function_exists( 'ag_voice_auto_on' ) ) {
-	function ag_voice_auto_on() { return (bool) get_option( 'ag_voice_auto_on', 0 ); }
+	// TOUJOURS ON (demande ferme Fabrice 20/12) : Emma appelle en permanence.
+	// Garde-fous conservés : heures légales (ag_voice_horaire_ok), avocats exclus,
+	// opt-out, 1 appel/prospect + cooldown 7j, et il faut que Retell soit configuré.
+	function ag_voice_auto_on() { return (bool) apply_filters( 'ag_voice_auto_on', true ); }
 }
 if ( ! function_exists( 'ag_voice_cap' ) ) {
 	function ag_voice_cap() {
@@ -389,11 +396,9 @@ if ( ! function_exists( 'ag_voice_heure_ok' ) ) {
 	 * Reste borné par ag_voice_horaire_ok (heures légales).
 	 */
 	function ag_voice_heure_ok() {
-		$ts = function_exists( 'current_time' ) ? current_time( 'timestamp' ) : time();
-		list( $hh, $mm ) = array_map( 'intval', array_pad( explode( ':', ag_voice_heure() ), 2, 0 ) );
-		$start = $hh * 60 + $mm;
-		$now   = (int) wp_date( 'G', $ts ) * 60 + (int) wp_date( 'i', $ts );
-		return $now >= $start && $now < $start + 60;
+		// Emma appelle sur TOUTE la plage légale (L-V 10-13h/14-20h, déjà garantie par
+		// ag_voice_horaire_ok). Plus de fenêtre d'1h qui bridait le volume (demande 20/12).
+		return true;
 	}
 }
 if ( ! function_exists( 'ag_voice_eligible' ) ) {
