@@ -81,7 +81,7 @@ if ( ! function_exists( 'ag_mandat_render' ) ) {
 			<div class="top"><img src="<?php echo esc_url( $logo ); ?>" alt=""><b>Alliance <span>Groupe</span></b></div>
 			<span class="tag">🛡️ COMMANDE SÉCURISÉE</span>
 			<h1><?php echo esc_html( $T['label'] ); ?></h1>
-			<div class="price"><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> € <span style="font-size:.9rem;color:#8a8a92;font-weight:400;">TTC</span></div>
+			<div class="price"><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> €</div>
 			<p class="desc"><?php echo esc_html( $T['desc'] ); ?></p>
 			<?php if ( $okp ) : ?><div class="mand" style="background:#0e1f13;border-color:#2e6a3f;color:#bfe6c9;">✅ <strong>Commande &amp; mandat enregistrés.</strong> Un email de confirmation vient de vous être envoyé. Vous recevez votre <strong>lien de paiement sécurisé par email</strong> aujourd'hui.</div><?php endif; ?>
 			<?php if ( 'email' === $err ) : ?><p class="err">Merci d'indiquer une adresse email valide et l'URL de votre site.</p><?php endif; ?>
@@ -162,7 +162,7 @@ if ( ! function_exists( 'ag_mandat_order' ) ) {
 		if ( function_exists( 'ag_email_wrap' ) ) {
 			$inner = '<p>Bonjour' . ( $nom ? ' ' . esc_html( $nom ) : '' ) . ',</p>'
 				. '<p>Votre commande est bien enregistrée, avec votre autorisation signée.</p>'
-				. '<p><strong>' . esc_html( $T['label'] ) . '</strong> pour ' . esc_html( $site ) . '<br>Montant : <strong>' . esc_html( $prix_txt ) . ' TTC</strong></p>';
+				. '<p><strong>' . esc_html( $T['label'] ) . '</strong> pour ' . esc_html( $site ) . '<br>Montant : <strong>' . esc_html( $prix_txt ) . '</strong></p>';
 			if ( '' !== $pay ) {
 				$inner .= '<p>Si le paiement n\'est pas encore fait, vous pouvez le régler ici :</p>'
 					. ( function_exists( 'ag_email_button' ) ? ag_email_button( 'Payer ' . $prix_txt, $pay ) : '<p><a href="' . esc_url( $pay ) . '">Payer ' . esc_html( $prix_txt ) . '</a></p>' )

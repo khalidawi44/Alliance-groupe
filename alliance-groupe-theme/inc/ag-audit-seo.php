@@ -1127,7 +1127,14 @@ if ( ! function_exists( 'ag_audit_a_corriger' ) ) {
 }
 
 if ( ! function_exists( 'ag_audit_render_report' ) ) {
-	function ag_audit_render_report( $a, $prenom = '' ) {
+	/* $ctx (facultatif) : le rapport complet payé de « Tester mon site » passe
+	   par ce même rendu. 'paid' change les intitulés (ce n'est pas un rapport
+	   SEO gratuit), 'haut' s'affiche au-dessus du rapport (règlement de la
+	   facture) et 'suite' remplace le bloc de fin (ne jamais renvoyer un client
+	   qui vient de payer vers le test gratuit). */
+	function ag_audit_render_report( $a, $prenom = '', $ctx = array() ) {
+		$ctx   = is_array( $ctx ) ? $ctx : array();
+		$paid  = ! empty( $ctx['paid'] );
 		$score = (int) ( $a['score'] ?? 0 );
 		$color = $score >= 75 ? '#28a745' : ( $score >= 50 ? '#F37A1F' : '#E10F1A' );
 		$verdict = $score >= 75 ? 'Très bon site.' : ( $score >= 50 ? 'Site correct mais améliorable.' : 'Plusieurs points critiques.' );
@@ -1135,14 +1142,20 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 		<section style="background:linear-gradient(180deg,#0a0a0f 0%,#14141c 100%);color:#fff;padding:60px 24px">
 			<div style="max-width:920px;margin:0 auto">
 				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;flex-wrap:wrap;gap:12px">
-					<a href="<?php echo esc_url( strtok( $_SERVER['REQUEST_URI'], '?' ) ); ?>" style="color:#D4B45C;text-decoration:none;font-size:.9rem">← Nouvel audit</a>
+					<a href="<?php echo esc_url( strtok( $_SERVER['REQUEST_URI'], '?' ) ); ?>" style="color:#D4B45C;text-decoration:none;font-size:.9rem"><?php echo $paid ? 'Tester un autre site' : '← Nouvel audit'; ?></a>
 					<button onclick="window.print()" style="padding:10px 20px;background:rgba(212,180,92,.15);border:1px solid #D4B45C;color:#D4B45C;border-radius:8px;font-weight:700;cursor:pointer">🖨️ Imprimer / Sauver en PDF</button>
 				</div>
 
+				<?php if ( ! empty( $ctx['haut'] ) ) echo $ctx['haut']; // phpcs:ignore WordPress.Security.EscapeOutput -- HTML construit et échappé par l'appelant. ?>
+
 				<div style="text-align:center;margin-bottom:40px">
-					<span style="color:rgba(255,255,255,.6);letter-spacing:3px;font-size:.85rem;text-transform:uppercase">Audit SEO · Alliance Groupe</span>
-					<h1 style="font-family:Georgia,serif;font-size:2.2rem;line-height:1.2;margin:14px 0 8px">
-						<?php if ( $prenom ) echo esc_html( $prenom ) . ', voici votre rapport'; else echo 'Votre rapport SEO'; ?>
+					<span style="color:rgba(255,255,255,.6);letter-spacing:3px;font-size:.85rem;text-transform:uppercase"><?php echo $paid ? 'Rapport d\'audit complet · Alliance Groupe' : 'Audit SEO · Alliance Groupe'; ?></span>
+					<h1 style="font-family:Georgia,serif;font-size:clamp(1.6rem,6vw,2.2rem);line-height:1.2;margin:14px 0 8px">
+						<?php
+						if ( $paid ) { echo $prenom ? esc_html( $prenom ) . ', voici votre rapport complet' : 'Votre rapport d\'audit complet'; }
+						elseif ( $prenom ) { echo esc_html( $prenom ) . ', voici votre rapport'; }
+						else { echo 'Votre rapport SEO'; }
+						?>
 					</h1>
 					<p style="color:rgba(255,255,255,.7);margin:0">Pour <strong style="color:#D4B45C"><?php echo esc_html( $a['url'] ); ?></strong> · <?php echo wp_date( 'd/m/Y', $a['ts'] ?? time() ); ?></p>
 				</div>
@@ -1235,7 +1248,9 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 				   directement l'offre de mise en conformité (le filon), sinon les
 				   packs habituels. L'offre vit dans ag_accessibilite_offre(). */
 				$a11y_low = ( isset( $a['a11y']['score'] ) && (int) $a['a11y']['score'] < 70 );
-				if ( $a11y_low && function_exists( 'ag_accessibilite_offre' ) ) :
+				if ( ! empty( $ctx['suite'] ) ) :
+					echo $ctx['suite']; // phpcs:ignore WordPress.Security.EscapeOutput -- HTML construit et échappé par l'appelant.
+				elseif ( $a11y_low && function_exists( 'ag_accessibilite_offre' ) ) :
 					$off = ag_accessibilite_offre();
 				?>
 				<div style="margin-top:50px;padding:30px;background:linear-gradient(135deg,rgba(212,180,92,.10) 0%,rgba(20,20,22,.6) 100%);border:2px solid rgba(212,180,92,.4);border-radius:16px;text-align:center">
