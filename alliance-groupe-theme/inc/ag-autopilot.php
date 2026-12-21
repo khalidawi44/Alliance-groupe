@@ -218,7 +218,7 @@ add_filter( 'ag_auto_per_run', function () { return 3; } );
  * Pour relancer cette config (après une évolution), on bumpe la version.
  */
 add_action( 'init', function () {
-	if ( 'v3' === (string) get_option( 'ag_auto_boot', '' ) ) { return; }
+	if ( 'v4' === (string) get_option( 'ag_auto_boot', '' ) ) { return; }
 
 	// 1) Tous les interrupteurs des agents sur ON.
 	foreach ( array(
@@ -250,7 +250,13 @@ add_action( 'init', function () {
 		update_option( 'ag_auto_searches', ag_cm_bank(), false );
 	}
 
-	update_option( 'ag_auto_boot', 'v3', false );
+	// 3) Toute l'equipe du cabinet au travail (v4) : Salvo (feuille de route du matin)
+	//    puis le Directeur arme ce qui est reellement pret (Matteo, Hugo, Alessia, Enzo,
+	//    relances). Le verrou de relecture du contrat n'est jamais force.
+	update_option( 'ag_coach_on', '1' );
+	if ( function_exists( 'ag_dir_tout_allumer' ) ) { ag_dir_tout_allumer(); }
+
+	update_option( 'ag_auto_boot', 'v4', false );
 	if ( function_exists( 'ag_activity_log' ) ) {
 		ag_activity_log( '⚙️ Auto-configuration : tous les agents activés (chasse, enrichissement, Hugo, relances, Max, Gardien, Scoreur, Community Manager, rapport du soir, Emma appels 15h30).' );
 	}
