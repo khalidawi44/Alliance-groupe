@@ -1,7 +1,7 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-11 — branche de travail : `claude/pentest-local-security-offers-KNehV` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-21 — branche de travail : `claude/pentest-local-security-offers-KNehV` (tampon auto à chaque commit).
 
 > **🔒 DURCISSEMENT DU SITE — 3 DERNIERS POINTS D'AUDIT CORRIGÉS (08/12) :** audit passif relancé sur alliancegroupe-inc.com → site déjà très propre (en-têtes OK, HTTPS forcé, énumération fermée 403, xmlrpc 403, SPF/DMARC p=quarantine/CAA/DNSSEC bons, compression br, SEO OK). Restaient 3 points, tous corrigés côté thème (déployés work + main) : (1) RGPD moyen — Google Fonts chargées depuis Google : **auto-hébergées en local** (`assets/fonts/` 26 woff2 latin+latin-ext OFL + `assets/css/fonts-local.css`, handle `ag-fonts-local` dans functions.php ; retrait des 2 enqueue fonts.googleapis.com + des preconnect dans header.php) ; (2) security.txt faible : **servi dynamiquement** par `ag-hardening.php` sur /.well-known/security.txt et /security.txt (RFC 9116, Expires +1 an) ; (3) version faible — meta generator « Site Kit by Google » : **retirée** via tampon de sortie sur wp_head dans `ag-hardening.php`. `php -l` OK sur header/ag-hardening ; functions.php non lintable ici (plugin de confidentialité bloque la lecture de l'email gmail du compte) → relecture visuelle des 2 blocs. **ACTION FABRICE : SYNC GitHub + purge cache, puis relancer l'audit pour confirmer 0 point ; vérifier à l'œil que les polices s'affichent bien (titres Fraunces/Playfair, corps Manrope).**
 
