@@ -35,7 +35,7 @@
             <?php endif; ?>
             <span class="ag-nav__logo-text">
             <?php
-            $logo_text = 'Alliance Groupe';
+            $logo_text = function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe';
             $delay = 0;
             for ($i = 0; $i < mb_strlen($logo_text); $i++) {
                 $char = mb_substr($logo_text, $i, 1);
