@@ -3,8 +3,7 @@
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <?php /* Polices auto-hebergees (RGPD) : plus de preconnect vers Google. */ ?>
     <link rel="preconnect" href="https://app.cal.com">
     <link rel="dns-prefetch" href="//cal.com">
     <?php wp_head(); ?>
@@ -135,7 +134,7 @@
                 <div class="ag-mega ag-mega--sm">
                     <div class="ag-mega__inner">
                         <?php /* Uniquement des clients REELS (Gwen Services, Anna Photo,
-                                 L.A Environnement). LFI Nantes Sud Clos Toreau reste
+                                 L.A Environnement, Miftâh). LFI Nantes Sud Clos Toreau reste
                                  volontairement sur /realisations seulement. Ne jamais
                                  remettre de projet d'exemple ici. */ ?>
                         <div class="ag-mega__col">
@@ -148,6 +147,9 @@
                             </a>
                             <a href="<?php echo esc_url(home_url('/realisations')); ?>#la-environnement" class="ag-mega__link">
                                 <span><strong>L.A Environnement</strong><small>Site vitrine, Loire-Atlantique</small></span>
+                            </a>
+                            <a href="<?php echo esc_url(home_url('/realisations')); ?>#miftah" class="ag-mega__link">
+                                <span><strong>Miftâh</strong><small>Application éducative gratuite</small></span>
                             </a>
                             <a href="<?php echo esc_url(home_url('/realisations')); ?>" class="ag-mega__link ag-mega__link--all">
                                 <span><strong>Voir tous les projets →</strong></span>
@@ -264,6 +266,7 @@
                     <a href="<?php echo esc_url(home_url('/realisations')); ?>#gwen-services">Gwen Services</a>
                     <a href="<?php echo esc_url(home_url('/realisations')); ?>#anna-photo">Anna Photo</a>
                     <a href="<?php echo esc_url(home_url('/realisations')); ?>#la-environnement">L.A Environnement</a>
+                    <a href="<?php echo esc_url(home_url('/realisations')); ?>#miftah">Miftâh</a>
                 </div>
             </div>
 

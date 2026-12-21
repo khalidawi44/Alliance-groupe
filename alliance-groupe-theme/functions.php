@@ -265,6 +265,35 @@ if ( file_exists( $ag_tester_file ) ) {
     require_once $ag_tester_file;
 }
 
+// ── 1c5e-bis2. (restauré le 23/11) Tunnels sans appel : commande d'audit avec mandat signé
+//    (/?ag_mandat=1&tier=deep|expert) + rendez-vous site personnalisé (/?ag_rdv=1).
+//    Perdu lors de la fusion du début novembre, d'où des liens de commande morts.
+$ag_mandat_file = get_stylesheet_directory() . '/inc/ag-mandat.php';
+if ( file_exists( $ag_mandat_file ) ) {
+    require_once $ag_mandat_file;
+}
+
+// ── 1c12 à 1c18. (restaurés le 26/11, sur accord) CHAÎNE COMMERCIALE AUTONOME.
+//    Perdus à la fusion 9a7e274. Sans le pilote, ni le Gardien, ni l'analyste, ni Max,
+//    ni le rapport du soir ne tournent : ils sont tous lancés par ag_auto_tick().
+//    Ordre d'origine conservé : pilote, tunnel, A/B, scoreur, gardien, rapport du soir,
+//    community manager.
+foreach ( array( 'ag-autopilot', 'ag-funnel', 'ag-ab', 'ag-scoreur', 'ag-gardien', 'ag-rapport-soir', 'ag-cm' ) as $ag_chaine_mod ) {
+    $ag_chaine_file = get_stylesheet_directory() . '/inc/' . $ag_chaine_mod . '.php';
+    if ( file_exists( $ag_chaine_file ) ) {
+        require_once $ag_chaine_file;
+    }
+}
+unset( $ag_chaine_mod, $ag_chaine_file );
+
+// ── CHARGEUR DE SECOURS (26/11) : rallume TOUS les modules perdus à la fusion 9a7e274
+//    (liste complète dans inc/ag-modules.php). Appelé aussi depuis inc/ag-prospection.php :
+//    si ce functions.php est écrasé un jour, l'autre appel rallume tout. NE PAS RETIRER.
+$ag_modules_file = get_stylesheet_directory() . '/inc/ag-modules.php';
+if ( file_exists( $ag_modules_file ) ) {
+    require_once $ag_modules_file;
+}
+
 // ── 1c5e-ter. Pont « Audit approfondi » wp-admin ↔ Kali (file d'attente sécurisée)
 $ag_pentest_bridge_file = get_stylesheet_directory() . '/inc/ag-pentest-bridge.php';
 if ( file_exists( $ag_pentest_bridge_file ) ) {
@@ -411,21 +440,17 @@ add_action( 'wp_enqueue_scripts', function () {
     if ( ! is_page_template( 'templates/page-audit-securite.php' ) && ! is_page_template( 'templates/page-accueil-epuree.php' ) ) {
         return;
     }
-    foreach ( array( 'ag-theme-style', 'ag-main-css', 'ag-cinema-upgrades', 'ag-google-fonts' ) as $h ) {
+    foreach ( array( 'ag-theme-style', 'ag-main-css', 'ag-cinema-upgrades' ) as $h ) {
         wp_dequeue_style( $h );
         wp_deregister_style( $h );
     }
-    wp_enqueue_style(
-        'ag-audit-fonts',
-        'https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap',
-        array(),
-        null
-    );
+    // Polices auto-hebergees (ag-fonts-local, deja mise en file plus bas) :
+    // couvre Fraunces + Manrope + JetBrains Mono. Aucun appel a Google (RGPD).
     $ag_audit_css = get_stylesheet_directory() . '/assets/css/audit-home.css';
     wp_enqueue_style(
         'ag-audit-home',
         get_stylesheet_directory_uri() . '/assets/css/audit-home.css',
-        array( 'ag-audit-fonts' ),
+        array( 'ag-fonts-local' ),
         file_exists( $ag_audit_css ) ? filemtime( $ag_audit_css ) : '1.0'
     );
 }, 100 );
@@ -486,11 +511,14 @@ add_action( 'wp_enqueue_scripts', function () {
         '2.0.0'
     );
 
+    // Polices auto-hebergees (RGPD : plus aucun appel a fonts.googleapis.com /
+    // fonts.gstatic.com). Fichiers dans assets/fonts/ (licence OFL).
+    $ag_fonts_css = get_stylesheet_directory() . '/assets/css/fonts-local.css';
     wp_enqueue_style(
-        'ag-google-fonts',
-        'https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap',
+        'ag-fonts-local',
+        get_stylesheet_directory_uri() . '/assets/css/fonts-local.css',
         array(),
-        null
+        file_exists( $ag_fonts_css ) ? filemtime( $ag_fonts_css ) : '1.0'
     );
 
     wp_enqueue_style(
@@ -1351,10 +1379,20 @@ add_action( 'admin_post_ag_submit_brief', 'ag_submit_brief' );
 
 if ( ! function_exists( 'ag_submit_brief' ) ) {
     function ag_submit_brief() {
-        if ( ! isset( $_POST['ag_brief_nonce'] ) || ! wp_verify_nonce( $_POST['ag_brief_nonce'], 'ag_brief_nonce' ) ) {
-            wp_die( 'Nonce invalide.', 'Erreur', array( 'response' => 403 ) );
+        $retour = home_url( '/sites-express/' );
+        /* Champ invisible : seul un robot le remplit. */
+        if ( ! empty( $_POST['ag_confirm_x'] ) ) { wp_safe_redirect( $retour ); exit; }
+        /* Le jeton n'est plus bloquant : celui qui vient de payer remplit son brief
+           sur une page parfois servie depuis un cache, ou dans un onglet resté ouvert
+           le temps de rassembler ses textes. Il tombait sur une page blanche
+           « Nonce invalide » et perdait tout. La protection repose sur le champ
+           invisible et sur une limite par adresse IP. */
+        if ( function_exists( 'ag_form_ip_limit' ) && ag_form_ip_limit( 'brief', 6 ) ) {
+            wp_safe_redirect( $retour . '?paid=1&brief=limite#brief' ); exit;
         }
-        $pack     = sanitize_text_field(     $_POST['pack']     ?? '' );
+        $pack     = sanitize_key( $_POST['pack'] ?? '' );
+        if ( ! in_array( $pack, array( 'essentiel', 'pro', 'boutique' ), true ) ) $pack = '';
+        $retour_brief = $retour . '?paid=' . ( $pack ? $pack : '1' );
         $business = sanitize_text_field(     $_POST['business'] ?? '' );
         $name     = sanitize_text_field(     $_POST['name']     ?? '' );
         $email    = sanitize_email(          $_POST['email']    ?? '' );
@@ -1365,10 +1403,12 @@ if ( ! function_exists( 'ag_submit_brief' ) ) {
         $inspi    = sanitize_textarea_field( $_POST['inspiration'] ?? '' );
 
         if ( empty( $name ) || ! is_email( $email ) || empty( $business ) ) {
-            wp_die( 'Merci d\'indiquer ton nom, email et le nom de ton activité.', 'Champs manquants', array( 'response' => 400, 'back_link' => true ) );
+            /* Retour sur le formulaire avec un message lisible (la saisie est
+               gardée par le navigateur, voir le gabarit). */
+            wp_safe_redirect( $retour_brief . '&brief=champs#brief' ); exit;
         }
         if ( empty( $_POST['cgv'] ) ) {
-            wp_die( 'Tu dois accepter le contrat de prestation / les CGV pour continuer.', 'Contrat requis', array( 'response' => 400, 'back_link' => true ) );
+            wp_safe_redirect( $retour_brief . '&brief=contrat#brief' ); exit;
         }
         $pays = sanitize_text_field( wp_unslash( $_POST['pays'] ?? 'France' ) );
         if ( function_exists( 'ag_countries' ) && ! in_array( $pays, ag_countries(), true ) ) $pays = 'France';
@@ -1395,6 +1435,21 @@ if ( ! function_exists( 'ag_submit_brief' ) ) {
         $body .= "Secteur : $sector\nNom de domaine souhaité : $domain\n\n";
         $body .= "Contenu/textes :\n$content\n\nInspirations :\n$inspi\n\nDate : " . current_time( 'd/m/Y H:i' );
         wp_mail( 'contact@alliancegroupe-inc.com', 'Brief Site Express : ' . $business, $body );
+
+        /* La commande entre dans le CRM et l'alerte part sur le téléphone. */
+        $ag_pack_lib = $pack ? ' (' . ucfirst( $pack ) . ')' : '';
+        if ( function_exists( 'ag_prospect_upsert' ) ) {
+            ag_prospect_upsert( array(
+                'name'   => $business,
+                'email'  => $email,
+                'phone'  => $phone,
+                'source' => 'brief-site-express',
+                'notes'  => 'Brief Site Express' . $ag_pack_lib . ' envoyé par ' . $name . '. Vérifier le paiement PayPal.',
+            ), true );
+        }
+        if ( function_exists( 'ag_push' ) ) {
+            ag_push( 'Brief Site Express reçu', $business . $ag_pack_lib . ' : ' . $name . ( $phone ? ' ' . $phone : '' ) );
+        }
 
         $headers = array( 'Content-Type: text/plain; charset=UTF-8' );
         $c  = "Bonjour $name,\n\nMerci ! On a bien reçu le brief de ton site ($business).\n";
@@ -1544,7 +1599,7 @@ if ( ! function_exists( 'ag_sur_mesure_submit' ) ) {
         $body  = "Nouvelle demande de devis SUR-MESURE\n\n";
         $body .= "Nom : {$req['name']}\nEmail : {$req['email']}\nTél : {$req['phone']}\nEntreprise : {$req['business']}\nPays : {$req['pays']}\n\n";
         $body .= "Type : {$req['type']}\nStyle : {$req['style']}\nCouleurs : {$req['couleurs']}\nFonctionnalités : {$req['features']}\nPages : {$req['pages']}\nBudget : {$req['budget']}\nDélai : {$req['delai']}\n\nDescription :\n{$req['description']}\n\nDate : {$req['date']}";
-        wp_mail( apply_filters( 'ag_calendar_notify_email', 'advise.alliance.group@gmail.com' ), '✦ Devis sur-mesure : ' . $name . ' (' . $req['budget'] . ')', $body );
+        wp_mail( apply_filters( 'ag_calendar_notify_email', get_option( 'admin_email' ) ), '✦ Devis sur-mesure : ' . $name . ' (' . $req['budget'] . ')', $body );
         if ( function_exists( 'ag_calendar_notify' ) ) {
             ag_calendar_notify( '✦ Demande de devis sur-mesure : ' . $name, $name . ' — ' . $req['type'] . ' · budget ' . $req['budget'] . "\nEmail : " . $req['email'] . "\nTél : " . $req['phone'] );
         } elseif ( function_exists( 'ag_push' ) ) {

@@ -44,6 +44,11 @@ function ag_seo_meta() {
 			'desc'    => 'Agence web & IA à Nantes : sites sécurisés + automatisation par IA (assistant, devis instantané, prospection). Testez votre site gratuitement ☎ 07.44.82.95.16',
 			'img_alt' => 'Alliance Groupe — agence web, sécurité et IA à Nantes',
 		),
+		'securite-informatique-pme-nantes' => array(
+			'title'   => 'Sécurité informatique PME à Nantes : audit et NIS2 | Alliance Groupe',
+			'desc'    => 'Audit de sécurité pour PME à Nantes : test gratuit en 1 minute, rapport complet, Diagnostic Expert sous 24 h. Loi NIS2 votée le 15 décembre 2026 : ce qui change.',
+			'img_alt' => 'Sécurité informatique pour PME à Nantes, Alliance Groupe',
+		),
 		// ── Services ──────────────────────────────────────────────
 		'service-creation-web' => array(
 			'title'   => 'Création de site WordPress sur-mesure à Nantes — Alliance Groupe',

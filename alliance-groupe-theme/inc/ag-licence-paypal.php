@@ -33,16 +33,36 @@ if ( ! function_exists( 'ag_licence_prices' ) ) {
  * Uniquement sur PAYMENT.CAPTURE.COMPLETED (paiement unique définitif).
  */
 add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn, $type = '', $resource = array() ) {
-	if ( 'PAYMENT.CAPTURE.COMPLETED' !== $type ) return;
+	// Marqueur posé par le lien PayPal fabriqué (`custom=ag_licence:business`).
+	$marque = is_array( $resource ) ? (string) ( $resource['custom_id'] ?? ( $resource['custom'] ?? ( $resource['invoice_id'] ?? '' ) ) ) : '';
+	$marque = ( 0 === stripos( $marque, 'ag_licence:' ) ) ? $marque : '';
+	// Paiement unique définitif. Un paiement classique (PAYMENT.SALE.COMPLETED)
+	// n'est accepté qu'avec le marqueur, pour ne jamais confondre avec un abonnement.
+	if ( 'PAYMENT.CAPTURE.COMPLETED' !== $type && ! ( 'PAYMENT.SALE.COMPLETED' === $type && '' !== $marque ) ) return;
 	if ( ! class_exists( 'AG_Licence_DB' ) ) return; // plugin Licences AG inactif
 	$email = sanitize_email( (string) $email );
-	if ( '' === $email ) return;
+	if ( '' === $email ) {
+		// Paiement marqué « licence » au bon montant, mais PayPal n'a pas transmis
+		// l'email de l'acheteur : la clé ne peut pas partir seule, on prévient.
+		$prix_tier = ag_licence_prices();
+		$t_marque  = sanitize_key( substr( $marque, strlen( 'ag_licence:' ) ) );
+		if ( '' !== $marque && isset( $prix_tier[ $t_marque ] ) && abs( (float) $amount - (float) $prix_tier[ $t_marque ] ) < 0.5 && ! get_transient( 'ag_lic_manuel_' . md5( (string) $txn ) ) ) {
+			set_transient( 'ag_lic_manuel_' . md5( (string) $txn ), 1, DAY_IN_SECONDS );
+			$to  = apply_filters( 'ag_calendar_notify_email', get_option( 'admin_email' ) );
+			$msg = "Un paiement PayPal de {$amount} € pour la licence Premium vient d'arriver, mais PayPal n'a pas transmis l'email de l'acheteur.\nTransaction PayPal : {$txn}\nÀ faire : ouvrir cette transaction dans PayPal pour lire l'email du client, puis créer et envoyer sa clé depuis l'écran Licences AG.";
+			wp_mail( $to, 'Licence Premium payée, clé à envoyer à la main', $msg );
+			if ( function_exists( 'ag_push' ) ) ag_push( 'Licence Premium payée, clé à envoyer à la main', "Paiement PayPal de {$amount} €, transaction {$txn}. Email du client à lire dans PayPal." );
+		}
+		return;
+	}
 
 	// 1) Tier : via custom_id PayPal (ag_licence:business) si présent, sinon via le montant.
 	$tier = '';
-	$cid  = is_array( $resource ) ? (string) ( $resource['custom_id'] ?? ( $resource['invoice_id'] ?? '' ) ) : '';
-	if ( 0 === stripos( $cid, 'ag_licence:' ) ) {
-		$tier = sanitize_key( substr( $cid, strlen( 'ag_licence:' ) ) );
+	if ( '' !== $marque ) {
+		$tier = sanitize_key( substr( $marque, strlen( 'ag_licence:' ) ) );
+		// Le marqueur ne suffit pas : le montant payé doit être celui du tier.
+		$prix_tier = ag_licence_prices();
+		if ( ! isset( $prix_tier[ $tier ] ) || abs( (float) $amount - (float) $prix_tier[ $tier ] ) >= 0.5 ) return;
 	} else {
 		foreach ( ag_licence_prices() as $t => $p ) {
 			if ( $p > 0 && abs( (float) $amount - (float) $p ) < 0.5 ) { $tier = $t; break; }

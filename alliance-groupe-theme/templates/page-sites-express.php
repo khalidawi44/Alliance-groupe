@@ -13,29 +13,49 @@ get_header();
 $ph    = defined( 'AG_PACK_PLACEHOLDER' ) ? AG_PACK_PLACEHOLDER : 'STRIPE_PLACEHOLDER';
 $packs = function_exists( 'ag_sites_express_packs' ) ? ag_sites_express_packs() : array();
 
-$maint = array(
+/* Abonnements : nom, prix et lien viennent de ag_maintenance_plans()
+   (inc/ag-offres.php), les memes que sur /maintenance. Seuls le texte court
+   et la liste des services sont propres a cette page. */
+$maint_txt = array(
 	'serenite' => array(
-		'url'  => get_option( 'ag_stripe_maint_serenite_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=ARWC8AS5NM7HQ' ),
-		'nom'  => 'Sérénité', 'prix' => '29 €',
 		'desc' => 'Ton site entretenu et surveillé.',
 		'feats'=> array( 'Hébergement + nom de domaine', 'Sauvegardes quotidiennes', 'Mises à jour & monitoring', 'Scan malware mensuel', 'Support par email' ),
 	),
 	'croissance' => array(
-		'url'  => get_option( 'ag_stripe_maint_croissance_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=374X8TRBN6QQW' ),
-		'nom'  => 'Protection', 'prix' => '59 €',
 		'desc' => 'On bloque avant que ça rentre.',
 		'feats'=> array( 'Tout « Sérénité »', 'Pare-feu (WAF) + anti-bruteforce', 'Double authentification (2FA)', 'Veille des vulnérabilités', 'Rapport mensuel' ),
 	),
 	'performance' => array(
-		'url'  => get_option( 'ag_stripe_maint_performance_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=9Y6BHFKDPLMSQ' ),
-		'nom'  => 'Conformité', 'prix' => '99 €', 'star' => true,
+		'star' => true,
 		'desc' => 'Vous dormez tranquille, et vous pouvez le prouver.',
 		'feats'=> array( 'Tout « Protection »', 'Conformité RGPD & cookies', 'Registre léger des traitements', 'Veille réglementaire (selon secteur)', 'Attestation annuelle « art. 32 »' ),
 	),
 );
+$maint = array();
+if ( function_exists( 'ag_maintenance_plans' ) ) {
+	foreach ( ag_maintenance_plans() as $ag_mk => $ag_mp ) {
+		if ( ! isset( $maint_txt[ $ag_mk ] ) ) {
+			continue;
+		}
+		$maint[ $ag_mk ] = array_merge(
+			$maint_txt[ $ag_mk ],
+			array(
+				'nom'  => $ag_mp['nom'],
+				'prix' => $ag_mp['prix'] . ' €',
+				'url'  => $ag_mp['url'],
+			)
+		);
+	}
+}
 
 $paid = isset( $_GET['paid'] ) ? sanitize_key( $_GET['paid'] ) : '';
 $brief_ok = isset( $_GET['brief'] ) && $_GET['brief'] === 'ok';
+$brief_errs = array(
+	'champs'  => 'Il manque ton nom, ton email ou le nom de ton activité. Complète ces champs puis renvoie ton brief.',
+	'contrat' => 'Coche la case du contrat de prestation pour envoyer ton brief.',
+	'limite'  => 'Trop d\'envois depuis cette connexion. Réessaie dans une heure ou appelle-nous au 07 44 82 95 16.',
+);
+$brief_err = ( isset( $_GET['brief'] ) && is_string( $_GET['brief'] ) && isset( $brief_errs[ $_GET['brief'] ] ) ) ? $brief_errs[ $_GET['brief'] ] : '';
 $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
 ?>
 
@@ -230,7 +250,7 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
                 <div style="font-size:1.7rem;"></div>
                 <h3 style="font-family:Georgia,serif;font-size:1.5rem;margin:6px 0 8px;color:#fff;">Un projet 100% sur-mesure ?</h3>
                 <p style="color:var(--color-text-secondary);margin:0 auto 18px;max-width:520px;">Les packs ci-dessus se commandent et se paient <strong>directement en ligne</strong>. Pour un site <strong>entièrement personnalisé</strong>, prenez rendez-vous : dites-nous ce que vous voulez, on vous rappelle.</p>
-                <a href="<?php echo esc_url( add_query_arg( 'ag_rdv', 1, home_url( '/' ) ) ); ?>" class="ag-btn-gold" style="display:inline-block;">Prendre rendez-vous pour un site personnalisé →</a>
+                <a href="<?php echo esc_url( add_query_arg( array( 'ag_rdv' => 1, 'source' => 'sites-express' ), home_url( '/' ) ) ); ?>" class="ag-btn-gold" style="display:inline-block;">Prendre rendez-vous pour un site personnalisé →</a>
             </div>
         </div>
     </section>
@@ -260,6 +280,7 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
                 <div class="ag-question-success">
                     <div class="ag-question-success__check"></div>
                     <h2>Brief reçu</h2>
+                    <script>try{localStorage.removeItem('ag_brief_brouillon');}catch(e){}</script>
                     <p class="ag-question-success__sub">Merci ! On démarre la production de ton site et on t'envoie une première version rapidement, avec une vidéo. Tout par écrit, sans rendez-vous.</p>
                 </div>
                 <div class="ag-xpress__refer">
@@ -286,8 +307,24 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
                 <p class="ag-section__desc"><?php echo in_array( $paid, array_keys( $packs ), true ) ? 'Paiement reçu — remplis ce brief pour qu\'on démarre.' : 'Remplis ce brief pour qu\'on lance ton site.'; ?></p>
                 <form class="ag-form" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="POST">
                     <input type="hidden" name="action" value="ag_submit_brief">
-                    <input type="hidden" name="pack" value="<?php echo esc_attr( $paid ); ?>">
                     <?php wp_nonce_field( 'ag_brief_nonce', 'ag_brief_nonce' ); ?>
+                    <input type="text" name="ag_confirm_x" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;">
+                    <?php if ( $brief_err ) : ?>
+                        <p class="ag-xpress__brief-err" role="alert"><?php echo esc_html( $brief_err ); ?></p>
+                    <?php endif; ?>
+                    <?php if ( isset( $packs[ $paid ] ) ) : ?>
+                        <input type="hidden" name="pack" value="<?php echo esc_attr( $paid ); ?>">
+                    <?php else : ?>
+                        <div class="ag-form__group" style="margin-bottom:16px;">
+                            <label for="b-pack">Le pack que tu as commandé *</label>
+                            <select id="b-pack" name="pack" required>
+                                <option value="">Choisis ton pack</option>
+                                <?php foreach ( $packs as $ag_pk => $ag_pv ) : ?>
+                                    <option value="<?php echo esc_attr( $ag_pk ); ?>"><?php echo esc_html( ucfirst( $ag_pk ) ); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
                     <div class="ag-form__row">
                         <div class="ag-form__group"><label for="b-business">Nom de ton activité *</label><input type="text" id="b-business" name="business" required placeholder="Ex : Garage Diallo"></div>
                         <div class="ag-form__group"><label for="b-sector">Secteur</label><input type="text" id="b-sector" name="sector" placeholder="Ex : restaurant, coiffeur..."></div>
@@ -317,6 +354,21 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
                     </label>
                     <button type="submit" class="ag-btn-gold">Envoyer mon brief →</button>
                 </form>
+                <script>
+                /* Brouillon du brief gardé dans le navigateur : rien n'est perdu au
+                   rechargement, au retour arrière ou si l'onglet se ferme. */
+                (function(){
+                    var f=document.querySelector('#brief form.ag-form');if(!f)return;
+                    var K='ag_brief_brouillon',d={};
+                    try{d=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(e){d={};}
+                    ['pack','business','sector','name','email','phone','domain','content','inspiration','pays'].forEach(function(n){
+                        var el=f.elements[n];if(!el||el.type==='hidden')return;
+                        if(d[n]){el.value=d[n];}
+                        var garde=function(){d[n]=el.value;try{localStorage.setItem(K,JSON.stringify(d));}catch(e){}};
+                        el.addEventListener('input',garde);el.addEventListener('change',garde);
+                    });
+                })();
+                </script>
             <?php endif; ?>
         </div>
     </section>
@@ -324,6 +376,8 @@ $abo_ok   = isset( $_GET['abo'] ) && $_GET['abo'] === 'ok';
 </main>
 
 <style>
+.ag-xpress__brief-err{margin:0 0 18px;padding:14px 16px;border:1px solid rgba(243,122,31,.6);background:rgba(243,122,31,.12);border-radius:12px;color:#fff;font-size:.95rem;line-height:1.45;}
+#brief select{width:100%;max-width:100%;padding:14px 18px;}
 #brief .ag-form__group{position:relative;margin-bottom:0;}
 #brief .ag-form__group label{position:static;top:auto;left:auto;display:block;font-size:.88rem;font-weight:600;color:var(--color-text-soft);margin-bottom:8px;text-transform:none;letter-spacing:normal;pointer-events:auto;}
 #brief .ag-form__group input,#brief .ag-form__group textarea{padding:14px 18px;}

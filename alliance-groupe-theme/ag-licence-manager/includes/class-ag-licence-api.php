@@ -206,7 +206,7 @@ class AG_Licence_API {
         $info['stripe_urls'] = array(
             'premium'  => get_option( 'ag_stripe_premium_url', '' ),
             
-            'business' => get_option( 'ag_stripe_business_url', '' ),
+            'business' => function_exists( 'ag_premium_pay_link' ) ? ag_premium_pay_link() : get_option( 'ag_stripe_business_url', '' ),
         );
 
         return new WP_REST_Response( $info );

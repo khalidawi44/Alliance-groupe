@@ -23,6 +23,24 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 if ( ! defined( 'AG_EQUIPE_VER' ) ) { define( 'AG_EQUIPE_VER', '1.0.0' ); }
 
+if ( ! function_exists( 'ag_equipe_actif' ) ) {
+	/**
+	 * Etat d'un poste, lu chez le Directeur : UNE SEULE source de verite.
+	 * Avant, le cabinet lisait ses propres options (jamais ecrites) pendant que
+	 * le Directeur lisait les vraies : l'un disait « au repos », l'autre « en marche ».
+	 *
+	 * @param string $cle Cle du poste chez le Directeur (chasse, closer, boite, nego, coach).
+	 * @return bool
+	 */
+	function ag_equipe_actif( $cle ) {
+		if ( function_exists( 'ag_dir_etat' ) ) {
+			$e = ag_dir_etat();
+			if ( isset( $e[ $cle ] ) ) { return ! empty( $e[ $cle ]['actif'] ); }
+		}
+		return false;
+	}
+}
+
 if ( ! function_exists( 'ag_equipe' ) ) {
 	/**
 	 * L'organigramme, dans l'ordre du parcours client.
@@ -41,7 +59,7 @@ if ( ! function_exists( 'ag_equipe' ) ) {
 				'bureau'  => 'Naples',
 				'mission' => 'Cherche les entreprises sans vrai site, les note, et remplit le fichier.',
 				'ecran'   => 'admin.php?page=ag-prospects',
-				'arme'    => function () { return (bool) get_option( 'ag_chasse_auto_on', 0 ); },
+				'arme'    => function () { return ag_equipe_actif( 'chasse' ); },
 			),
 			'demarchage' => array(
 				'prenom'  => 'Hugo',
@@ -49,7 +67,7 @@ if ( ! function_exists( 'ag_equipe' ) ) {
 				'bureau'  => 'Nantes',
 				'mission' => 'Ecrit le premier message et les relances, quatre etapes, puis s\'arrete.',
 				'ecran'   => 'admin.php?page=ag-closer',
-				'arme'    => function () { return function_exists( 'ag_closer_on' ) && ag_closer_on(); },
+				'arme'    => function () { return ag_equipe_actif( 'closer' ); },
 			),
 			'reponses' => array(
 				'prenom'  => 'Alessia',
@@ -62,7 +80,7 @@ if ( ! function_exists( 'ag_equipe' ) ) {
 				   sur l'adresse technique. Sans l'un des deux, elle ne voit rien
 				   et toute la suite du parcours reste a l'arret. */
 				'arme'    => function () {
-					return ( function_exists( 'ag_boite_on' ) && ag_boite_on() )
+					return ag_equipe_actif( 'boite' )
 						|| '' !== trim( (string) get_option( 'ag_inbound_token', '' ) );
 				},
 			),
@@ -72,7 +90,7 @@ if ( ! function_exists( 'ag_equipe' ) ) {
 				'bureau'  => 'Nantes',
 				'mission' => 'Repond aux objections et au prix, dans des limites fixees d\'avance.',
 				'ecran'   => 'admin.php?page=ag-negociateur',
-				'arme'    => function () { return function_exists( 'ag_nego_on' ) && ag_nego_on(); },
+				'arme'    => function () { return ag_equipe_actif( 'nego' ); },
 			),
 			'offre' => array(
 				'prenom'  => 'Giulia',
@@ -104,7 +122,7 @@ if ( ! function_exists( 'ag_equipe' ) ) {
 				'bureau'  => 'Naples',
 				'mission' => 'Envoie chaque matin la feuille de route : qui relancer, quoi finir.',
 				'ecran'   => 'admin.php?page=ag-hub',
-				'arme'    => function () { return (bool) get_option( 'ag_coach_on', 0 ); },
+				'arme'    => function () { return ag_equipe_actif( 'coach' ); },
 			),
 		);
 	}

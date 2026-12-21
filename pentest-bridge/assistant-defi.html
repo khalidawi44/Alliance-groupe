@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-11-04f</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-11-04f</b> (SYNC GitHub + Ctrl+Maj+R si besoin). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-11-20d</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-11-20d</b> (SYNC GitHub + Ctrl+Maj+R si besoin). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -81,6 +81,26 @@
       <button class="go" style="background:#7a1fa2" onclick="genBugBounty()">🎯 Route Bug Bounty (app / API)</button>
     </div>
     <p class="exp" style="margin-top:6px"><b>Pas besoin de scope pour démarrer</b> : ce bouton coche tous les tests, génère la route complète et te guide étape par étape jusqu'au rapport (tu colles chaque sortie, l'exécution reste sur Kali). Le scope ci-dessus est <b>optionnel</b> — utile seulement sur un vrai programme bug bounty (il restreint aux tests autorisés + throttle). <br>➡️ Pour un audit <b>100 % automatique sans rien faire</b> (passif), c'est côté WordPress : page <b>« 🔍 Audit de sécurité »</b> (ou l'app).</p>
+    <div style="margin-top:12px;border-top:1px solid #2a2f3a;padding-top:10px">
+      <label style="display:block;font-weight:700;margin-bottom:4px">🔎 Où chercher ? Analyse des manques (Hacktivity)</label>
+      <p class="exp" style="margin:0 0 6px">Un doublon = 0 €. Colle ici la liste <b>Hacktivity</b> du programme (les rapports DÉJÀ trouvés, un par ligne). L'outil les range par type et te dit les failles <b>qualifiantes que personne n'a encore signalées = tes cibles prioritaires</b>.</p>
+      <textarea id="bbHacktivity" placeholder="Colle les rapports déjà trouvés (un par ligne), ex :&#10;P3 - IDOR on invoice download&#10;P4 - Reflected XSS on search&#10;Open redirect on /go&#10;…"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="go" style="background:#166534" onclick="bbGapAnalyze()">🔎 Trouver les manques (mes cibles)</button>
+      </div>
+      <div id="bbGapOut" class="exp" style="margin-top:8px"></div>
+    </div>
+    <div style="margin-top:12px;border-top:1px solid #2a2f3a;padding-top:10px">
+      <label style="display:block;font-weight:700;margin-bottom:4px">🧠 Cerveau IA — que tester en priorité ?</label>
+      <p class="exp" style="margin:0 0 6px">Colle des <b>endpoints d'API</b>, du <b>JavaScript</b> ou une <b>réponse HTTP</b>. L'IA (Claude, via ta clé) raisonne comme un ingénieur et te dit <b>quoi tester en premier et comment</b>, en cherchant les failles que personne n'a vues. La clé reste <b>sur le serveur</b> (jamais dans le navigateur).</p>
+      <textarea id="bbBrainIn" placeholder="Colle ici les endpoints / le JS / une réponse HTTP à analyser…"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="go" style="background:#4338ca" onclick="bbBrain()">🧠 Analyser (IA)</button>
+        <button class="go" style="background:#22304a" onclick="bbSetKeyPrompt()">🔑 Ma clé IA</button>
+      </div>
+      <div id="bbKeyStat" class="exp" style="margin-top:4px;font-size:12px"></div>
+      <div id="bbBrainOut" class="exp" style="margin-top:8px;white-space:pre-wrap"></div>
+    </div>
   </div>
 
   <div class="panel">
@@ -88,6 +108,7 @@
       <div><label>Cible (domaine, IP ou URL)</label><input id="cible" placeholder="exemple.fr  ou  10.10.10.5" autocomplete="off"></div>
       <div><label>Paramètre à tester (optionnel)</label><input id="param" placeholder="id, page, file, q…" autocomplete="off"></div>
     </div>
+    <div id="agGenericTools">
     <label>Type de défi / faille (choisis un ou plusieurs)
       <span style="float:right;font-weight:700">
         <a href="#" id="selall" onclick="return toggleAll()" style="color:var(--or);text-decoration:none;margin-left:12px">✓ Tout sélectionner</a>
@@ -102,6 +123,8 @@
     </div>
     <a href="#" id="ag-serverauto" onclick="openServerAuto();return false;" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:10px;font-weight:700;color:#031;background:linear-gradient(135deg,#34d399,#10b981)">🔍 Audit AUTO + devis (serveur — comme l'app, 1 clic)</a>
     <p class="sub" style="margin:6px 2px 0;font-size:12px;color:#9aa0b0">Les 3 boutons génèrent la <b>liste des commandes à exécuter toi-même</b> (mode manuel). Le bouton vert ⬆️ ouvre l'<b>audit 100 % automatique côté serveur</b> (en-têtes, versions, xmlrpc, RGPD, SEO → <b>findings + devis</b>) — le même que l'app, sans rien faire. (Un navigateur ne peut pas scanner un site tiers lui-même : l'auto passe par le serveur.)</p>
+    </div>
+    <div id="agBBOnly" style="display:none;margin-top:4px" class="verdict ok">🎯 <b>Mode bug bounty actif</b> — les outils « site / WordPress / scanner » sont masqués (interdits sur un programme). Génère ta route avec <b>« 🎯 Route Bug Bounty (app / API) »</b> ci-dessus.</div>
   </div>
 
   <div class="panel" id="jobsPanel">
@@ -428,12 +451,16 @@ function loadScope(silent){
 	if(s.non_qualifying&&s.non_qualifying.length) L.push('<b>Non-qualifying (sautés) :</b> '+esc(s.non_qualifying.join(', ')));
 	if(s.rate_limit_rps) L.push('<b>Débit max :</b> '+esc(''+s.rate_limit_rps)+' req/s (throttle auto)');
 	document.getElementById('scopeSummary').innerHTML=L.join('<br>')+'<br><span style="color:#9aa0b0">L\'assistant refusera les cibles hors scope et sautera les tests non-qualifying. Aide, pas garantie : reste responsable du respect du mandat.</span>';
-	if(!silent) alert('Scope chargé. Mode encadré actif pour « '+(s.programme||'ce programme')+' ».');
+	// MODE BUG BOUNTY : on masque les outils « site/WordPress/scanner » (interdits sur un programme) pour ne laisser que la Route Bug Bounty.
+	try{ var gt=document.getElementById('agGenericTools'); if(gt) gt.style.display='none'; var bo=document.getElementById('agBBOnly'); if(bo) bo.style.display='block'; }catch(e){}
+	if(!silent) alert('Scope chargé. Mode bug bounty actif pour « '+(s.programme||'ce programme')+' » — outils scanner masqués, utilise « 🎯 Route Bug Bounty ».');
 }
 function clearScope(){
 	SCOPE=null; try{ localStorage.removeItem('ag_scope'); }catch(e){}
 	document.getElementById('scopeSummary').innerHTML='';
 	var b=document.getElementById('scopeBadge'); b.textContent='aucun scope chargé'; b.style.color='#9aa0b0';
+	// On réaffiche les outils génériques (hors bug bounty).
+	try{ var gt=document.getElementById('agGenericTools'); if(gt) gt.style.display=''; var bo=document.getElementById('agBBOnly'); if(bo) bo.style.display='none'; }catch(e){}
 }
 
 function gen(){
@@ -530,10 +557,10 @@ function BBAPP(U,T,UA){
  {t:"② Fichiers de surface (robots / security.txt / sitemap)", c:`for f in robots.txt .well-known/security.txt sitemap.xml; do echo "===== /$f ====="; curl -s -A "${FULLUA}" "${U}/$f" | head -40; sleep 1; done`, e:"Repère des chemins d'API, un contact sécurité, des zones cachées. Colle → Analyser."},
  {t:"③ Cartographier l'API depuis les fichiers JS", c:`curl -s -A "${FULLUA}" ${U}/ | grep -oE 'src="[^"]+\\.js[^"]*"' | sed -E 's/^src="//;s/"$//' | sort -u | head -40 | while read J; do echo "-- $J"; done`, e:"Liste les bundles JS. Ouvre-les dans Burp pour en extraire les routes <code>/api/...</code> (c'est là que vivent les IDOR). Colle la liste → Analyser."},
  {t:"④ CORS — origine reflétée (QUALIFIANT si credentials)", c:`curl -s -I -A "${FULLUA}" -H "Origin: https://evil.example" ${EDGE}/ | grep -i "access-control-"`, e:"Si tu vois <code>Access-Control-Allow-Origin: https://evil.example</code> AVEC <code>Allow-Credentials: true</code> = <b>CORS exploitable</b> (vol de données cross-origin). Colle → Analyser (détecté auto)."},
- {t:"⑤ Redirection ouverte (Open Redirect)", c:`for p in redirect url next returnUrl return continue dest to callback; do R=$(curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}" -A "${FULLUA}" "${U}/?$p=https://evil.example"); echo "$p : $R"; sleep 1; done`, e:"Une ligne <code>-> https://evil.example</code> = <b>redirection ouverte</b> (phishing crédible). Colle → Analyser (détecté auto)."},
+ {t:"⑤ Redirection ouverte (Open Redirect) — endpoint ciblé", c:`# Les open redirects vivent sur le paramètre de redirection APRÈS connexion / SSO.\n# 1) Dans Burp, connecte-toi et repère la requête avec un paramètre type ?redirect= ?returnUrl= ?service= ?redirect_uri= ?next= ?back= ?goto=\n# 2) Mets ce chemin + ce paramètre dans URL ci-dessous (le reste est prêt). UNE requête ciblée, pas de scan (interdit).\nUA='${FULLUA}'\nURL='${U}/CHEMIN?PARAM='   # <- ex: ${U}/sso/login?service=\ncurl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\\n" -A "$UA" "\${URL}https://evil.example"`, e:"Si la réponse redirige vers <b>evil.example</b> (301/302 + <code>Location: https://evil.example</code>) = <b>redirection ouverte</b>. Le vrai paramètre se repère en observant TA connexion dans Burp. ⚠️ Free interdit les scanners/boucles : un endpoint ciblé à la fois. Colle → Analyser (détecté auto)."},
  {t:"⑥ IDOR — GABARIT 2 comptes (LE plus payant)", c:`# 1) Crée 2 comptes de TEST (A et B). 2) Dans Burp, prends une ressource de A (ex: /api/v3/me, /bookings/123).\n# 3) Remplace les 3 valeurs ci-dessous, puis lance.\nUA='${FULLUA}'\nURL='${EDGE}/REMPLACE_PAR_UNE_RESSOURCE_DE_A'\nTOKEN_A='COLLE_LE_JETON_DU_COMPTE_A'\nTOKEN_B='COLLE_LE_JETON_DU_COMPTE_B'\necho "===== PROPRIÉTAIRE (compte A) ====="; curl -s -A "$UA" -H "Authorization: Bearer $TOKEN_A" "$URL" | head -40\necho; echo "===== AUTRE COMPTE (compte B) ====="; curl -s -A "$UA" -H "Authorization: Bearer $TOKEN_B" "$URL" | head -40`, e:"Si le <b>compte B voit les données privées du compte A</b> (même nom/email/trajet) = <b>IDOR confirmé</b>. Colle les 2 blocs → Analyser : si l'assistant ne tranche pas seul, va à <b>② Générer le rapport</b>, choisis <b>IDOR</b> et colle la preuve."},
  {t:"⑦ Auth / JWT — inspection du jeton", c:`# Colle ton JWT (3 parties séparées par des points) à la place de XXX\nprintf '%s' 'XXX' | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null; echo`, e:"Regarde <code>alg</code>, <code>exp</code>, les rôles. Teste ensuite dans Burp : <code>alg:none</code>, jeton non expiré après déconnexion, rôle modifié. Un contournement = <b>Auth cassée</b> (qualifiant)."},
- {t:"⑧ SSRF — GABARIT (fonction qui va chercher une URL)", c:`# Sur une fonctionnalité qui récupère une URL (photo de profil par lien, import, webhook) :\n# mets l'URL de TON Burp Collaborator à la place de COLLAB, envoie, et regarde si Collaborator reçoit un ping.\n# Exemple de test d'un paramètre image_url :\nUA='${FULLUA}'\ncurl -s -o /dev/null -w "%{http_code}\\n" -A "$UA" "${EDGE}/REMPLACE?image_url=https://COLLAB.oastify.com"`, e:"Un ping reçu sur ton Collaborator = <b>SSRF</b>. Note l'impact (accès réseau interne, métadonnées cloud). Colle la preuve → ② Générer le rapport, type SSRF."}
+ {t:"⑧ SSRF — GABARIT (fonction qui va chercher une URL)", c:`# SSRF : sur une fonctionnalité qui récupère une URL (photo de profil par lien, import, webhook).\n# Remplace les 2 variables du haut, le reste est prêt.\nUA='${FULLUA}'\nCOLLAB='https://TON-ID.oastify.com'   # <- ton URL Burp Collaborator\nURL='${EDGE}/API_QUI_PREND_UNE_URL?image_url='   # <- l'endpoint + le paramètre d'URL trouvé à l'étape ③\ncurl -s -o /dev/null -w "%{http_code}\\n" -A "$UA" "\${URL}\${COLLAB}"`, e:"Un ping reçu sur ton Collaborator = <b>SSRF</b>. Note l'impact (accès réseau interne, métadonnées cloud). Colle la preuve → ② Générer le rapport, type SSRF."}
 ];}
 function genBugBounty(){
   var c=clean(document.getElementById('cible').value); if(!c.host){alert("Entre une cible du scope (ex: www.blablacar.fr).");return;}
@@ -561,8 +588,147 @@ function genBugBounty(){
   fillSkeleton(true);
   document.getElementById('out').classList.remove('hidden');
   updateProgress();
+  try{ bbColorRoute(); }catch(e){} // colore les étapes selon l'analyse des manques, si déjà faite
   document.getElementById('out').scrollIntoView({behavior:'smooth'});
 }
+/* ===== ANALYSE DES MANQUES : range les rapports déjà trouvés (Hacktivity) par type
+   et montre les failles QUALIFIANTES encore vides = cibles prioritaires (évite les doublons à 0 €). ===== */
+function bbGapAnalyze(){
+  var out=document.getElementById('bbGapOut'); if(!out) return;
+  var txt=((document.getElementById('bbHacktivity')||{}).value||'').toLowerCase();
+  var TYPES=[
+    {k:'IDOR / accès objet non autorisé',re:/idor|bola|insecure direct|direct object|unauthori[sz]ed|broken object/},
+    {k:'Élévation de privilèges',re:/privilege|escalation|broken access|authori[sz]ation|\bbac\b|forbidden bypass/},
+    {k:'Contournement d\'authentification',re:/auth.{0,12}bypass|broken auth|\b2fa\b|\botp\b|login bypass|jwt|session fixation/},
+    {k:'Logique métier',re:/business logic|logic flaw|logic error|race condition|price|payment|refund|coupon|workflow|montant/},
+    {k:'Injection SQL',re:/sqli|sql inject/},
+    {k:'RCE / injection de commande',re:/\brce\b|remote code|command inject|code execution/},
+    {k:'XSS',re:/xss|cross.?site script/},
+    {k:'SSRF',re:/ssrf|server.?side request/},
+    {k:'XXE',re:/xxe|xml external/},
+    {k:'LFI / lecture de fichier',re:/\blfi\b|\brfi\b|path traversal|file inclusion|file read|directory traversal/},
+    {k:'CORS (avec impact)',re:/cors|cross.?origin/},
+    {k:'CSRF (avec impact)',re:/csrf|cross.?site request/},
+    {k:'Redirection ouverte',re:/open redirect|redirect/},
+    {k:'Secrets / identifiants exposés',re:/exposed|secret|credential|api key|hardcoded|leak|fuite/}
+  ];
+  var lines=txt.split('\n').map(function(s){return s.trim();}).filter(function(s){return s.length>2;});
+  if(!lines.length){ out.innerHTML='<div class="verdict warn">Colle d\'abord la liste Hacktivity (les rapports déjà trouvés), un par ligne.</div>'; return; }
+  var counts={}; TYPES.forEach(function(t){counts[t.k]=0;});
+  lines.forEach(function(l){ TYPES.forEach(function(t){ if(t.re.test(l)) counts[t.k]++; }); });
+  var zero=[],few=[],many=[];
+  window.__AG_GAP_STATUS={};
+  TYPES.forEach(function(t){ var c=counts[t.k]; window.__AG_GAP_STATUS[t.k]=(c===0?'green':(c<=2?'yellow':'red')); if(c===0) zero.push(t.k); else if(c<=2) few.push(t.k+' ('+c+')'); else many.push(t.k+' ('+c+')'); });
+  var h='<div class="verdict ok" style="margin:6px 0"><b>'+lines.length+' rapport(s) analysé(s).</b></div>';
+  h+='<div style="margin:6px 0"><b>🟢 PRIORITÉ — personne n\'a signalé ça (zéro doublon) :</b><br>'+(zero.length?esc(zero.join('  ·  ')):'— tous les types qualifiants ont déjà été touchés, vise les fonctionnalités récentes')+'</div>';
+  if(few.length) h+='<div style="margin:6px 0"><b>🟡 Peu exploré (encore de la place) :</b><br>'+esc(few.join('  ·  '))+'</div>';
+  if(many.length) h+='<div style="margin:6px 0;opacity:.7"><b>🔴 Saturé (déjà beaucoup trouvé → risque de doublon, évite) :</b><br>'+esc(many.join('  ·  '))+'</div>';
+  h+='<div class="exp" style="margin-top:8px">➡️ Concentre tes crédits sur le <b>🟢 vert</b>, de préférence sur des <b>fonctionnalités récentes ou peu visibles</b>. Les titres Hacktivity sont souvent masqués : c\'est une <b>orientation</b>, pas une garantie zéro doublon. <b>Les étapes de la route sont maintenant colorées</b> selon ces manques (🟢 vise / 🔴 évite) — régénère la route si besoin.</div>';
+  out.innerHTML=h;
+  try{ bbColorRoute(); }catch(e){}
+  try{ bbPersist(); }catch(e){}
+}
+/* Mémorise l'espace bug bounty (Hacktivity + manques + cerveau IA) pour qu'il survive au refresh. */
+function bbPersist(){
+  try{
+    var g=function(id,prop){ var e=document.getElementById(id); return e?(e[prop]||''):''; };
+    var d={ hack:g('bbHacktivity','value'), gapOut:g('bbGapOut','innerHTML'), gapStatus:(window.__AG_GAP_STATUS||null),
+            brainIn:g('bbBrainIn','value'), brainOut:g('bbBrainOut','innerHTML') };
+    localStorage.setItem('ag_bb_ws', JSON.stringify(d));
+  }catch(e){}
+}
+var _AG_BBP_T=null;
+function bbPersistSoon(){ try{ clearTimeout(_AG_BBP_T); }catch(e){} _AG_BBP_T=setTimeout(bbPersist,500); }
+function bbRestore(){
+  try{
+    var raw=localStorage.getItem('ag_bb_ws'); if(!raw) return; var d=JSON.parse(raw)||{};
+    var set=function(id,prop,v){ var e=document.getElementById(id); if(e&&v) e[prop]=v; };
+    set('bbHacktivity','value',d.hack); set('bbGapOut','innerHTML',d.gapOut);
+    if(d.gapStatus) window.__AG_GAP_STATUS=d.gapStatus;
+    set('bbBrainIn','value',d.brainIn); set('bbBrainOut','innerHTML',d.brainOut);
+    try{ bbColorRoute(); }catch(e){}
+  }catch(e){}
+}
+/* Colore les étapes de la route Bug Bounty selon l'analyse des manques (🟢 libre = vise / 🔴 saturé = évite). */
+function bbColorRoute(){
+  var st=window.__AG_GAP_STATUS; if(!st) return;
+  var map=[
+    {re:/CORS/i, key:'CORS (avec impact)'},
+    {re:/redirection ouverte|open redirect/i, key:'Redirection ouverte'},
+    {re:/IDOR/i, key:'IDOR / accès objet non autorisé'},
+    {re:/Auth|JWT/i, key:'Contournement d\'authentification'},
+    {re:/SSRF/i, key:'SSRF'}
+  ];
+  [].forEach.call(document.querySelectorAll('#steps .step'),function(stp){
+    var hh=stp.querySelector('h3'); if(!hh) return;
+    var old=hh.querySelector('.ag-gap'); if(old) old.remove();
+    var t=hh.textContent;
+    for(var i=0;i<map.length;i++){ if(map[i].re.test(t)){
+      var s=st[map[i].key]; if(!s) break;
+      var lbl=(s==='green'?'🟢 LIBRE — vise ça':(s==='red'?'🔴 SATURÉ — évite (doublon probable)':'🟡 peu exploré'));
+      var col=(s==='green'?'#16a34a':(s==='red'?'#dc2626':'#d97706'));
+      var b=document.createElement('span'); b.className='ag-gap'; b.style.cssText='margin-left:8px;font-size:11px;font-weight:700;color:'+col; b.textContent=lbl;
+      hh.appendChild(b); break;
+    } }
+  });
+}
+/* ===== CERVEAU IA : raisonne sur les endpoints/JS/réponses → cibles à tester (Claude côté serveur, via la clé de Fabrice). ===== */
+function bbSetKeyPrompt(){
+  var o=document.getElementById('bbBrainOut');
+  var k=prompt('Colle ta clé API Claude (sk-ant-…).\nElle est stockée côté serveur (WordPress), jamais dans le navigateur. Tu dois être connecté en admin WordPress dans cet onglet.');
+  if(k===null) return; k=(''+k).trim(); if(!k){ return; }
+  if(o) o.innerHTML='🔑 Enregistrement…';
+  try{ agApi('ag_bb_setkey','/ag/v1/bb-setkey','POST',{key:k}).then(function(j){
+    if(!o) return;
+    if(j&&j.ok&&j.has_key){ o.innerHTML='<span style="color:#22c55e">🔑 Clé enregistrée (modèle '+esc(j.model||'')+'). Lance « 🧠 Analyser (IA) ».</span>'; try{ bbKeyStatus(); }catch(e){} }
+    else { o.innerHTML='<span style="color:#f87171">⚠️ '+esc((j&&j.error)||'échec : connecte-toi en admin WordPress dans cet onglet')+'</span>'; }
+  }).catch(function(){ if(o) o.innerHTML='<span style="color:#f87171">⚠️ Impossible d\'enregistrer : connecte-toi en admin WordPress dans cet onglet.</span>'; }); }catch(e){}
+}
+function bbBrain(){
+  var o=document.getElementById('bbBrainOut'); if(!o) return;
+  var ctx=(document.getElementById('bbBrainIn').value||'').trim();
+  if(!ctx){ o.textContent='Colle d\'abord des endpoints, du JS ou une réponse HTTP à analyser.'; return; }
+  o.innerHTML='🧠 L\'IA réfléchit… (quelques secondes, ne ferme pas)';
+  var cible=(window.AGT&&AGT.T)||(document.getElementById('cible')&&document.getElementById('cible').value)||'';
+  try{ agApi('ag_bb_brain','/ag/v1/bb-brain','POST',{context:ctx.slice(0,60000), cible:cible}).then(function(j){
+    if(j&&j.ok&&j.text){ o.innerHTML='<div class="verdict ok" style="white-space:pre-wrap">'+esc(j.text)+'</div><div class="exp" style="margin-top:4px;opacity:.6">modèle : '+esc(j.model||'')+'</div>'; }
+    else { o.innerHTML='<span style="color:#f87171">⚠️ '+esc((j&&j.error)||'échec')+'</span><br><span class="exp">Si c\'est la clé : clique « 🔑 Ma clé IA » (connecté en admin WordPress).</span>'; }
+    try{ bbPersist(); }catch(e){}
+  }).catch(function(){ o.innerHTML='<span style="color:#f87171">⚠️ Appel IA impossible. Connecte-toi en admin WordPress dans cet onglet, et enregistre ta clé (🔑 Ma clé IA).</span>'; try{ bbPersist(); }catch(e){} }); }catch(e){ o.innerHTML='<span style="color:#f87171">⚠️ erreur</span>'; }
+}
+/* CERVEAU IA EN LIGNE : prend le relais SOUS une étape quand aucune faille connue n'est détectée.
+   Le résultat est injecté dans le verdict de l'étape → persisté et restauré au refresh comme le reste. */
+function bbBrainInline(id, context){
+  try{
+    var v=document.getElementById('verd_'+id); if(!v) return;
+    var box=document.getElementById('bi_'+id);
+    if(!box){ box=document.createElement('div'); box.id='bi_'+id; box.style.cssText='margin-top:8px;border-left:3px solid #4338ca;padding:8px 10px;border-radius:6px;background:#1b1f3a'; v.appendChild(box); }
+    box.innerHTML='🧠 <b>L\'IA cherche une piste sous cette étape…</b> (quelques secondes)';
+    var cible=(window.AGT&&AGT.T)||'';
+    agApi('ag_bb_brain','/ag/v1/bb-brain','POST',{context:(''+context).slice(0,60000), cible:cible}).then(function(j){
+      if(j&&j.ok&&j.text){ box.innerHTML='🧠 <b>Piste IA (que faire ensuite) :</b><div style="white-space:pre-wrap;margin-top:4px">'+esc(j.text)+'</div>'; }
+      else if(j&&/cl[eé] api/i.test((j.error||''))){ box.innerHTML='🧠 <b>Cerveau IA prêt</b> — configure ta clé <b>une seule fois</b> : clique « 🔑 Ma clé IA » (en haut, connecté admin WordPress). Ensuite l\'IA s\'ouvrira ici automatiquement.'; }
+      else { box.innerHTML='🧠 IA indisponible : '+esc((j&&j.error)||'échec')+'.'; }
+      try{ persistState(); }catch(e){}
+    }).catch(function(){ box.innerHTML='🧠 IA indisponible (connecte-toi en admin WordPress et pose ta clé via « 🔑 Ma clé IA »).'; try{ persistState(); }catch(e){} });
+  }catch(e){}
+}
+/* Mémoire de l'espace bug bounty : saisies persistées au fil de l'eau + restaurées au chargement. */
+function bbKeyStatus(){
+  var s=document.getElementById('bbKeyStat'); if(!s) return;
+  try{ agApi('ag_bb_setkey','/ag/v1/bb-setkey','POST',{}).then(function(j){
+    if(j&&j.has_key){ s.innerHTML='<span style="color:#22c55e">🔑 Clé IA en place ✅ (tu n\'as plus à la remettre)</span>'; }
+    else if(j&&j.ok){ s.innerHTML='<span style="color:#f59e0b">🔑 Clé IA non configurée — clique « 🔑 Ma clé IA ».</span>'; }
+    else { s.textContent=''; }
+  }).catch(function(){ s.textContent=''; }); }catch(e){}
+}
+function bbWireMemory(){
+  try{ var h=document.getElementById('bbHacktivity'); if(h&&!h._bbw){ h._bbw=1; h.addEventListener('input', bbPersistSoon); } }catch(e){}
+  try{ var bi=document.getElementById('bbBrainIn'); if(bi&&!bi._bbw){ bi._bbw=1; bi.addEventListener('input', bbPersistSoon); } }catch(e){}
+  try{ bbRestore(); }catch(e){}
+  try{ bbKeyStatus(); }catch(e){}
+}
+try{ if(document.getElementById('bbHacktivity')){ bbWireMemory(); } else { document.addEventListener('DOMContentLoaded', bbWireMemory); } }catch(e){}
 /* ===================== AUDIT AUTO (TOUT SITE) ===================== */
 function UNIV(U,T){ return [
  {t:"Empreinte techno (CMS / serveur / langage / WAF)", c:`whatweb -a3 ${U}; echo ---; curl -sSI -A "Mozilla/5.0" ${U}/`, e:"Identifie le socle (WordPress, Joomla, Drupal, Shopify, Laravel…), le serveur et un éventuel WAF. <b>Colle la sortie → Analyser</b> : l'assistant détecte le CMS et débloque la route dédiée."},
@@ -942,6 +1108,25 @@ function scan(t){
     if(ab.length){ window.__AG_ANTIBOT={cls:'warn',msg:'🛡️ <b>Anti-robot détecté : '+ab.join(' + ')+'.</b> Cette cible bloque le trafic automatisé. Pour NE PAS te faire bannir : (1) travaille uniquement dans le <b>navigateur de Burp</b> (les commandes <code>curl</code> seront bloquées, c\'est normal ici) ; (2) clique à vitesse <b>humaine</b>, jamais en rafale ; (3) User-Agent = <b>AJOUTE</b> l\'identifiant du programme à la FIN de ton vrai User-Agent (ne le remplace JAMAIS, sinon blocage immédiat) ; (4) si tu es bloqué : change d\'IP (box redémarrée / VPN / partage de connexion mobile) et attends quelques minutes. ⚠️ <b>Cible difficile pour débuter</b> — pour tes premières failles, préfère un programme SANS anti-robot (ou entraîne-toi sur PortSwigger Web Security Academy, gratuit, sans blocage).',follow:[],report:null,unlock:null}; } else { window.__AG_ANTIBOT=null; }
   })();
   if(window.__AG_ANTIBOT) return window.__AG_ANTIBOT;
+  // CORS : verdict COMPLET + prochaine étape (autonome, plus besoin qu'on t'explique à la main).
+  if(/access-control-allow-/i.test(raw)){
+    var _ao=((raw.match(/access-control-allow-origin:\s*([^\r\n]+)/i)||[])[1]||'').trim();
+    var _cred=/access-control-allow-credentials:\s*true/i.test(raw);
+    var _host=(AGT.T||'');
+    if(_cred && /evil\.example/i.test(_ao)){
+      return {cls:'ok',msg:'🔓 <b>CORS EXPLOITABLE</b> : le serveur reflète une origine pirate (<code>'+esc(_ao)+'</code>) AVEC <code>allow-credentials: true</code>. Un site attaquant peut lire les données privées d\'un utilisateur connecté. ➡️ Pour que ce soit QUALIFIANT, prouve l\'impact : refais ce test sur un endpoint d\'API qui renvoie des DONNÉES PRIVÉES (connecté) et capture la réponse. Puis <b>② Générer le rapport</b> → type CORS.',report:{type:'cors'},follow:[],unlock:null};
+    }
+    if(/\*/.test(_ao)){
+      return {cls:'warn',msg:'✅ CORS avec <code>allow-origin: *</code> : le navigateur INTERDIT d\'envoyer les cookies avec une origine joker → <b>pas exploitable</b> (non qualifiant). Bon point à noter. Passe à l\'IDOR (plus payant).',report:null,follow:[],unlock:null};
+    }
+    if(_cred){
+      return {cls:'warn',msg:'🟠 <b>CORS à creuser (pas exploitable ICI)</b> : <code>allow-credentials: true</code> est présent mais SANS reflet d\'origine sur cette réponse (pas d\'<code>allow-origin</code> renvoyé, ou origine fixe). Donc <b>inerte sur cet endpoint</b> — souvent parce que c\'est une page en cache. La config est permissive : il faut la retester sur un <b>endpoint d\'API</b> (pas en cache), de préférence connecté. Étape suivante prête ci-dessous.',report:null,follow:[
+        {t:'Tester le CORS sur un endpoint d\'API',c:'EP="/api/REMPLACE"   # <- mets ici UN endpoint trouvé à l\'étape ③ (ex: /api/v3/me)\ncurl -s -i -X OPTIONS -H "Origin: https://evil.example" -H "Access-Control-Request-Method: GET" "https://'+esc(_host)+'$EP" | grep -i "access-control-\\|http/"',e:'Remplace uniquement la variable <code>EP</code> en haut par un endpoint d\'API trouvé dans Burp (Proxy → HTTP history, appels XHR/fetch) : le reste est prêt. Si tu vois <b>access-control-allow-origin: https://evil.example</b> + <b>allow-credentials: true</b> sur un endpoint qui renvoie des données privées = faille CORS exploitable.'}
+      ],unlock:null};
+    }
+    // allow-control présent sans credentials → informatif, pas une faille
+    return {cls:'warn',msg:'ℹ️ En-têtes CORS présents mais SANS <code>allow-credentials: true</code> et sans reflet d\'origine pirate → <b>pas de faille CORS ici</b>. Note-le et passe à l\'IDOR.',report:null,follow:[],unlock:null};
+  }
   // Sortie d'un DIAGNOSTIC du vide (code HTTP ou sentinelle) → verdict TERMINAL, jamais de re-diagnostic (anti-boucle)
   if(/^\s*HTTP\s+\d{3}\s*\|/mi.test(raw) || /\[AG\]\s*fin du diagnostic/i.test(raw)){
     var hc=(raw.match(/HTTP\s+(\d{3})/i)||[])[1]||'';
@@ -1191,10 +1376,19 @@ function analyzeStep(id){
   v.innerHTML=h;
   if(r.unlock) showExtract(r.unlock);
   if(r.report) applyToReport(r.report, txt);
+  var _nf0=0; try{ _nf0=(window.FINDINGS||[]).length; }catch(e){}
   try{ scanExtra(txt); }catch(e){}
   updateProgress();
   try{ if(txt && txt.trim()){ var _st=box&&box.closest?box.closest('.step'):null; if(_st) _st.classList.add('ag-done'); } }catch(e){}
   try{ persistState(); }catch(e){}
+  // MODE BUG BOUNTY : aucune faille CONNUE détectée → le cerveau IA prend le relais SOUS l'étape (quoi faire ensuite).
+  try{
+    if(window.SCOPE && !r.report && (window.FINDINGS||[]).length===_nf0 && txt && txt.trim().length>20){
+      var _stp=box&&box.closest?box.closest('.step'):null;
+      var _cmd=''; try{ var _c=_stp&&_stp.querySelector('code'); _cmd=_c?_c.textContent:''; }catch(e){}
+      bbBrainInline(id, 'Commande exécutée :\n'+_cmd+'\n\nSortie obtenue :\n'+txt);
+    }
+  }catch(e){}
   if(CAMPAIGN) setTimeout(nudgeNext, 120);
 }
 function applyToReport(rep, txt){

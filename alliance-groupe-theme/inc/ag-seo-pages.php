@@ -32,9 +32,9 @@ if ( ! function_exists( 'ag_seo_pages_defs' ) ) {
 					. "<h2>Un site qui inspire confiance — et qui est protégé</h2>\n"
 					. "<p>La plupart des agences livrent un site joli. Nous livrons un site joli <em>et</em> sécurisé : HTTPS, formulaires protégés, conformité RGPD, sauvegardes et maintenance. C'est notre différence — on connaît les sites web ET la sécurité informatique.</p>\n"
 					. "<h2>Nos offres de création de site</h2>\n<ul>"
-					. "<li><strong>Site Express — 490 €</strong> : vitrine pro prête vite, idéale pour démarrer.</li>"
-					. "<li><strong>Site Pro — 890 €</strong> : design sur-mesure, plusieurs pages, SEO de base.</li>"
-					. "<li><strong>Site sur-mesure — 1 490 €</strong> : projet complet, fonctionnalités avancées.</li>"
+					. "<li><strong>Essentiel : 490 €</strong>, vitrine pro prête vite, idéale pour démarrer.</li>"
+					. "<li><strong>Pro : 890 €</strong>, design sur-mesure, plusieurs pages, SEO de base.</li>"
+					. "<li><strong>Boutique en ligne : 1 490 €</strong>, vente en ligne, paiement par carte, gestion des commandes.</li>"
 					. "<li><strong>Maintenance — 29 à 99 €/mois</strong> : mises à jour, sécurité, sauvegardes, tranquillité.</li></ul>\n"
 					. "<p><a href=\"" . esc_url( $expr ) . "\">Voir les offres Sites Express &rarr;</a></p>\n"
 					. "<h2>Référencement local à Nantes inclus</h2>\n"
@@ -50,9 +50,9 @@ if ( ! function_exists( 'ag_seo_pages_defs' ) ) {
 				'title'   => 'Sécurité informatique & conformité NIS2 pour PME — Nantes',
 				'content' =>
 					"<h1>Sécurité informatique pour PME à Nantes</h1>\n"
-					. "<p>38 % des PME françaises ont déjà subi une cyberattaque. <strong>Alliance Groupe</strong> protège les TPE/PME de Nantes : audit de sécurité de votre site et de vos outils, mise en conformité RGPD, et accompagnement vers la directive <strong>NIS2</strong>.</p>\n"
-					. "<h2>NIS2 : êtes-vous concerné ? (échéance 2026)</h2>\n"
-					. "<p>La directive européenne <strong>NIS2</strong> élargit fortement le nombre d'entreprises devant prouver un niveau de cybersécurité minimal. Beaucoup de PME et de sous-traitants sont concernés sans le savoir, et les cyber-assureurs exigent désormais un audit récent.</p>\n"
+					. "<p>Parmi les victimes de rançongiciel connues de l'ANSSI en 2024, 37 % sont des TPE, des PME ou des ETI. <strong>Alliance Groupe</strong> protège les TPE/PME de Nantes : audit de sécurité de votre site et de vos outils, mise en conformité RGPD, et accompagnement vers la directive <strong>NIS2</strong>.</p>\n"
+					. "<h2>NIS2 : êtes-vous concerné ?</h2>\n"
+					. "<p>La loi qui transpose la directive européenne <strong>NIS2</strong> en France a été adoptée définitivement par le Parlement le 15 décembre 2026. Elle vise plus de 18 000 entités dans 18 secteurs (énergie, santé, transports...). Leurs fournisseurs et sous-traitants, même petits, devront montrer à leur tour ce qu'ils ont mis en place.</p>\n"
 					. "<ul><li>Diagnostic de votre exposition</li><li>Plan de mise en conformité concret et priorisé</li><li>Sécurisation de votre site, vos formulaires et vos données</li></ul>\n"
 					. "<h2>Notre approche en 3 niveaux</h2>\n<ul>"
 					. "<li><strong>Test gratuit</strong> : analyse publique non-intrusive de votre site (score /100 + failles).</li>"
@@ -61,7 +61,7 @@ if ( ! function_exists( 'ag_seo_pages_defs' ) ) {
 					. "<h2>Pourquoi Alliance Groupe</h2>\n"
 					. "<p>Nous sommes à la fois créateurs de sites web et spécialistes sécurité : on comprend votre site de l'intérieur. Un seul interlocuteur, à Nantes, du diagnostic à la protection.</p>\n"
 					. "<h2>Commencez par le diagnostic gratuit</h2>\n"
-					. "<p><a href=\"" . esc_url( $audit ) . "\">🔍 Tester la sécurité de mon site (gratuit) &rarr;</a> &nbsp; <a href=\"" . esc_url( $ctc ) . "\">Parler à un expert &rarr;</a></p>\n",
+					. "<p><a href=\"" . esc_url( $audit ) . "\">Tester la sécurité de mon site (gratuit) &rarr;</a> &nbsp; <a href=\"" . esc_url( $ctc ) . "\">Parler à un expert &rarr;</a></p>\n",
 				'geo'     => array( 'Nantes', 'Pays de la Loire', 47.2184, -1.5536 ),
 			),
 			'creation-site-internet-saint-nazaire' => array(
@@ -72,7 +72,7 @@ if ( ! function_exists( 'ag_seo_pages_defs' ) ) {
 					. "<h2>Des sites adaptés au tissu local nazairien</h2>\n"
 					. "<p>Sous-traitants industriels (naval, aéronautique), artisans, restaurants et commerces touristiques : chaque secteur a ses besoins. Nous concevons un site clair, rapide et qui convertit vos visiteurs en clients — avec la sécurité intégrée dès le départ.</p>\n"
 					. "<h2>Nos offres</h2>\n<ul>"
-					. "<li><strong>Site Express — 490 €</strong> · <strong>Site Pro — 890 €</strong> · <strong>Sur-mesure — 1 490 €</strong></li>"
+					. "<li><strong>Essentiel : 490 €</strong> · <strong>Pro : 890 €</strong> · <strong>Boutique en ligne : 1 490 €</strong></li>"
 					. "<li><strong>Maintenance 29–99 €/mois</strong> : sécurité, sauvegardes, mises à jour.</li></ul>\n"
 					. "<p><a href=\"" . esc_url( $expr ) . "\">Voir les offres &rarr;</a></p>\n"
 					. "<h2>Visible sur Google à Saint-Nazaire</h2>\n"

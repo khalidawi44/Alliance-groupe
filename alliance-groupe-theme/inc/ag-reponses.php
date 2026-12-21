@@ -102,14 +102,14 @@ if ( ! function_exists( 'ag_reponses_qualifier' ) ) {
 		/* Le refus explicite et la demande d'opposition se reconnaissent sans
 		   IA, et doivent etre respectes meme si l'IA est en panne. */
 		if ( preg_match( '/(^|\W)(stop|desabonne|désabonne|desinscri|désinscri|ne plus me contacter|ne me contactez plus|unsubscribe)(\W|$)/iu', $texte ) ) {
-			return array( 'intention' => 'stop', 'sur' => true, 'resume' => 'Demande d\'opposition explicite.' );
+			return array( 'intention' => 'stop', 'sur' => true, 'resume' => 'Demande de ne plus être contacté.' );
 		}
 
 		if ( ! function_exists( 'ag_ia_ready' ) || ! ag_ia_ready() ) {
 			/* Sans IA : on ne devine pas une intention d'achat. On classe en
 			   « interesse » et un humain tranche. Se tromper ici coute un
 			   client ; ne pas trancher ne coute qu'un coup d'oeil. */
-			return array( 'intention' => 'interesse', 'sur' => false, 'resume' => 'IA indisponible — a qualifier a la main.' );
+			return array( 'intention' => 'interesse', 'sur' => false, 'resume' => 'Réponse à lire et à classer à la main.' );
 		}
 
 		$systeme = "Tu classes la reponse d'un prospect a un email de prospection. Reponds UNIQUEMENT par un objet JSON, sans texte autour.\n"
@@ -128,7 +128,7 @@ if ( ! function_exists( 'ag_reponses_qualifier' ) ) {
 
 		$out = ag_ia_call( $systeme, "Reponse du prospect :\n" . $texte, $opts );
 		if ( is_wp_error( $out ) ) {
-			return array( 'intention' => 'interesse', 'sur' => false, 'resume' => 'IA en erreur — a qualifier a la main.' );
+			return array( 'intention' => 'interesse', 'sur' => false, 'resume' => 'Réponse à lire et à classer à la main.' );
 		}
 		$out = trim( (string) $out );
 		$out = preg_replace( '/\A```[a-zA-Z]*\s*\R?/', '', $out );
@@ -138,13 +138,177 @@ if ( ! function_exists( 'ag_reponses_qualifier' ) ) {
 		$valides = array( 'achat', 'interesse', 'plus_tard', 'refus', 'stop', 'question' );
 		$intent  = is_array( $j ) ? (string) ( $j['intention'] ?? '' ) : '';
 		if ( ! in_array( $intent, $valides, true ) ) {
-			return array( 'intention' => 'interesse', 'sur' => false, 'resume' => 'Reponse de l\'IA illisible — a qualifier a la main.' );
+			return array( 'intention' => 'interesse', 'sur' => false, 'resume' => 'Réponse à lire et à classer à la main.' );
 		}
 		return array(
 			'intention' => $intent,
 			'sur'       => ! empty( $j['sur'] ),
 			'resume'    => sanitize_text_field( (string) ( $j['resume'] ?? '' ) ),
 		);
+	}
+}
+
+/* ── 3 bis. Reconnaitre QUI repond, et les messages qui ne sont pas des reponses ── */
+
+if ( ! function_exists( 'ag_reponses_domaine_pro' ) ) {
+	/**
+	 * Le nom de domaine d'une adresse, s'il appartient a l'entreprise.
+	 * Une messagerie grand public (gmail, orange...) ne prouve rien : chaine vide.
+	 */
+	function ag_reponses_domaine_pro( $email ) {
+		$email = strtolower( trim( (string) $email ) );
+		$pos   = strrpos( $email, '@' );
+		if ( false === $pos ) { return ''; }
+		$dom = substr( $email, $pos + 1 );
+		$publics = array(
+			'gmail.com', 'googlemail.com', 'yahoo.fr', 'yahoo.com', 'ymail.com', 'hotmail.fr', 'hotmail.com',
+			'outlook.fr', 'outlook.com', 'live.fr', 'live.com', 'msn.com', 'orange.fr', 'wanadoo.fr', 'free.fr',
+			'sfr.fr', 'neuf.fr', 'laposte.net', 'bbox.fr', 'icloud.com', 'me.com', 'mac.com', 'aol.com', 'aol.fr',
+			'gmx.fr', 'gmx.com', 'protonmail.com', 'proton.me', 'numericable.fr', 'club-internet.fr', 'alice.fr',
+			'aliceadsl.fr', 'cegetel.net', 'voila.fr', 'yopmail.com', 'mail.com', 'zoho.com', 'tutanota.com',
+		);
+		return in_array( $dom, $publics, true ) ? '' : $dom;
+	}
+}
+
+if ( ! function_exists( 'ag_reponses_objet_nu' ) ) {
+	/** L'objet sans ses « Re: », « TR: », « Fwd: » : pour comparer a ce que nous avons envoye. */
+	function ag_reponses_objet_nu( $sujet ) {
+		$s = trim( (string) $sujet );
+		do {
+			$avant = $s;
+			$s     = trim( (string) preg_replace( '/^(re|ré|tr|fw|fwd|aw|réf|ref)\s*(\[\d+\])?\s*:\s*/iu', '', $s ) );
+		} while ( $s !== $avant );
+		return mb_strtolower( (string) preg_replace( '/\s+/u', ' ', $s ) );
+	}
+}
+
+if ( ! function_exists( 'ag_reponses_auto' ) ) {
+	/**
+	 * Un message d'absence n'est pas une reponse.
+	 *
+	 * « Je suis en conge jusqu'au 15 » sortait le prospect de la sequence et
+	 * declenchait une alerte « prospect interesse ». On le reconnait a ses
+	 * en-tetes (norme RFC 3834) ou a son objet, et la sequence continue.
+	 */
+	function ag_reponses_auto( $sujet, $entetes = '' ) {
+		$entetes = (string) $entetes;
+		if ( '' !== $entetes ) {
+			if ( preg_match( '/^Auto-Submitted:\s*auto-/mi', $entetes ) ) { return true; }
+			if ( preg_match( '/^(X-Autoreply|X-Autorespond|X-Autoresponder):/mi', $entetes ) ) { return true; }
+			if ( preg_match( '/^Precedence:\s*auto_reply/mi', $entetes ) ) { return true; }
+		}
+		return (bool) preg_match(
+			'/(r[ée]ponse automatique|automatic reply|auto-?reply|autoreply|out of office|absence du bureau|message d.absence|absent du bureau|absente du bureau)/iu',
+			(string) $sujet
+		);
+	}
+}
+
+if ( ! function_exists( 'ag_reponses_retrouver' ) ) {
+	/**
+	 * A quelle fiche appartient ce message ?
+	 *
+	 * Le prospect repond rarement depuis l'adresse ou on lui a ecrit : on ecrit a
+	 * contact@plomberie-martin.fr, le patron repond depuis son telephone avec
+	 * une autre adresse. En ne comparant que l'adresse exacte, sa reponse etait
+	 * ignoree et Hugo le relancait comme s'il n'avait rien dit.
+	 *
+	 * Quatre preuves, de la plus sure a la moins sure :
+	 *  1. l'adresse exacte (ou une adresse deja utilisee par lui pour repondre) ;
+	 *  2. le lien d'opposition de NOTRE message, cite dans sa reponse (il porte
+	 *     l'identifiant de la fiche et son jeton, impossible a inventer) ;
+	 *  3. le meme nom de domaine d'entreprise que l'adresse ou le site de la fiche ;
+	 *  4. l'objet : « Re: » + un objet envoye a UNE seule fiche.
+	 *
+	 * @return array index (int|null), par (string), suite_hugo (bool : c'est une
+	 *               reponse a un objet que nous avons envoye, meme non attribuee).
+	 */
+	function ag_reponses_retrouver( $from, $sujet = '', $brut = '', $list = null ) {
+		$from = strtolower( trim( (string) $from ) );
+		if ( null === $list ) { $list = (array) get_option( 'ag_prospects', array() ); }
+		$res = array( 'index' => null, 'par' => '', 'suite_hugo' => false );
+
+		/* 1. Adresse exacte, puis adresse deja vue. */
+		foreach ( $list as $i => $p ) {
+			if ( '' !== $from && strtolower( (string) ( $p['email'] ?? '' ) ) === $from ) {
+				$res['index'] = $i; $res['par'] = 'adresse'; return $res;
+			}
+		}
+		foreach ( $list as $i => $p ) {
+			if ( '' !== $from && strtolower( (string) ( $p['email2'] ?? '' ) ) === $from ) {
+				$res['index'] = $i; $res['par'] = 'adresse'; return $res;
+			}
+		}
+
+		/* L'objet reprend-il un de nos envois ? (journal d'Hugo et d'Enzo) */
+		$nu      = ag_reponses_objet_nu( $sujet );
+		$envoyes = array();
+		if ( '' !== $nu && $nu !== mb_strtolower( trim( (string) $sujet ) ) ) {
+			$journaux = array();
+			if ( function_exists( 'ag_closer_journal' ) ) { $journaux = array_merge( $journaux, (array) ag_closer_journal() ); }
+			if ( function_exists( 'ag_nego_journal' ) )   { $journaux = array_merge( $journaux, (array) ag_nego_journal() ); }
+			foreach ( $journaux as $l ) {
+				if ( ag_reponses_objet_nu( (string) ( $l['objet'] ?? '' ) ) === $nu && ! empty( $l['email'] ) ) {
+					$envoyes[ strtolower( (string) $l['email'] ) ] = 1;
+				}
+			}
+			$res['suite_hugo'] = ! empty( $envoyes );
+		}
+
+		/* 2. Le lien d'opposition cite dans la reponse. */
+		if ( '' !== (string) $brut && function_exists( 'ag_closer_stop_token' )
+			&& preg_match_all( '/ag_stop=([A-Za-z0-9_.\-]{3,40})(?:&amp;|&#0?38;|&)k=([a-f0-9]{24})/', (string) $brut, $m, PREG_SET_ORDER ) ) {
+			foreach ( $m as $t ) {
+				if ( ! hash_equals( ag_closer_stop_token( $t[1] ), $t[2] ) ) { continue; }
+				foreach ( $list as $i => $p ) {
+					if ( (string) ( $p['id'] ?? '' ) === $t[1] ) {
+						$res['index'] = $i; $res['par'] = 'lien'; $res['suite_hugo'] = true; return $res;
+					}
+				}
+			}
+		}
+
+		/* 3. Le meme domaine d'entreprise. S'il y en a plusieurs (une enseigne),
+		      on prend la fiche contactee le plus recemment. */
+		$dom    = ag_reponses_domaine_pro( $from );
+		$maison = strtolower( (string) preg_replace( '/^www\./', '', (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ) );
+		/* Un reseau social, un annuaire ou une plateforme de reservation n'est
+		   pas « son » domaine : une notification de Facebook ne vient pas de
+		   tous les prospects qui ont une page Facebook. */
+		if ( '' !== $dom && function_exists( 'ag_site_kind' ) ) {
+			$genre = (array) ag_site_kind( 'https://' . $dom . '/' );
+			if ( 'real' !== (string) ( $genre[0] ?? '' ) ) { $dom = ''; }
+		}
+		if ( '' !== $dom && $dom !== $maison ) {
+			$mieux = null; $quand = -1;
+			foreach ( $list as $i => $p ) {
+				$url  = (string) ( $p['website'] ?? '' );
+				$site = '';
+				if ( '' !== $url && ( ! function_exists( 'ag_site_kind' ) || 'real' === (string) ( ag_site_kind( $url )[0] ?? '' ) ) ) {
+					$site = strtolower( (string) wp_parse_url( false === strpos( $url, '//' ) ? 'https://' . $url : $url, PHP_URL_HOST ) );
+					$site = (string) preg_replace( '/^www\./', '', $site );
+				}
+				$meme = ( ag_reponses_domaine_pro( (string) ( $p['email'] ?? '' ) ) === $dom )
+					|| ( '' !== $site && ( $site === $dom || substr( $dom, -strlen( '.' . $site ) ) === '.' . $site ) );
+				if ( ! $meme ) { continue; }
+				$t = (int) ( $p['closer_last'] ?? 0 );
+				if ( $t > $quand ) { $quand = $t; $mieux = $i; }
+			}
+			if ( null !== $mieux ) { $res['index'] = $mieux; $res['par'] = 'domaine'; return $res; }
+		}
+
+		/* 4. L'objet, s'il n'a ete envoye qu'a une seule fiche. */
+		if ( 1 === count( $envoyes ) ) {
+			$cible = (string) key( $envoyes );
+			foreach ( $list as $i => $p ) {
+				if ( strtolower( (string) ( $p['email'] ?? '' ) ) === $cible ) {
+					$res['index'] = $i; $res['par'] = 'objet'; return $res;
+				}
+			}
+		}
+
+		return $res;
 	}
 }
 
@@ -190,28 +354,59 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 	 *
 	 * @return array Compte rendu (renvoye au fournisseur d'email entrant).
 	 */
-	function ag_reponses_traiter( $from, $texte, $sujet = '' ) {
-		$avis = ag_reponses_qualifier( $texte );
+	function ag_reponses_traiter( $from, $texte, $sujet = '', $ctx = array() ) {
+		$ctx  = (array) $ctx;
+		$list = (array) get_option( 'ag_prospects', array() );
 
-		$list  = (array) get_option( 'ag_prospects', array() );
+		/* La fiche d'abord : la releve de la boite l'a peut-etre deja reconnue
+		   (autre adresse, meme domaine, lien cite). Sinon on cherche ici. */
 		$index = null;
-		foreach ( $list as $i => $p ) {
-			if ( strtolower( (string) ( $p['email'] ?? '' ) ) === strtolower( $from ) ) { $index = $i; break; }
+		$par   = (string) ( $ctx['par'] ?? '' );
+		if ( ! empty( $ctx['id'] ) ) {
+			foreach ( $list as $i => $q ) {
+				if ( (string) ( $q['id'] ?? '' ) === (string) $ctx['id'] ) { $index = $i; break; }
+			}
 		}
 		if ( null === $index ) {
+			$trouve = ag_reponses_retrouver( $from, $sujet, '', $list );
+			$index  = $trouve['index'];
+			$par    = $trouve['par'];
+		}
+
+		/* Un message d'absence n'est pas une reponse : rien ne bouge, la
+		   sequence continue, aucune alerte, aucun appel a l'IA. */
+		$auto = isset( $ctx['auto'] ) ? (bool) $ctx['auto'] : ag_reponses_auto( $sujet );
+		if ( $auto ) {
+			if ( null !== $index ) {
+				$list[ $index ]['notes'] = trim( (string) ( $list[ $index ]['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' )
+					. ' : message d\'absence reçu (réponse automatique), la séquence continue.' );
+				update_option( 'ag_prospects', $list, false );
+			}
+			return array( 'ok' => true, 'connu' => null !== $index, 'intention' => 'auto', 'sur' => true,
+				'resume' => 'Message d\'absence : pas une réponse, la séquence continue.' );
+		}
+
+		$avis = ag_reponses_qualifier( $texte );
+
+		if ( null === $index ) {
 			/* Quelqu'un qui repond sans etre au CRM est quand meme une piste :
-			   on la garde plutot que de la jeter. */
-			if ( function_exists( 'ag_prospect_add_record' ) ) {
+			   on la garde plutot que de la jeter. Sauf s'il demande qu'on ne
+			   lui ecrive plus : on ne cree pas une fiche « interesse » pour ca. */
+			if ( 'stop' !== $avis['intention'] && function_exists( 'ag_prospect_add_record' ) ) {
 				ag_prospect_add_record( array(
 					'name'   => $from,
 					'email'  => $from,
 					'status' => 'interesse',
 					'source' => 'reponse',
-					'notes'  => 'A repondu sans etre au CRM : ' . mb_substr( $texte, 0, 300 ),
+					'notes'  => 'A répondu sans être dans le fichier' . ( $sujet ? ' (objet : ' . $sujet . ')' : '' ) . ' : ' . mb_substr( $texte, 0, 300 ),
 				) );
 			}
-			if ( function_exists( 'ag_push' ) ) { ag_push( '📩 Reponse d\'un inconnu', $from . ' — ' . mb_substr( $texte, 0, 140 ) ); }
-			return array( 'ok' => true, 'connu' => false, 'intention' => $avis['intention'] );
+			if ( function_exists( 'ag_push' ) ) {
+				ag_push( '📩 Réponse d\'une adresse inconnue',
+					$from . ( $sujet ? "\nObjet : " . $sujet : '' ) . "\n« " . mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', $texte ) ), 0, 200 ) . ' »'
+					. "\nÀ faire : lui répondre depuis votre messagerie, puis rattacher l'adresse à la bonne fiche." );
+			}
+			return array( 'ok' => true, 'connu' => false, 'intention' => $avis['intention'], 'resume' => (string) $avis['resume'] );
 		}
 
 		$p = $list[ $index ];
@@ -219,7 +414,18 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 		/* Quoi qu'il arrive : il a repondu, donc il sort de la sequence. */
 		$p['replied']    = 1;
 		$p['date_reply'] = gmdate( 'Y-m-d H:i' );
-		$p['notes']      = trim( (string) ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' ) . ' — reponse : ' . mb_substr( $texte, 0, 400 ) );
+		$p['notes']      = trim( (string) ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' ) . ' : réponse reçue : ' . mb_substr( $texte, 0, 400 ) );
+
+		/* Il a repondu depuis une autre adresse : on la retient. La prochaine
+		   fois il sera reconnu du premier coup, et Enzo lui repond LA ou il
+		   ecrit, pas sur la boite generale qu'il ne lit peut-etre pas. */
+		$autre = strtolower( trim( (string) $from ) );
+		if ( is_email( $autre ) && $autre !== strtolower( (string) ( $p['email'] ?? '' ) ) ) {
+			$p['email2'] = $autre;
+			$p['notes'] .= "\n" . gmdate( 'd/m/Y' ) . ' : il répond depuis ' . $autre
+				. ( 'domaine' === $par ? ' (même nom de domaine)' : ( 'lien' === $par ? ' (notre message est cité dans sa réponse)' : ( 'objet' === $par ? ' (même objet que notre message)' : '' ) ) ) . '.';
+		}
+		if ( is_email( $autre ) ) { $p['reply_from'] = $autre; }
 
 		$statuts = array(
 			'stop'      => 'ne_pas_contacter',
@@ -236,7 +442,7 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 		update_option( 'ag_prospects', $list, false );
 
 		if ( function_exists( 'ag_activity_log' ) ) {
-			ag_activity_log( '📩 ' . (string) ( $p['name'] ?? $from ) . ' a repondu — ' . $avis['intention'] );
+			ag_activity_log( '📩 ' . (string) ( $p['name'] ?? $from ) . ' a répondu : ' . $avis['intention'] );
 		}
 
 		/* Le contrat ne part que si TOUT est reuni : intention d'achat,
@@ -251,7 +457,7 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 		$prix_hors_grille = ( false === ag_reponses_montant_coherent( $texte, ag_reponses_pack() ) );
 		if ( $prix_hors_grille && function_exists( 'ag_push' ) ) {
 			ag_push( '⚠️ Il parle d\'un autre prix',
-				(string) ( $p['name'] ?? $from ) . "\nLe montant evoque ne correspond pas au tarif du pack. "
+				(string) ( $p['name'] ?? $from ) . "\nLe montant évoqué ne correspond pas au tarif du pack. "
 				. "Aucun contrat ne partira seul : regardez ce qu'il demande." );
 		}
 
@@ -264,7 +470,7 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 				if ( is_wp_error( $res ) ) {
 					$contrat = 'bloque : ' . $res->get_error_message();
 					if ( function_exists( 'ag_push' ) ) {
-						ag_push( '⛔ Contrat bloque', (string) ( $p['name'] ?? $from ) . ' voulait signer — ' . $res->get_error_message() );
+						ag_push( '⛔ Contrat bloqué', (string) ( $p['name'] ?? $from ) . ' voulait signer : ' . $res->get_error_message() );
 					}
 				} else {
 					$contrat = 'envoye : ' . (string) ( $res['id'] ?? '' );
@@ -282,8 +488,8 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 
 			$r    = ag_nego_envoyer( $p, $texte );
 			$nego = $r['ok']
-				? 'repondu (echange ' . (int) ( $p['nego_tour'] ?? 1 ) . ')'
-				: 'pas de reponse envoyee : ' . $r['raison'];
+				? 'a répondu (échange ' . (int) ( $p['nego_tour'] ?? 1 ) . ')'
+				: 'aucune réponse envoyée : ' . $r['raison'];
 
 			$list[ $index ] = $p;
 			update_option( 'ag_prospects', $list, false );
@@ -304,18 +510,34 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 		if ( function_exists( 'ag_push' ) ) {
 			$titres = array(
 				'achat'     => '🤝 Un prospect dit OUI',
-				'interesse' => '📩 Prospect interesse',
+				'interesse' => '📩 Prospect intéressé',
 				'question'  => '❓ Question d\'un prospect',
-				'plus_tard' => '⏳ A rappeler plus tard',
+				'plus_tard' => '⏳ À rappeler plus tard',
 				'refus'     => '🙅 Refus',
 				'stop'      => '🚫 Opposition',
 			);
+			/* L'alerte doit suffire pour agir : ce qu'il a ecrit, ou le joindre,
+			   et ce qu'il reste a faire. Sans cela il faut ouvrir la boite pour
+			   savoir de quoi il s'agit, et un prospect chaud refroidit. */
+			$chaud   = in_array( $avis['intention'], array( 'achat', 'interesse', 'question', 'plus_tard' ), true );
+			$extrait = mb_substr( trim( (string) preg_replace( '/\s+/u', ' ', (string) $texte ) ), 0, 220 );
+			$tel     = trim( (string) ( $p['phone'] ?? '' ) );
+			$a_faire = '';
+			if ( 'achat' === $avis['intention'] && ! $contrat ) {
+				$a_faire = 'À faire : l\'appeler ou lui écrire aujourd\'hui pour conclure.';
+			} elseif ( $chaud && 0 !== strpos( (string) $nego, 'a répondu' ) ) {
+				$a_faire = 'À faire : lui répondre aujourd\'hui' . ( $tel ? ' (ou l\'appeler)' : '' ) . '.';
+			}
 			ag_push(
-				( $titres[ $avis['intention'] ] ?? '📩 Reponse' ),
-				(string) ( $p['name'] ?? $from ) . ' — ' . $avis['resume']
+				( $titres[ $avis['intention'] ] ?? '📩 Réponse' ),
+				(string) ( $p['name'] ?? $from ) . ( $avis['resume'] ? ' : ' . $avis['resume'] : '' )
+					. ( $chaud && '' !== $extrait ? "\n« " . $extrait . ' »' : '' )
+					. ( $chaud && $tel ? "\nTél. " . $tel : '' )
+					. ( $chaud ? "\nEmail : " . $from : '' )
 					. ( $nego ? "\nEnzo : " . $nego : '' )
 					. ( $contrat ? "\nContrat : " . $contrat : '' )
-					. ( ! $avis['sur'] ? "\n(a verifier : l'intention n'est pas certaine)" : '' )
+					. ( ! $avis['sur'] ? "\n(à vérifier : l'intention n'est pas certaine)" : '' )
+					. ( $a_faire ? "\n" . $a_faire : '' )
 			);
 		}
 
@@ -331,6 +553,7 @@ if ( ! function_exists( 'ag_reponses_traiter' ) ) {
 			   classement qu'on ne comprend pas. */
 			'resume'    => (string) ( $avis['resume'] ?? '' ),
 			'prix_hors_grille' => $prix_hors_grille,
+			'par'       => $par,
 		);
 	}
 }

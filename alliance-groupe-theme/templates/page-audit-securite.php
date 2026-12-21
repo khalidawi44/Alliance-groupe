@@ -351,6 +351,14 @@ $ag_dir  = get_template_directory_uri();
   </div>
 </section>
 
+<?php if ( function_exists( 'ag_secu_cluster_html' ) ) : ?>
+<section class="ag-secu-cluster-section">
+  <div class="container">
+    <?php echo ag_secu_cluster_html( 'audit-securite' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <!-- ─── FOOTER ─── -->
 <footer>
   <div class="container">

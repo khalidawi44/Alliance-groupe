@@ -19,7 +19,11 @@ $dl_base   = get_stylesheet_directory_uri() . '/assets/downloads/';
 $ag_stripe_placeholder    = 'STRIPE_PLACEHOLDER';
 $ag_stripe_premium      = get_option( 'ag_stripe_premium_url', $ag_stripe_placeholder );
 
-$ag_stripe_business = get_option( 'ag_stripe_business_url', $ag_stripe_placeholder );
+// Premium : le prix affiché fait foi (lien collé confirmé au bon montant, sinon lien PayPal fabriqué).
+$ag_stripe_business = function_exists( 'ag_premium_pay_link' ) ? ag_premium_pay_link() : (string) get_option( 'ag_stripe_business_url', $ag_stripe_placeholder );
+if ( '' === $ag_stripe_business ) {
+	$ag_stripe_business = $ag_stripe_placeholder;
+}
 
 $contact_base = home_url( '/contact' );
 $premium_url      = ( $ag_stripe_premium      !== $ag_stripe_placeholder ) ? $ag_stripe_premium  : add_query_arg( array( 'pack' => 'premium', 'metier' => $ag_metier['slug'] ), $contact_base );

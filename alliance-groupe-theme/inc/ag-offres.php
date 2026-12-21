@@ -17,6 +17,66 @@ if ( ! defined( 'AG_PACK_PLACEHOLDER' ) ) {
 	define( 'AG_PACK_PLACEHOLDER', 'STRIPE_PLACEHOLDER' );
 }
 
+if ( ! function_exists( 'ag_maintenance_plans' ) ) {
+	/**
+	 * Les 3 abonnements de maintenance (nom, prix mensuel, lien d'abonnement).
+	 *
+	 * Meme regle que les packs : le nom, le prix et le lien ne vivent qu'ICI.
+	 * /sites-express et /maintenance lisent cette liste, pour qu'un visiteur
+	 * voie le meme prix et arrive sur le meme paiement des deux cotes.
+	 * Les cles 'croissance' et 'performance' sont les anciens noms des
+	 * formules : on les garde, ce sont eux qui portent les liens regles.
+	 *
+	 * 'url' vide ou egal a AG_PACK_PLACEHOLDER = pas de paiement en ligne,
+	 * la page renvoie alors vers le formulaire de contact.
+	 *
+	 * @return array
+	 */
+	function ag_maintenance_plans() {
+		return array(
+			'serenite' => array(
+				'slug' => 'serenite',
+				'nom'  => 'Sérénité',
+				'prix' => '29',
+				'url'  => (string) get_option( 'ag_stripe_maint_serenite_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=ARWC8AS5NM7HQ' ),
+			),
+			'croissance' => array(
+				'slug' => 'protection',
+				'nom'  => 'Protection',
+				'prix' => '59',
+				'url'  => (string) get_option( 'ag_stripe_maint_croissance_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=374X8TRBN6QQW' ),
+			),
+			'performance' => array(
+				'slug' => 'conformite',
+				'nom'  => 'Conformité',
+				'prix' => '99',
+				'url'  => (string) get_option( 'ag_stripe_maint_performance_url', 'https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=9Y6BHFKDPLMSQ' ),
+			),
+		);
+	}
+}
+
+if ( ! function_exists( 'ag_maintenance_pay_url' ) ) {
+	/**
+	 * Lien d'abonnement d'une formule, ou '' si aucun paiement en ligne n'est
+	 * utilisable (lien vide, marqueur provisoire, adresse qui n'est pas en https).
+	 *
+	 * @param string $key Cle de la formule (serenite, croissance, performance).
+	 * @return string
+	 */
+	function ag_maintenance_pay_url( $key ) {
+		$plans = ag_maintenance_plans();
+		if ( empty( $plans[ $key ]['url'] ) ) {
+			return '';
+		}
+		$url = trim( (string) $plans[ $key ]['url'] );
+		if ( '' === $url || AG_PACK_PLACEHOLDER === $url || 0 !== stripos( $url, 'https://' ) ) {
+			return '';
+		}
+		return $url;
+	}
+}
+
 if ( ! function_exists( 'ag_sites_express_packs' ) ) {
 	/**
 	 * Les 3 packs Sites Express.
@@ -137,18 +197,18 @@ if ( ! function_exists( 'ag_refais_boost_offre' ) ) {
 			'prix'       => get_option( 'ag_refais_boost_prix', '9,90 €' ),
 			'unite'      => '/mois',
 			'delai'      => 'En ligne sous 24 h',
-			'desc'       => 'On met cette maquette en ligne pour toi. Tu n\'installes rien, tu n\'écris rien.',
-			'engagement' => '3 mois minimum, puis sans engagement. Tu arrêtes quand tu veux.',
-			'deduit'     => 'Chaque mois payé est déduit de ton site complet. Tu ne paies jamais deux fois.',
+			'desc'       => 'Nous mettons cette maquette en ligne pour vous. Vous n\'installez rien, vous n\'écrivez rien.',
+			'engagement' => '3 mois minimum, puis sans engagement. Vous arrêtez quand vous voulez.',
+			'deduit'     => 'Chaque mois payé est déduit de votre site complet. Vous ne payez jamais deux fois.',
 			'url'        => $paiement ? $paiement : home_url( '/contact' ),
 			'payable'    => (bool) $paiement,
 			'feats'      => array(
-				'La maquette mise en ligne telle que tu viens de la voir',
-				'Ton nom de domaine compris, renouvellement inclus',
-				'Tes vrais textes, ton logo, tes coordonnées, ton téléphone',
+				'La maquette mise en ligne telle que vous venez de la voir',
+				'Votre nom de domaine compris, renouvellement inclus',
+				'Vos vrais textes, votre logo, vos coordonnées, votre téléphone',
 				'Hébergement et certificat de sécurité compris',
 				'Un interlocuteur joignable au téléphone, à Nantes',
-				'Tout ce que tu paies déduit si tu passes au site complet',
+				'Tout ce que vous payez est déduit si vous passez au site complet',
 			),
 			/*
 			 * Ce qu'on peut dire des autres — et RIEN de plus.
@@ -162,7 +222,7 @@ if ( ! function_exists( 'ag_refais_boost_offre' ) ) {
 			 */
 			'compare'    => array(
 				array(
-					'eux'  => 'De 6 à 17 € par mois — et c\'est vous qui construisez le site',
+					'eux'  => 'De 6 à 17 € par mois, et c\'est vous qui construisez le site',
 					'nous' => 'Le site est fait. Vous n\'ouvrez aucun outil.',
 				),
 				array(

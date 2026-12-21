@@ -173,7 +173,7 @@ if ( ! function_exists( 'ag_hub_render' ) ) {
 						<li><?php echo esc_html( $t ); ?></li>
 					<?php endforeach; ?>
 				</ul>
-				<p style="margin:10px 0 0;color:#b9c0c7;font-size:.82rem;">Envoyée chaque matin 8h sur ton téléphone (Telegram) <?php echo $coach_on ? '— activé' : '— désactivé'; ?>.</p>
+				<p style="margin:10px 0 0;color:#b9c0c7;font-size:.82rem;">Envoyée chaque matin 8h sur ton téléphone (Telegram) <?php echo $coach_on ? ': activé' : ': désactivé'; ?>.</p>
 			</div>
 			<?php endif; ?>
 

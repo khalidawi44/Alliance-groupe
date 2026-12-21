@@ -68,15 +68,14 @@ if ( ! function_exists( 'ag_dir_etat' ) ) {
 
 		$e['chasse'] = array(
 			'titre'  => 'Matteo — chasse de prospects (Places)',
-			'actif'  => 'off' !== get_option( 'ag_auto_freq', 'off' ) && 'weekly-default' !== get_option( 'ag_auto_freq', 'off' ),
+			'actif'  => in_array( get_option( 'ag_auto_freq', 'weekly' ), array( 'daily', 'weekly' ), true ),
 			'pret'   => $places && $cibles,
 			'manque' => array_filter( array(
 				$places ? '' : 'Clé Google Places manquante.',
 				$cibles ? '' : 'Aucune recherche enregistrée (ajoute au moins une ville dans « Agent automatique »).',
 			) ),
 		);
-		// « actif » lu proprement : la chasse tourne si ag_auto_freq n'est pas off.
-		$e['chasse']['actif'] = in_array( get_option( 'ag_auto_freq', 'off' ), array( 'daily', 'weekly' ), true );
+		// « actif » : meme lecture que la chasse elle-meme (cadence quotidienne ou hebdomadaire, hebdomadaire par defaut).
 
 		$e['enrich'] = array(
 			'titre'  => 'Compléter les fiches (email + constat)',
@@ -107,6 +106,13 @@ if ( ! function_exists( 'ag_dir_etat' ) ) {
 			'actif'  => function_exists( 'ag_rc_on' ) && ag_rc_on(),
 			'pret'   => $smtp,
 			'manque' => $smtp ? array() : array( 'L\'envoi des e-mails doit être actif d\'abord.' ),
+		);
+
+		$e['coach'] = array(
+			'titre'  => 'Salvo, feuille de route du matin',
+			'actif'  => '1' === (string) get_option( 'ag_coach_on', '1' ),
+			'pret'   => true, // ne depend de rien d'externe : il t'ecrit a toi
+			'manque' => array(),
 		);
 
 		$e['signature'] = array(
@@ -175,6 +181,11 @@ if ( ! function_exists( 'ag_dir_tout_allumer' ) ) {
 			$arme[] = $etat['relance']['titre'];
 		} else { $attente['relance'] = $etat['relance']['manque']; }
 
+		// Salvo : la feuille de route du matin (message interne, jamais envoyé à un prospect).
+		update_option( 'ag_coach_on', '1' );
+		if ( ! wp_next_scheduled( 'ag_coach_daily' ) ) { wp_schedule_event( strtotime( 'tomorrow 8:00' ), 'daily', 'ag_coach_daily' ); }
+		$arme[] = $etat['coach']['titre'];
+
 		// Signature : SEULEMENT si le verrou de relecture est levé.
 		if ( $etat['signature']['pret'] ) {
 			update_option( 'ag_reponses_contrat_auto', 1, false );
@@ -199,6 +210,8 @@ if ( ! function_exists( 'ag_dir_tout_eteindre' ) ) {
 			'ag_reponses_contrat_auto', 'ag_sign_auto_contresigne' ) as $opt ) {
 			update_option( $opt, 0, false );
 		}
+		update_option( 'ag_coach_on', '0' );
+		$c = wp_next_scheduled( 'ag_coach_daily' ); if ( $c ) { wp_unschedule_event( $c, 'ag_coach_daily' ); }
 		update_option( 'ag_dir_eteint_le', time(), false );
 		if ( function_exists( 'ag_activity_log' ) ) { ag_activity_log( '⏹️ Directeur : tout coupé.' ); }
 	}

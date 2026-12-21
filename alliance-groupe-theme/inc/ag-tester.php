@@ -41,6 +41,116 @@ if ( ! function_exists( 'ag_tester_opt' ) ) {
 	}
 }
 
+/* ------------------------------------------------ Lien de paiement des audits
+ * Ordre : le lien collé dans Réglages, Tester / Audit ; sinon un lien PayPal
+ * fabriqué à partir de l'email PayPal de réception déjà réglé (Réglages,
+ * PayPal automatique), au prix exact de l'offre. Sans l'un ni l'autre : vide,
+ * et la commande repasse par l'envoi du lien à la main.
+ * $kind : 'audit' (rapport complet) ou 'expert' (Diagnostic Expert 24h).
+ * $ref  : repère libre repris dans l'intitulé PayPal (facture, site). */
+if ( ! function_exists( 'ag_tester_pay_link' ) ) {
+	function ag_tester_pay_link( $kind = 'audit', $ref = '' ) {
+		$expert = ( 'expert' === $kind );
+		$url    = trim( (string) ag_tester_opt( $expert ? 'deep_pay_url' : 'pay_url' ) );
+		if ( '' !== $url ) return $url;
+		if ( 'sandbox' === trim( (string) get_option( 'ag_paypal_mode', 'live' ) ) ) return '';
+		$pp    = sanitize_email( trim( (string) get_option( 'ag_paypal_email', '' ) ) );
+		$price = (float) str_replace( ',', '.', (string) ag_tester_opt( $expert ? 'deep_price' : 'price' ) );
+		if ( ! $pp || ! is_email( $pp ) || $price <= 0 ) return '';
+		$item = 'Alliance Groupe, ' . ( $expert ? 'Diagnostic Expert 24h' : 'Rapport d\'audit complet' );
+		$ref  = trim( preg_replace( '/[^A-Za-z0-9 ._\-]/', '', (string) $ref ) );
+		if ( '' !== $ref ) $item .= ', ' . substr( $ref, 0, 60 );
+		return 'https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=' . rawurlencode( $pp )
+			. '&item_name=' . rawurlencode( $item )
+			. '&amount=' . number_format( $price, 2, '.', '' )
+			. '&currency_code=EUR&no_shipping=1&no_note=1&lc=FR&charset=utf-8'
+			. '&return=' . rawurlencode( home_url( '/tester-mon-site/' ) );
+	}
+}
+/* Origine du lien, pour l'écran de réglages : 'regle', 'paypal' ou 'aucun'. */
+if ( ! function_exists( 'ag_tester_pay_source' ) ) {
+	function ag_tester_pay_source( $kind = 'audit' ) {
+		if ( '' !== trim( (string) ag_tester_opt( 'expert' === $kind ? 'deep_pay_url' : 'pay_url' ) ) ) return 'regle';
+		return '' !== ag_tester_pay_link( $kind ) ? 'paypal' : 'aucun';
+	}
+}
+
+/* SIRET réellement renseigné, ou '' : le texte provisoire « [SIRET à compléter] »
+   ne doit jamais partir sur une facture envoyée à un client. */
+if ( ! function_exists( 'ag_tester_siret' ) ) {
+	function ag_tester_siret() {
+		$v = trim( (string) get_option( 'ag_tester_siret', '' ) );
+		return ( '' === $v || '[' === $v[0] || ! preg_match( '/\d{9}/', preg_replace( '/\s+/', '', $v ) ) ) ? '' : $v;
+	}
+}
+
+/* ------------------------------------------- Rapport complet payé : haut et suite
+ * Le rapport payé passe par ag_audit_render_report() (module audit). Ces deux
+ * blocs lui sont passés en contexte :
+ *  - haut  : juste après la commande, le bouton pour régler la facture à l'écran
+ *            (avant, il n'existait que dans le mail) ;
+ *  - suite : les 3 étapes payantes après le rapport (correction, Diagnostic
+ *            Expert, abonnement), à la place du renvoi vers le test gratuit.
+ * Supports : mobile (360, 390) cartes en 1 colonne, boutons pleine largeur ;
+ * tablette (768, 1024) et PC (1440) cartes côte à côte dès 250 px de large. */
+if ( ! function_exists( 'ag_tester_report_haut' ) ) {
+	function ag_tester_report_haut( $data ) {
+		$price = (float) ag_tester_opt( 'price' );
+		$no    = (string) ( $data['invoice_no'] ?? '' );
+		$pay   = ag_tester_pay_link( 'audit', $no );
+		$prix  = number_format_i18n( $price, 0 ) . ' €';
+		$h  = '<div class="ag-rap-haut" style="max-width:640px;margin:0 auto 34px;padding:22px 20px;background:rgba(40,167,69,.08);border:1px solid rgba(40,167,69,.45);border-radius:16px;text-align:center">';
+		$h .= '<p style="margin:0 0 6px;color:#fff;font-weight:800;font-size:1.05rem">Commande enregistrée, votre rapport est débloqué.</p>';
+		$h .= '<p style="margin:0;color:rgba(255,255,255,.8);font-size:.95rem;line-height:1.5">Votre facture' . ( $no ? ' ' . esc_html( $no ) : '' ) . ' vient de partir par email.</p>';
+		if ( '' !== $pay ) {
+			$h .= '<a href="' . esc_url( $pay ) . '" rel="noopener" style="display:inline-block;margin:16px 0 0;padding:16px 26px;background:linear-gradient(135deg,#F37A1F,#D4B45C);color:#0a0a0f;font-weight:800;border-radius:999px;text-decoration:none;font-size:1rem;max-width:100%;box-sizing:border-box">Régler ma facture, ' . esc_html( $prix ) . '</a>';
+			$h .= '<p style="margin:10px 0 0;color:rgba(255,255,255,.55);font-size:.8rem">Paiement sécurisé en ligne. Le même bouton est dans le mail.</p>';
+		} else {
+			$h .= '<p style="margin:10px 0 0;color:rgba(255,255,255,.7);font-size:.9rem">Vous recevez votre lien de paiement par email aujourd\'hui.</p>';
+		}
+		return $h . '</div>';
+	}
+}
+if ( ! function_exists( 'ag_tester_report_suite' ) ) {
+	function ag_tester_report_suite( $aid, $data ) {
+		$a   = (array) ( $data['audit'] ?? array() );
+		$url = (string) ( $a['url'] ?? '' );
+		$nb  = 0;
+		if ( function_exists( 'ag_audit_a_corriger' ) ) { list( $nb ) = ag_audit_a_corriger( $a ); }
+		$deep = (float) ag_tester_opt( 'deep_price' );
+		$abo  = function_exists( 'ag_pt_abo_recommande' ) ? ag_pt_abo_recommande() : array( 'nom' => 'Protection', 'price' => 59, 'url' => '' );
+		$abo_url = trim( (string) ( $abo['url'] ?? '' ) );
+		$card = 'flex:1 1 250px;min-width:0;display:flex;flex-direction:column;background:rgba(255,255,255,.04);border:1px solid rgba(212,180,92,.3);border-radius:14px;padding:20px;text-align:left;box-sizing:border-box';
+		$tag  = 'color:#D4B45C;font-weight:800;letter-spacing:1px;font-size:.78rem;text-transform:uppercase;margin:0 0 8px';
+		$txt  = 'color:rgba(255,255,255,.8);font-size:.92rem;line-height:1.55;margin:0 0 16px;flex:1';
+		$btn  = 'display:block;text-align:center;padding:14px 16px;border-radius:999px;font-weight:800;text-decoration:none;font-size:.95rem;box-sizing:border-box';
+		$or   = 'background:linear-gradient(135deg,#D4B45C,#F37A1F);color:#0a0a0f';
+		$bord = 'border:1px solid #D4B45C;color:#F3D27A';
+
+		$h  = '<div class="ag-rap-suite" style="margin-top:50px;padding:28px 18px;background:linear-gradient(135deg,rgba(212,180,92,.10) 0%,rgba(20,20,22,.6) 100%);border:2px solid rgba(212,180,92,.4);border-radius:16px;text-align:center">';
+		$h .= '<h3 style="font-family:Georgia,serif;font-size:clamp(1.25rem,4.5vw,1.6rem);margin:0 0 8px;color:#fff">' . ( $nb > 0 ? esc_html( $nb . ' point' . ( $nb > 1 ? 's' : '' ) . ' à corriger : la suite' ) : 'Aucun point à corriger : la suite' ) . '</h3>';
+		$h .= '<p style="color:rgba(255,255,255,.75);margin:0 auto 22px;max-width:640px;line-height:1.55">' . ( $nb > 0 ? 'Ce rapport vous dit quoi corriger. Vous pouvez le faire vous-même, ou nous le confier.' : 'Votre site est sain sur ce contrôle. Deux façons de le garder ainsi.' ) . '</p>';
+		$h .= '<div style="display:flex;flex-wrap:wrap;gap:14px">';
+		if ( $nb > 0 ) {
+			$lien = add_query_arg( array( 'audit' => rawurlencode( $url ), 'pts' => (int) $nb, 'score' => (int) ( $a['score'] ?? 0 ) ), home_url( '/contact/' ) ) . '#ag-contact-form';
+			$h .= '<div style="' . $card . '"><p style="' . $tag . '">1. La correction</p>'
+				. '<p style="' . $txt . '">Nous corrigeons ces points sur votre site actuel, sans le refaire. Vous recevez un prix avant tout travail, puis le même rapport après correction pour voir la différence.</p>'
+				. '<a href="' . esc_url( $lien ) . '" style="' . $btn . ';' . $or . '">Faire corriger ces points</a></div>';
+		}
+		if ( $deep > 0 ) {
+			$h .= '<div style="' . $card . '"><p style="' . $tag . '">' . ( $nb > 0 ? '2. ' : '1. ' ) . 'Aller plus loin</p>'
+				. '<p style="' . $txt . '">Ce rapport lit ce qui se voit de l\'extérieur. Le Diagnostic Expert 24 h va plus loin, avec votre autorisation écrite : failles connues, extensions, ports, chiffrement. Rapport et plan de correction chiffré en moins de 24 heures.</p>'
+				. '<a href="' . esc_url( add_query_arg( array( 'aid' => $aid, 'expert' => '1' ), home_url( '/tester-mon-site/' ) ) ) . '" style="' . $btn . ';' . ( $nb > 0 ? $bord : $or ) . '">Diagnostic Expert, ' . esc_html( number_format_i18n( $deep, 0 ) ) . ' €</a></div>';
+		}
+		$h .= '<div style="' . $card . '"><p style="' . $tag . '">' . ( $nb > 0 ? ( $deep > 0 ? '3. ' : '2. ' ) : ( $deep > 0 ? '2. ' : '' ) ) . 'Rester protégé</p>'
+			. '<p style="' . $txt . '">Abonnement ' . esc_html( (string) $abo['nom'] ) . ' : mises à jour, sauvegardes, pare-feu, double authentification, veille des failles des extensions, rapport mensuel. Pour que ces points ne reviennent pas.</p>'
+			. '<a href="' . esc_url( '' !== $abo_url ? $abo_url : home_url( '/maintenance/' ) ) . '" rel="noopener" style="' . $btn . ';' . $bord . '">' . ( '' !== $abo_url ? 'S\'abonner, ' . (int) $abo['price'] . ' € par mois' : 'Voir l\'abonnement, ' . (int) $abo['price'] . ' € par mois' ) . '</a>'
+			. ( '' !== $abo_url ? '<a href="' . esc_url( home_url( '/maintenance/' ) ) . '" style="display:block;margin-top:6px;padding:14px 0;text-align:center;color:rgba(255,255,255,.75);font-size:.85rem">Comparer les 3 formules</a>' : '' )
+			. '</div>';
+		return $h . '</div></div>';
+	}
+}
+
 /* --------------------------------------------------- Réglages (Settings API) */
 add_action( 'admin_menu', function () {
 	add_options_page( 'Tester / Audit', 'Tester / Audit', 'manage_options', 'ag-tester', 'ag_tester_settings_page' );
@@ -54,8 +164,8 @@ if ( ! function_exists( 'ag_tester_settings_page' ) ) {
 	function ag_tester_settings_page() {
 		if ( ! current_user_can( 'manage_options' ) ) return;
 		$fields = array(
-			'price'        => 'Prix du rapport complet (€ TTC)',
-			'deep_price'   => '🔬 Prix Diagnostic Expert 24h (€ TTC) — 0 = « sur devis »',
+			'price'        => 'Prix du rapport complet (€, TVA non applicable)',
+			'deep_price'   => '🔬 Prix Diagnostic Expert 24h (€, TVA non applicable), 0 = « sur devis »',
 			'deep_pay_url' => '🔬 Lien de paiement Diagnostic Expert 24h — vide = renvoie vers /contact',
 			'pay_url' => 'Lien de paiement (Stripe/PayPal) — vide = renvoie vers /contact',
 			'raison'  => 'Raison sociale (mentions facture)',
@@ -78,6 +188,35 @@ if ( ! function_exists( 'ag_tester_settings_page' ) ) {
 		<div class="wrap">
 			<h1>Tester / Audit — réglages facture &amp; prix</h1>
 			<p>Ces informations apparaissent sur la facture envoyée par email. Renseigne ton <strong>SIRET</strong> et ton <strong>adresse</strong> pour des documents valides.</p>
+			<?php
+			$ag_pay_etat = array(
+				'audit'  => 'Rapport complet (' . number_format_i18n( (float) ag_tester_opt( 'price' ), 0 ) . ' €)',
+				'expert' => 'Diagnostic Expert 24h (' . number_format_i18n( (float) ag_tester_opt( 'deep_price' ), 0 ) . ' €)',
+			);
+			?>
+			<div style="max-width:820px;margin:14px 0;padding:14px 18px;background:#fff;border:1px solid #ccd0d4;border-left:4px solid #D4B45C;">
+				<strong>Paiement en ligne des audits : état actuel</strong>
+				<ul style="margin:8px 0 0 18px;list-style:disc;">
+				<?php foreach ( $ag_pay_etat as $ag_k => $ag_lbl ) : $ag_src = ag_tester_pay_source( $ag_k ); $ag_lnk = ag_tester_pay_link( $ag_k ); ?>
+					<li><?php echo esc_html( $ag_lbl ); ?> :
+					<?php if ( 'regle' === $ag_src ) : ?>
+						<span style="color:#1a7f37;font-weight:600;">OK</span>, le lien collé ci-dessous est utilisé. <a href="<?php echo esc_url( $ag_lnk ); ?>" target="_blank" rel="noopener">Ouvrir pour vérifier le montant</a>
+					<?php elseif ( 'paypal' === $ag_src ) : ?>
+						<span style="color:#1a7f37;font-weight:600;">OK</span>, lien PayPal fabriqué tout seul à partir de l'email PayPal de réception (<?php echo esc_html( (string) get_option( 'ag_paypal_email', '' ) ); ?>). <a href="<?php echo esc_url( $ag_lnk ); ?>" target="_blank" rel="noopener">Ouvrir pour vérifier le montant</a>
+					<?php else : ?>
+						<span style="color:#b32d2e;font-weight:600;">BLOQUÉ</span>, aucun paiement en ligne possible. Colle un lien ci-dessous, ou renseigne l'email PayPal de réception dans <a href="<?php echo esc_url( admin_url( 'admin.php?page=ag-paypal-cfg' ) ); ?>">Réglages, PayPal automatique</a> : le lien se fabriquera tout seul au bon prix.
+					<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+					<li>Facture du rapport complet :
+					<?php if ( '' !== ag_tester_siret() ) : ?>
+						<span style="color:#1a7f37;font-weight:600;">OK</span>, SIRET <?php echo esc_html( ag_tester_siret() ); ?> imprimé sur chaque facture.
+					<?php else : ?>
+						<span style="color:#b32d2e;font-weight:600;">BLOQUÉ</span>, le SIRET n'est pas renseigné : les factures partent sans, elles ne sont pas valides. Remplis le champ « SIRET » ci-dessous.
+					<?php endif; ?>
+					</li>
+				</ul>
+			</div>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'ag_tester_group' ); ?>
 				<table class="form-table"><tbody>
@@ -254,23 +393,87 @@ if ( ! function_exists( 'ag_quicktest' ) ) {
 		) );
 	}
 }
+if ( ! function_exists( 'ag_tester_prospect_test' ) ) {
+	/**
+	 * Un prospect d'Hugo vient de tester son site depuis le bouton du message.
+	 * Sa fiche est marquée. Au premier test : journal du tunnel, journal
+	 * d'activité et alerte sur le téléphone de Fabrice, avec quoi faire.
+	 */
+	function ag_tester_prospect_test( $id, $url, $score, $result_url ) {
+		$list = (array) get_option( 'ag_prospects', array() );
+		foreach ( $list as $i => $p ) {
+			if ( ( $p['id'] ?? '' ) !== $id || '' === $id ) { continue; }
+			$premier = empty( $p['test_vu'] );
+			$list[ $i ]['test_vu']    = time();
+			$list[ $i ]['test_score'] = (int) $score;
+			$list[ $i ]['test_lien']  = (string) $result_url;
+			$list[ $i ]['test_clics'] = (int) ( $p['test_clics'] ?? 0 ) + 1;
+			if ( $premier ) {
+				$list[ $i ]['notes'] = trim( ( $p['notes'] ?? '' ) . "\n" . gmdate( 'd/m/Y' )
+					. ' : a testé son site depuis le message, score ' . (int) $score . '/100. Son résultat : ' . $result_url );
+			}
+			update_option( 'ag_prospects', $list, false );
+			if ( ! $premier ) { return; }
+
+			do_action( 'ag_funnel_event', 'clicked', array(
+				'metier'   => (string) ( $p['type'] ?? '' ),
+				'ville'    => (string) ( $p['city'] ?? '' ),
+				'etape'    => (int) ( $p['closer_step'] ?? 0 ),
+				'variante' => (string) ( $p['ab'] ?? '' ),
+			) );
+			$qui = (string) ( $p['name'] ?? '' ) . ( ! empty( $p['type'] ) ? ', ' . $p['type'] : '' ) . ( ! empty( $p['city'] ) ? ', ' . $p['city'] : '' );
+			if ( function_exists( 'ag_activity_log' ) ) {
+				ag_activity_log( 'Test du site depuis le message : ' . $qui . ', score ' . (int) $score . '/100' );
+			}
+			if ( function_exists( 'ag_push' ) ) {
+				$tel = trim( (string) ( $p['phone'] ?? '' ) );
+				if ( function_exists( 'ag_refais_lien_sans_appel' ) && ag_refais_lien_sans_appel( $p ) ) {
+					$quoi = 'Avocat : pas d\'appel. Lui écrire par email : ' . (string) ( $p['email'] ?? '' );
+				} elseif ( '' !== $tel ) {
+					$quoi = 'A appeler maintenant : ' . $tel;
+				} else {
+					$quoi = 'Pas de téléphone sur la fiche. Lui écrire : ' . (string) ( $p['email'] ?? '' );
+				}
+				ag_push( 'PROSPECT CHAUD', $qui . ' vient de tester son site (' . $url . ') depuis le message d\'Hugo : score '
+					. (int) $score . '/100. ' . $quoi . '. Son résultat : ' . $result_url );
+			}
+			return;
+		}
+	}
+}
 if ( ! function_exists( 'ag_tester_run' ) ) {
 	function ag_tester_run() {
-		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( $_POST['_wpnonce'], 'ag_tester' ) ) wp_die( 'Lien expiré.' );
-		if ( ! empty( $_POST['hp_field'] ) ) wp_die( 'Spam détecté.' );
+		$retour = home_url( '/tester-mon-site/' );
+		/* Pot de miel : seul un robot remplit ce champ invisible. */
+		if ( ! empty( $_POST['hp_field'] ) ) { wp_safe_redirect( $retour ); exit; }
+		/* Le jeton n'est plus bloquant : page servie depuis un cache ou onglet
+		   resté ouvert = jeton périmé, et le visiteur tombait sur une page blanche
+		   « Lien expiré » au lieu de son diagnostic. Protection : pot de miel +
+		   limite par adresse IP. */
+		if ( function_exists( 'ag_form_ip_limit' ) && ag_form_ip_limit( 'tester', 12 ) ) { wp_safe_redirect( $retour . '?err=limite#ag-tester-form' ); exit; }
 
 		// URL SEULE : l'email/le prénom ne sont plus demandés ici (optionnels, hérités si fournis).
-		$url    = esc_url_raw( wp_unslash( $_POST['site_url'] ?? '' ) );
+		// « monsite.fr » tapé sans https:// est accepté et complété.
+		$url    = function_exists( 'ag_site_url_clean' ) ? ag_site_url_clean( wp_unslash( $_POST['site_url'] ?? '' ) ) : esc_url_raw( wp_unslash( $_POST['site_url'] ?? '' ) );
 		$email  = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 		$prenom = sanitize_text_field( wp_unslash( $_POST['prenom'] ?? '' ) );
 		$tel    = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
-		if ( ! $url ) wp_die( 'Merci d\'indiquer l\'adresse de votre site.' );
+		if ( ! $url ) { wp_safe_redirect( $retour . '?err=url#ag-tester-form' ); exit; }
+
+		/* Prospect venu par le bouton du message d'Hugo (lien signé) : on le
+		   reconnaît. Son adresse email, déjà connue, préremplit la commande du
+		   rapport, et son test remonte sur SA fiche (pas de doublon). */
+		$connu = null;
+		if ( ! empty( $_POST['ag_p'] ) && ! empty( $_POST['ag_k'] ) && function_exists( 'ag_refais_lien_prospect' ) ) {
+			$connu = ag_refais_lien_prospect( wp_unslash( $_POST['ag_p'] ), wp_unslash( $_POST['ag_k'] ) );
+		}
 
 		$audit = function_exists( 'ag_audit_run' ) ? ag_audit_run( $url ) : array( 'url' => $url, 'checks' => array(), 'score' => 0, 'ts' => time() );
 		$aid   = wp_hash( $url . '|' . microtime() );
 		set_transient( 'ag_tester_' . $aid, array(
 			'audit'  => $audit,
-			'email'  => $email,
+			'prospect_id' => $connu ? (string) ( $connu['id'] ?? '' ) : '',
+			'email'  => ( $connu && ! $email ) ? sanitize_email( (string) ( $connu['email'] ?? '' ) ) : $email,
 			'prenom' => $prenom,
 			'phone'  => $tel,
 			'auth_at'=> current_time( 'mysql' ),
@@ -298,7 +501,19 @@ if ( ! function_exists( 'ag_tester_run' ) ) {
 				'notes' => 'A testé son site le ' . current_time( 'd/m/Y H:i' ) . ' — score ' . ( $audit['score'] ?? 0 ) . '/100',
 			) );
 		}
+		$base       = ! empty( $_POST['result_page'] ) ? esc_url_raw( wp_unslash( $_POST['result_page'] ) ) : ( wp_get_referer() ?: home_url( '/tester-mon-site' ) );
+		/* Le résultat s'ouvre sur une adresse propre : sans l'adresse du site ni
+		   le lien signé du message, pour qu'un lien transféré ne porte rien. */
+		$base       = remove_query_arg( array( 'url', 'ag_p', 'ag_k', 'err', 'aid', 'rapport', 'ok', 'expert' ), $base );
+		$result_url = add_query_arg( array( 'aid' => $aid ), $base );
+
 		$lead_lbl = $prenom ?: ( $email ?: ( wp_parse_url( $url, PHP_URL_HOST ) ?: $url ) );
+		if ( $connu ) {
+			// Fiche marquée + alerte « prospect chaud » : remplace l'alerte anonyme ci-dessous.
+			ag_tester_prospect_test( (string) ( $connu['id'] ?? '' ), $url, (int) ( $audit['score'] ?? 0 ), $result_url );
+			wp_safe_redirect( $result_url );
+			exit;
+		}
 		$tg_lead = '🔍 Nouveau test de site' . "\n" . $lead_lbl . ' — ' . $url . ' — score ' . ( $audit['score'] ?? 0 ) . '/100' . ( $tel ? "\n📞 " . $tel : '' );
 		$tg_sec_chat = ag_tester_opt( 'tg_sec' );
 		if ( $tg_sec_chat && function_exists( 'ag_tg_send' ) ) {
@@ -306,9 +521,6 @@ if ( ! function_exists( 'ag_tester_run' ) ) {
 		} elseif ( function_exists( 'ag_push' ) ) {
 			ag_push( '🔍 Nouveau test de site', $lead_lbl . ' — ' . $url . ' — score ' . ( $audit['score'] ?? 0 ) . '/100' );
 		}
-
-		$base       = ! empty( $_POST['result_page'] ) ? esc_url_raw( wp_unslash( $_POST['result_page'] ) ) : ( wp_get_referer() ?: home_url( '/tester-mon-site' ) );
-		$result_url = add_query_arg( array( 'aid' => $aid ), $base );
 
 		// Email d'aperçu (flouté) — AUCUNE facture ici, simple diagnostic.
 		$score = (int) ( $audit['score'] ?? 0 );
@@ -346,7 +558,11 @@ if ( ! function_exists( 'ag_tester_order' ) ) {
 		if ( empty( $_POST['order_accept'] ) ) wp_die( 'Vous devez accepter la commande pour débloquer le rapport.' );
 
 		$nom   = sanitize_text_field( wp_unslash( $_POST['nom'] ?? ( $data['prenom'] ?? '' ) ) );
-		$email = $data['email'];
+		// Le test gratuit ne demande plus d'email : sans celui du formulaire de commande,
+		// la facture ne partait nulle part et le client restait injoignable.
+		$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+		if ( ! is_email( $email ) ) $email = sanitize_email( (string) ( $data['email'] ?? '' ) );
+		if ( ! is_email( $email ) ) wp_die( 'Merci d\'indiquer une adresse email valide : la facture et le rapport y sont envoyés.', 'Email manquant', array( 'back_link' => true ) );
 		$url   = $data['audit']['url'] ?? '';
 		$price = (float) ag_tester_opt( 'price' );
 		$waive = ! empty( $_POST['waive'] );
@@ -370,13 +586,39 @@ if ( ! function_exists( 'ag_tester_order' ) ) {
 
 		// Débloque le rapport.
 		$data['unlocked']   = true;
+		$data['email']      = $email;
+		if ( empty( $data['prenom'] ) ) $data['prenom'] = $nom;
 		$data['invoice_no'] = $invoice_no;
 		$data['consent']    = $consent;
 		set_transient( 'ag_tester_' . $aid, $data, 60 * DAY_IN_SECONDS );
 
 		$base       = wp_get_referer() ?: home_url( '/tester-mon-site' );
 		$report_url = add_query_arg( array( 'rapport' => $aid ), $base );
-		$pay_url    = ag_tester_opt( 'pay_url' ) ?: home_url( '/contact' );
+		$pay_real   = ag_tester_pay_link( 'audit', $invoice_no );
+		$pay_url    = $pay_real ?: home_url( '/contact' );
+
+		// Fiche CRM : un acheteur est le prospect le plus chaud, il doit apparaître dans le suivi.
+		$note_cmd = 'A commandé le rapport complet (' . number_format_i18n( $price, 0 ) . ' €) le ' . current_time( 'd/m/Y H:i' ) . ', facture ' . $invoice_no;
+		$fiche_ok = false;
+		if ( ! empty( $data['prospect_id'] ) ) {
+			// Prospect d'Hugo : c'est SA fiche qui passe en « intéressé » (pas de doublon, plus de relance à froid).
+			$liste = (array) get_option( 'ag_prospects', array() );
+			foreach ( $liste as $i => $pp ) {
+				if ( ( $pp['id'] ?? '' ) !== $data['prospect_id'] ) { continue; }
+				if ( ! in_array( (string) ( $pp['status'] ?? '' ), array( 'client', 'ne_pas_contacter' ), true ) ) { $liste[ $i ]['status'] = 'interesse'; }
+				$liste[ $i ]['notes'] = trim( ( $pp['notes'] ?? '' ) . "\n" . $note_cmd . ( $email !== ( $pp['email'] ?? '' ) ? ' (email donné à la commande : ' . $email . ')' : '' ) );
+				update_option( 'ag_prospects', $liste, false );
+				$fiche_ok = true;
+				break;
+			}
+		}
+		if ( ! $fiche_ok && function_exists( 'ag_prospect_add_record' ) ) {
+			ag_prospect_add_record( array(
+				'name' => $nom ?: $email, 'email' => $email, 'phone' => (string) ( $data['phone'] ?? '' ), 'website' => $url,
+				'source' => 'commande-rapport', 'status' => 'interesse',
+				'notes' => 'A commandé le rapport complet (' . number_format_i18n( $price, 0 ) . ' €) le ' . current_time( 'd/m/Y H:i' ) . ', facture ' . $invoice_no,
+			) );
+		}
 
 		// Email : FACTURE + lien rapport complet + paiement.
 		if ( function_exists( 'ag_email_wrap' ) ) {
@@ -384,14 +626,44 @@ if ( ! function_exists( 'ag_tester_order' ) ) {
 			$inner .= '<p>Merci pour votre commande. Votre <strong>rapport d\'audit complet</strong> de ' . esc_html( $url ) . ' est débloqué :</p>';
 			$inner .= ag_email_button( 'Voir mon rapport complet →', $report_url );
 			$inner .= ag_tester_facture_html( $invoice_no, $nom, $email, $url, $price );
-			$inner .= '<p>Règlement :</p>' . ag_email_button( 'Payer ma facture (' . number_format_i18n( $price, 0 ) . ' €) →', $pay_url );
+			if ( '' !== $pay_real ) {
+				$inner .= '<p>Règlement :</p>' . ag_email_button( 'Payer ma facture (' . number_format_i18n( $price, 0 ) . ' €) →', $pay_real );
+			} else {
+				$inner .= '<p>Règlement : vous recevez votre lien de paiement sécurisé par email aujourd\'hui.</p>';
+			}
 			$inner .= '<p style="font-size:12px;color:#9a9aa5">Commande acceptée électroniquement le ' . esc_html( $consent['accepted_at'] ) . ' (IP ' . esc_html( $consent['ip'] ) . ').'
 				. ( $waive ? ' Vous avez demandé la fourniture immédiate et renoncé au délai de rétractation de 14 jours.' : '' ) . '</p>';
 			wp_mail(
 				$email,
 				'Facture ' . $invoice_no . ' + votre rapport d\'audit complet',
 				ag_email_wrap( 'Votre facture et votre rapport', $inner ),
-				array( 'Content-Type: text/html; charset=UTF-8' )
+				array( 'Content-Type: text/html; charset=UTF-8', 'From: Alliance Groupe <contact@alliancegroupe-inc.com>' )
+			);
+		}
+		// Email à Fabrice à chaque commande : coordonnées complètes, et marche à suivre si le lien de paiement manque.
+		$admin    = apply_filters( 'ag_calendar_notify_email', get_option( 'ag_calendar_notify_email', get_option( 'admin_email' ) ) );
+		if ( ! is_email( $admin ) ) $admin = get_option( 'admin_email' );
+		$prix_txt = number_format_i18n( $price, 0 ) . ' €';
+		$siret_ko = ( '' === ag_tester_siret() )
+			? "\nATTENTION : ton SIRET n'est pas renseigné, la facture est partie sans. Renseigne-le ici, puis renvoie la facture au client :\n" . admin_url( 'options-general.php?page=ag-tester' ) . "\n"
+			: '';
+		if ( '' === $pay_real ) {
+			wp_mail(
+				$admin,
+				'A FAIRE : envoyer le lien de paiement (' . $prix_txt . ') à ' . $nom,
+				"Un client a commandé le rapport d'audit complet. Le rapport est déjà débloqué, il attend son lien de paiement.\n\n"
+				. "Client : $nom\nEmail : $email\nSite : $url\nFacture : $invoice_no ($prix_txt)\n\n"
+				. "1) Envoie-lui maintenant une demande de paiement PayPal de $prix_txt à l'adresse $email.\n"
+				. "2) Pour que ce soit automatique la prochaine fois : colle un lien de paiement dans\n"
+				. admin_url( 'options-general.php?page=ag-tester' ) . "\nchamp « Lien de paiement ».\n" . $siret_ko,
+				array( 'Reply-To: ' . $email )
+			);
+		} else {
+			wp_mail(
+				$admin,
+				'Commande rapport d\'audit (' . $prix_txt . ') : ' . $nom,
+				"Client : $nom\nEmail : $email\nSite : $url\nFacture : $invoice_no ($prix_txt)\n\nLe client a reçu sa facture et le bouton de paiement (dans le mail et à l'écran). Vérifie l'encaissement.\n" . $siret_ko,
+				array( 'Reply-To: ' . $email )
 			);
 		}
 		if ( function_exists( 'ag_push' ) ) {
@@ -410,13 +682,13 @@ if ( ! function_exists( 'ag_tester_facture_html' ) ) {
 		$h = '<div style="border:1px solid rgba(212,180,92,.3);border-radius:12px;padding:18px 20px;margin:18px 0;background:#0f0f16;">';
 		$h .= '<div style="font-family:Georgia,serif;color:#D4B45C;font-size:16px;font-weight:bold;margin-bottom:10px;">FACTURE ' . esc_html( $invoice_no ) . '</div>';
 		$h .= '<div ' . $s . '><strong>Émetteur :</strong> ' . esc_html( ag_tester_opt( 'raison' ) ) . ' — ' . esc_html( ag_tester_opt( 'adresse' ) ) . '<br>'
-			. 'SIRET : ' . esc_html( ag_tester_opt( 'siret' ) ) . ' · ' . esc_html( ag_tester_opt( 'tva' ) ) . '</div>';
+			. ( '' !== ag_tester_siret() ? 'SIRET : ' . esc_html( ag_tester_siret() ) . ' · ' : '' ) . esc_html( ag_tester_opt( 'tva' ) ) . '</div>';
 		$h .= '<div ' . $s . '><strong>Client :</strong> ' . esc_html( $nom ) . ' (' . esc_html( $email ) . ')</div>';
 		$h .= '<div ' . $s . '><strong>Date :</strong> ' . esc_html( wp_date( 'd/m/Y' ) ) . '</div>';
 		$h .= '<table role="presentation" width="100%" style="margin-top:10px;border-top:1px solid rgba(255,255,255,.1);">'
-			. '<tr><td ' . $s . '>Rapport d\'audit complet — ' . esc_html( $url ) . '</td>'
+			. '<tr><td ' . $s . '>Rapport d\'audit complet, ' . esc_html( $url ) . '</td>'
 			. '<td ' . $s . ' align="right">' . number_format_i18n( $price, 2 ) . ' €</td></tr>'
-			. '<tr><td ' . $s . '><strong>Total TTC</strong></td><td ' . $s . ' align="right"><strong>' . number_format_i18n( $price, 2 ) . ' €</strong></td></tr>'
+			. '<tr><td ' . $s . '><strong>Total à payer</strong></td><td ' . $s . ' align="right"><strong>' . number_format_i18n( $price, 2 ) . ' €</strong></td></tr>'
 			. '</table>';
 		$h .= '<div style="font-family:Arial,sans-serif;font-size:11px;color:#8a8a93;margin-top:8px;">Paiement à réception. ' . esc_html( ag_tester_opt( 'tva' ) ) . '.</div>';
 		$h .= '</div>';
@@ -434,8 +706,11 @@ if ( ! function_exists( 'ag_tester_render' ) ) {
 		if ( $rapport ) {
 			$data = get_transient( 'ag_tester_' . $rapport );
 			if ( $data && ! empty( $data['unlocked'] ) && function_exists( 'ag_audit_render_report' ) ) {
-				if ( isset( $_GET['ok'] ) ) echo '<p style="max-width:920px;margin:18px auto;color:#28a745;text-align:center;font-weight:700">✅ Commande enregistrée — votre facture vient de vous être envoyée par email.</p>';
-				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '', $rapport );
+				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '', array(
+					'paid'  => true,
+					'haut'  => isset( $_GET['ok'] ) ? ag_tester_report_haut( $data ) : '',
+					'suite' => ag_tester_report_suite( $rapport, $data ),
+				) );
 			} else {
 				echo '<section style="background:#0a0a0f;color:#fff;padding:80px 24px;text-align:center"><p>🔒 Ce rapport est verrouillé. Lancez un test ou débloquez votre rapport.</p></section>';
 			}
@@ -466,17 +741,17 @@ if ( ! function_exists( 'ag_tester_render_expert' ) ) {
 					<input type="hidden" name="action" value="ag_tester_expert_order">
 					<input type="hidden" name="aid" value="<?php echo esc_attr( $aid ); ?>">
 					<?php wp_nonce_field( 'ag_tester_expert' ); ?>
-					<input type="email" name="email" required placeholder="Votre email (pour recevoir le rapport)" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
-					<input type="text" name="nom" placeholder="Nom / société (optionnel)" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
+					<input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="Votre email (pour recevoir le rapport)" value="<?php echo esc_attr( (string) ( $data['email'] ?? '' ) ); ?>" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
+					<input type="text" name="nom" placeholder="Nom ou société (facultatif)" value="<?php echo esc_attr( (string) ( $data['prenom'] ?? '' ) ); ?>" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
 					<label style="display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:rgba(255,255,255,.85);line-height:1.45">
 						<input type="checkbox" name="mandat_ok" value="1" required style="margin-top:3px">
 						<span>⚠️ Je certifie être <strong>propriétaire ou dûment mandaté</strong> pour <?php echo esc_html( $host ); ?> et j'<strong>autorise expressément Alliance Groupe</strong> à réaliser un audit de sécurité approfondi (test d'intrusion non-destructif). Sans cette autorisation, l'audit est illégal (art. 323-1 C. pénal).</span>
 					</label>
 					<label style="display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:rgba(255,255,255,.7);line-height:1.45">
 						<input type="checkbox" name="cgv_ok" value="1" required style="margin-top:3px">
-						<span>Je commande le <strong>Diagnostic Expert 24h</strong><?php echo $price > 0 ? ' au prix de <strong>' . esc_html( number_format_i18n( $price, 0 ) ) . ' € TTC</strong>' : ''; ?>, paiement à la commande. J'accepte les <a href="<?php echo esc_url( home_url( '/cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
+						<span>Je commande le <strong>Diagnostic Expert 24h</strong><?php echo $price > 0 ? ' au prix de <strong>' . esc_html( number_format_i18n( $price, 0 ) ) . ' €</strong>' : ''; ?>, paiement à la commande. J'accepte les <a href="<?php echo esc_url( home_url( '/mentions-legales/#cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
 					</label>
-					<button type="submit" style="margin-top:4px;padding:18px 30px;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;border:none;border-radius:999px;font-size:1.05rem;cursor:pointer;box-shadow:0 12px 32px rgba(225,15,26,.4)">🔬 Commander &amp; payer<?php echo $price > 0 ? ' — ' . esc_html( number_format_i18n( $price, 0 ) ) . ' €' : ''; ?> →</button>
+					<button type="submit" style="margin-top:4px;padding:18px 30px;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;border:none;border-radius:999px;font-size:1.05rem;cursor:pointer;box-shadow:0 12px 32px rgba(225,15,26,.4)">Commander et payer<?php echo $price > 0 ? ', ' . esc_html( number_format_i18n( $price, 0 ) ) . ' €' : ''; ?></button>
 					<p style="color:rgba(255,255,255,.5);font-size:.76rem;text-align:center;margin:2px 0 0">Après paiement, l'audit est lancé et le rapport vous est envoyé sous 24 h. Autorisation horodatée (date + IP).</p>
 				</form>
 			</div>
@@ -512,18 +787,19 @@ if ( ! function_exists( 'ag_tester_expert_order' ) ) {
 		}
 
 		// Email de confirmation au client (paiement + délai 24h).
-		$pay = ag_tester_opt( 'deep_pay_url' ) ?: ( ag_tester_opt( 'pay_url' ) ?: home_url( '/contact' ) );
+		// Jamais le lien du rapport à 49 € pour une commande à 290 € (mauvais montant).
+		$pay = ag_tester_pay_link( 'expert', $host ) ?: home_url( '/contact' );
 		if ( $email && function_exists( 'ag_email_wrap' ) ) {
 			$price = (float) ag_tester_opt( 'deep_price' );
 			$inner  = '<p>Bonjour ' . esc_html( $nom ?: '' ) . ',</p>';
 			$inner .= '<p>Merci pour votre commande du <strong>Diagnostic Expert 24h</strong> pour <strong style="color:#D4B45C">' . esc_html( $host ) . '</strong>.</p>';
 			if ( $price > 0 ) {
-				$inner .= '<p>Pour lancer l\'audit, merci de finaliser le paiement (' . esc_html( number_format_i18n( $price, 0 ) ) . ' € TTC) :</p>';
-				$inner .= ag_email_button( 'Payer et lancer mon audit →', $pay );
+				$inner .= '<p>Pour lancer l\'audit, merci de finaliser le paiement (' . esc_html( number_format_i18n( $price, 0 ) ) . ' €) :</p>';
+				$inner .= ag_email_button( 'Payer et lancer mon audit', $pay );
 			}
 			$inner .= '<p>Dès réception du paiement, notre expert réalise l\'audit approfondi et vous envoie le <strong>rapport complet + plan de correction chiffré sous 24 h</strong>.</p>';
 			$inner .= '<p style="font-size:12px;color:#9a9aa5">Audit réalisé avec votre autorisation (référence ' . esc_html( $mandat ) . '), enregistrée le ' . esc_html( current_time( 'd/m/Y H:i' ) ) . '.</p>';
-			wp_mail( $email, 'Votre Diagnostic Expert 24h — ' . $host, ag_email_wrap( 'Commande reçue', $inner ), array( 'Content-Type: text/html; charset=UTF-8' ) );
+			wp_mail( $email, 'Votre Diagnostic Expert 24h, ' . $host, ag_email_wrap( 'Commande reçue', $inner ), array( 'Content-Type: text/html; charset=UTF-8' ) );
 		}
 
 		// Redirige vers le paiement (ou /contact si pas de lien configuré).
@@ -552,7 +828,7 @@ if ( ! function_exists( 'ag_tester_render_form' ) ) {
 				<h1 class="ag-gate__title">Votre site est-il <em>une cible</em> ?</h1>
 				<p class="ag-gate__sub">Découvrez en 30 secondes le score de sécurité de votre site et le nombre de failles exposées. Gratuit, non-intrusif.</p>
 				<button type="button" id="ag-gate__btn" class="ag-gate__btn">🔍 Tester mon site →</button>
-				<p class="ag-gate__legal">En cliquant, je certifie être <strong>propriétaire ou mandaté</strong> pour ce site, j'autorise le <strong>diagnostic non-intrusif</strong> et j'accepte les <a href="<?php echo esc_url( home_url( '/cgv' ) ); ?>" target="_blank" rel="noopener">conditions</a>.</p>
+				<p class="ag-gate__legal">En cliquant, je certifie être <strong>propriétaire ou mandaté</strong> pour ce site, j'autorise le <strong>diagnostic non-intrusif</strong> et j'accepte les <a href="<?php echo esc_url( home_url( '/mentions-legales/#cgv' ) ); ?>" target="_blank" rel="noopener">conditions</a>.</p>
 			</div>
 		</div>
 		<style>
@@ -592,11 +868,34 @@ if ( ! function_exists( 'ag_tester_render_form' ) ) {
 				<span style="display:inline-block;padding:6px 14px;background:rgba(243,122,31,.15);border:1px solid rgba(243,122,31,.5);border-radius:999px;color:#F3D27A;font-size:.8rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px">🔍 Diagnostic gratuit · sans engagement</span>
 				<h1 style="font-family:Georgia,serif;font-size:clamp(2rem,5vw,3.4rem);line-height:1.1;margin:0 0 14px">Testez la <em style="background:linear-gradient(135deg,#D4B45C,#F37A1F);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-style:italic">sécurité</em> de votre site</h1>
 				<p style="color:rgba(255,255,255,.78);font-size:1.05rem;line-height:1.6;margin:0 0 32px">En 30 secondes : score global, nombre de failles détectées, et où vous en êtes vraiment. Diagnostic non-intrusif, avec votre autorisation.</p>
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="text-align:left;display:flex;flex-direction:column;gap:14px">
+				<form id="ag-tester-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="text-align:left;display:flex;flex-direction:column;gap:14px;scroll-margin-top:110px">
 					<input type="hidden" name="action" value="ag_tester_run">
+					<?php
+					$ag_t_err = isset( $_GET['err'] ) ? sanitize_key( wp_unslash( $_GET['err'] ) ) : '';
+					$ag_t_txt = array(
+						'url'    => 'Nous n\'avons pas reconnu l\'adresse de votre site. Écrivez-la simplement, par exemple : monsite.fr',
+						'limite' => 'Vous avez lancé plusieurs tests à la suite. Réessayez dans une heure, ou appelez le 07.44.82.95.16.',
+					);
+					if ( $ag_t_err && isset( $ag_t_txt[ $ag_t_err ] ) ) : ?>
+					<p role="alert" style="margin:0;padding:14px 16px;background:rgba(192,57,43,.16);border:1px solid #e0705f;border-radius:10px;color:#ffd9d2;font-size:.95rem;line-height:1.5"><?php echo esc_html( $ag_t_txt[ $ag_t_err ] ); ?></p>
+					<?php endif; ?>
 					<?php wp_nonce_field( 'ag_tester' ); ?>
 					<input type="text" name="hp_field" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-					<input type="url" name="site_url" required autofocus placeholder="https://monsite.fr" style="<?php echo $in; // phpcs:ignore ?>">
+					<?php
+					/* Arrivée par le bouton du message d'Hugo : l'adresse du site est
+					   déjà remplie et le lien signé suit le formulaire. Rien ne se lance
+					   tout seul : c'est le clic du visiteur qui vaut accord. */
+					$ag_t_pre = '';
+					if ( isset( $_GET['url'] ) && function_exists( 'ag_site_url_clean' ) ) {
+						$ag_t_pre = (string) ag_site_url_clean( rawurldecode( (string) wp_unslash( $_GET['url'] ) ) );
+					}
+					$ag_t_p = isset( $_GET['ag_p'] ) ? sanitize_text_field( rawurldecode( (string) wp_unslash( $_GET['ag_p'] ) ) ) : '';
+					$ag_t_k = isset( $_GET['ag_k'] ) ? sanitize_text_field( (string) wp_unslash( $_GET['ag_k'] ) ) : '';
+					if ( '' !== $ag_t_p && '' !== $ag_t_k ) : ?>
+					<input type="hidden" name="ag_p" value="<?php echo esc_attr( $ag_t_p ); ?>">
+					<input type="hidden" name="ag_k" value="<?php echo esc_attr( $ag_t_k ); ?>">
+					<?php endif; ?>
+					<input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="url" name="site_url" required autofocus placeholder="monsite.fr" value="<?php echo esc_attr( preg_replace( '#^https?://#i', '', $ag_t_pre ) ); ?>" style="<?php echo $in; // phpcs:ignore ?>">
 					<button type="submit" style="margin-top:6px;padding:18px 36px;background:linear-gradient(135deg,#F37A1F,#D4B45C);color:#0a0a0f;font-weight:800;border:none;border-radius:999px;font-size:1.05rem;letter-spacing:1px;text-transform:uppercase;cursor:pointer;box-shadow:0 12px 32px rgba(243,122,31,.35)">🔍 Analyser mon site gratuitement →</button>
 					<p style="color:rgba(255,255,255,.5);font-size:.8rem;text-align:center;margin:12px 0 0">Diagnostic <strong style="color:rgba(255,255,255,.7)">non-intrusif</strong> : on lit uniquement vos pages publiques (comme un visiteur). Résultat immédiat, sans inscription.</p>
 				</form>
@@ -604,20 +903,24 @@ if ( ! function_exists( 'ag_tester_render_form' ) ) {
 				<!-- Les 3 niveaux d'audit (escalier) -->
 				<div style="margin:46px auto 0;max-width:980px;text-align:left">
 					<h2 style="text-align:center;font-family:Georgia,serif;font-size:1.6rem;color:#fff;margin:0 0 22px">3 niveaux d'audit, selon vos besoins</h2>
-					<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+					<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px">
 						<div style="background:rgba(40,167,69,.08);border:1px solid rgba(40,167,69,.4);border-radius:14px;padding:20px">
 							<div style="color:#28a745;font-weight:800;letter-spacing:1px;font-size:.8rem;text-transform:uppercase">① Test léger · gratuit</div>
 							<p style="color:rgba(255,255,255,.8);font-size:.92rem;line-height:1.5;margin:10px 0 0">Diagnostic non-intrusif immédiat : score, failles visibles, en-têtes, SSL, xmlrpc. <strong style="color:#fff">C'est le test ci-dessus.</strong></p>
 						</div>
 						<div style="background:rgba(243,122,31,.08);border:1px solid rgba(243,122,31,.4);border-radius:14px;padding:20px">
-							<div style="color:#F37A1F;font-weight:800;letter-spacing:1px;font-size:.8rem;text-transform:uppercase">② Audit approfondi · client</div>
-							<p style="color:rgba(255,255,255,.8);font-size:.92rem;line-height:1.5;margin:10px 0 0">Analyse complète (sauvegardes exposées, versions de plugins, énumération…). Réalisée <strong style="color:#fff">avec votre autorisation écrite</strong>, dans le cadre d'une prestation.</p>
-							<a href="<?php echo esc_url( home_url( '/contact' ) ); ?>" style="display:inline-block;margin-top:12px;color:#F3D27A;font-weight:700;text-decoration:none">Demander un devis →</a>
+							<div style="color:#F37A1F;font-weight:800;letter-spacing:1px;font-size:.8rem;text-transform:uppercase">② Rapport complet · <?php echo esc_html( number_format_i18n( (float) ag_tester_opt( 'price' ), 0 ) ); ?> €</div>
+							<p style="color:rgba(255,255,255,.8);font-size:.92rem;line-height:1.5;margin:10px 0 0">Le détail de chaque point relevé par le test, sa gravité et <strong style="color:#fff">comment le corriger</strong>. Débloqué tout de suite après le test, facture par email.</p>
 						</div>
 						<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:20px">
 							<div style="color:#fff;font-weight:800;letter-spacing:1px;font-size:.8rem;text-transform:uppercase">③ Diagnostic Expert 24h · sur mandat</div>
 							<p style="color:rgba(255,255,255,.8);font-size:.92rem;line-height:1.5;margin:10px 0 0">Scan en profondeur (simulation d'attaque réelle, ports, vulnérabilités, plugins) sous votre <strong style="color:#fff">autorisation</strong>. <strong style="color:#F3D27A">Rapport complet + plan de correction chiffré, livré en moins de 24 h.</strong></p>
-							<a href="<?php echo esc_url( home_url( '/contact' ) ); ?>" style="display:inline-block;margin-top:12px;color:#F3D27A;font-weight:700;text-decoration:none">Nous contacter →</a>
+							<?php
+							// Commande directe (mandat signé en ligne, sans appel) si le tunnel est chargé, sinon contact.
+							$ag_exp_prix = (float) ag_tester_opt( 'deep_price' );
+							$ag_exp_url  = function_exists( 'ag_mandat_render' ) ? add_query_arg( array( 'ag_mandat' => 1, 'tier' => 'expert' ), home_url( '/' ) ) : home_url( '/contact' );
+							?>
+							<a href="<?php echo esc_url( $ag_exp_url ); ?>" style="display:inline-block;margin-top:14px;padding:12px 20px;background:linear-gradient(135deg,#F37A1F,#D4B45C);color:#0a0a0f;font-weight:800;border-radius:999px;text-decoration:none"><?php echo $ag_exp_prix > 0 ? 'Commander · ' . esc_html( number_format_i18n( $ag_exp_prix, 0 ) ) . ' € →' : 'Commander →'; ?></a>
 						</div>
 					</div>
 					<p style="text-align:center;color:rgba(255,255,255,.45);font-size:.78rem;margin:14px 0 0">L'audit approfondi et le pentest ne sont jamais réalisés sans autorisation écrite du propriétaire (art. 323-1 C. pénal).</p>
@@ -628,7 +931,7 @@ if ( ! function_exists( 'ag_tester_render_form' ) ) {
 					<p style="text-align:center;color:rgba(255,255,255,.6);font-size:.9rem;margin:0 0 16px">Vous cherchez autre chose ?</p>
 					<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
 						<a href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>" style="flex:1;min-width:200px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(212,180,92,.3);border-radius:12px;padding:18px;color:#fff;text-decoration:none">✨ <strong>Créer un site</strong><br><span style="color:rgba(255,255,255,.6);font-size:.85rem">Vitrine, e-commerce, dès 490 €</span></a>
-						<a href="<?php echo esc_url( home_url( '/maintenance' ) ); ?>" style="flex:1;min-width:200px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(212,180,92,.3);border-radius:12px;padding:18px;color:#fff;text-decoration:none">🛡️ <strong>Maintenance</strong><br><span style="color:rgba(255,255,255,.6);font-size:.85rem">Sérénité, dès 49 €/mois</span></a>
+						<a href="<?php echo esc_url( home_url( '/maintenance' ) ); ?>" style="flex:1;min-width:200px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(212,180,92,.3);border-radius:12px;padding:18px;color:#fff;text-decoration:none">🛡️ <strong>Maintenance</strong><br><span style="color:rgba(255,255,255,.6);font-size:.85rem">Sérénité, dès 29 €/mois</span></a>
 						<a href="<?php echo esc_url( home_url( '/templates-wordpress' ) ); ?>" style="flex:1;min-width:200px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(212,180,92,.3);border-radius:12px;padding:18px;color:#fff;text-decoration:none">📦 <strong>Templates métier</strong><br><span style="color:rgba(255,255,255,.6);font-size:.85rem">Prêts à l'emploi, gratuits</span></a>
 					</div>
 				</div>
@@ -661,9 +964,9 @@ if ( ! function_exists( 'ag_tester_render_teaser' ) ) {
 							<div style="font-size:.8rem;color:rgba(255,255,255,.6)">/ 100</div>
 						</div>
 					</div>
-					<p style="font-size:1.15rem;margin:8px 0 0"><strong style="color:<?php echo esc_attr( $color ); ?>"><?php echo (int) $nb_pb; ?> problème(s)</strong> détecté(s) sur votre site.</p>
+					<p style="font-size:1.15rem;margin:8px 0 0"><strong style="color:<?php echo esc_attr( $color ); ?>"><?php echo (int) $nb_pb; ?> point<?php echo $nb_pb > 1 ? 's' : ''; ?></strong> à corriger sur votre site.</p>
 					<?php if ( ! empty( $a['critical'] ) ) : ?>
-						<p style="margin:10px 0 0;color:#E10F1A;font-weight:800;font-size:1.05rem">🚨 <?php echo (int) $a['critical']; ?> faille(s) critique(s) — à corriger en priorité.</p>
+						<p style="margin:10px 0 0;color:#E10F1A;font-weight:800;font-size:1.05rem">Dont <?php echo (int) $a['critical']; ?> critique<?php echo (int) $a['critical'] > 1 ? 's' : ''; ?>, à corriger en priorité.</p>
 					<?php endif; ?>
 				</div>
 
@@ -679,40 +982,41 @@ if ( ! function_exists( 'ag_tester_render_teaser' ) ) {
 							<?php if ( 'ok' === $st ) : ?>
 								<span style="color:#28a745;font-size:.85rem">OK</span>
 							<?php else : ?>
-								<span style="color:rgba(255,255,255,.4);font-size:.85rem;letter-spacing:2px">🔒 ●●●●●</span>
+								<span style="color:rgba(255,255,255,.55);font-size:.8rem;white-space:nowrap">Détail dans le rapport</span>
 							<?php endif; ?>
 						</div>
 					<?php endforeach; ?>
 				</div>
 
 				<?php $deep_price = (float) ag_tester_opt( 'deep_price' ); $deep_pay = ag_tester_opt( 'deep_pay_url' ); if ( ! empty( $a['critical'] ) ) : ?>
-				<!-- ESCALADE : faille critique detectee -> Diagnostic Expert 24h prioritaire -->
-				<div style="background:linear-gradient(180deg,rgba(225,15,26,.18),rgba(225,15,26,.06));border:2px solid #E10F1A;border-radius:18px;padding:26px 22px;margin:0 0 20px;text-align:center">
-					<div style="font-size:2rem">🚨</div>
-					<h2 style="font-family:Georgia,serif;font-size:1.5rem;color:#fff;margin:6px 0 8px">Faille critique detectee : agissez maintenant</h2>
-					<p style="color:rgba(255,255,255,.9);margin:0 0 16px;line-height:1.55">Votre site presente <strong style="color:#ff6b6b"><?php echo (int) $a['critical']; ?> faille(s) critique(s)</strong>. Un attaquant peut en profiter <strong>maintenant</strong>. Notre <strong>Diagnostic Expert 24h</strong> simule une vraie attaque (sur votre autorisation), identifie tout, et vous livre le <strong>rapport complet + plan de correction chiffre en moins de 24 h</strong>.</p>
-					<a href="<?php echo esc_url( add_query_arg( array( 'aid' => $aid, 'expert' => '1' ), home_url( '/tester-mon-site' ) ) ); ?>" style="display:inline-block;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;text-decoration:none;padding:18px 34px;border-radius:999px;font-size:1.1rem;box-shadow:0 12px 36px rgba(225,15,26,.45)">🔬 Diagnostic Expert 24h<?php echo $deep_price > 0 ? ' — ' . esc_html( number_format_i18n( $deep_price, 0 ) ) . ' EUR' : ''; ?> →</a>
-					<p style="color:rgba(255,255,255,.55);font-size:.78rem;margin:12px 0 0">Rapport detaille envoye par email. Realise avec votre autorisation (mandat).</p>
+				<!-- Point critique relevé : le Diagnostic Expert 24h est proposé en premier.
+				     Pas de fausse urgence (docs/FILON.md) : on dit ce que le test a vu, pas ce qu'un attaquant ferait. -->
+				<div style="background:linear-gradient(180deg,rgba(225,15,26,.18),rgba(225,15,26,.06));border:2px solid #E10F1A;border-radius:18px;padding:26px 20px;margin:0 0 20px;text-align:center">
+					<h2 style="font-family:Georgia,serif;font-size:clamp(1.25rem,5vw,1.5rem);color:#fff;margin:0 0 8px"><?php echo (int) $a['critical']; ?> point<?php echo (int) $a['critical'] > 1 ? 's' : ''; ?> critique<?php echo (int) $a['critical'] > 1 ? 's' : ''; ?> sur votre site</h2>
+					<p style="color:rgba(255,255,255,.9);margin:0 0 16px;line-height:1.55">Ce test lit seulement ce qui se voit de l'extérieur. Le <strong>Diagnostic Expert 24 h</strong> va plus loin, avec votre autorisation écrite : il vérifie ce qui est réellement exposé et vous remet le <strong>rapport complet avec un plan de correction chiffré, en moins de 24 heures</strong>.</p>
+					<a href="<?php echo esc_url( add_query_arg( array( 'aid' => $aid, 'expert' => '1' ), home_url( '/tester-mon-site/' ) ) ); ?>" style="display:inline-block;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;text-decoration:none;padding:16px 26px;border-radius:999px;font-size:1.02rem;box-shadow:0 12px 36px rgba(225,15,26,.45);max-width:100%;box-sizing:border-box">Diagnostic Expert 24 h<?php echo $deep_price > 0 ? ', ' . esc_html( number_format_i18n( $deep_price, 0 ) ) . ' €' : ''; ?></a>
+					<p style="color:rgba(255,255,255,.55);font-size:.78rem;margin:12px 0 0">Rapport détaillé envoyé par email. Réalisé avec votre autorisation (mandat).</p>
 				</div>
 				<?php endif; ?>
 				<!-- Bloc commande : acceptation EXPLICITE -->
 				<div style="background:linear-gradient(180deg,rgba(212,180,92,.1),rgba(243,122,31,.05));border:1px solid rgba(212,180,92,.4);border-radius:18px;padding:28px 24px">
 					<h2 style="font-family:Georgia,serif;font-size:1.5rem;margin:0 0 10px">Débloquez votre rapport complet</h2>
-					<p style="color:rgba(255,255,255,.82);margin:0 0 16px">Le détail des <strong><?php echo (int) $nb_pb; ?> problèmes</strong>, leur gravité et <strong>comment les corriger</strong> — rapport clair, sans jargon. <strong style="color:#F3D27A"><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> € TTC</strong>.</p>
+					<p style="color:rgba(255,255,255,.82);margin:0 0 16px">Le détail des <strong><?php echo (int) $nb_pb; ?> problèmes</strong>, leur gravité et <strong>comment les corriger</strong>. Rapport clair, sans jargon. <strong style="color:#F3D27A"><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> €</strong>.</p>
 					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;flex-direction:column;gap:14px">
 						<input type="hidden" name="action" value="ag_tester_order">
 						<input type="hidden" name="aid" value="<?php echo esc_attr( $aid ); ?>">
 						<?php wp_nonce_field( 'ag_tester_order' ); ?>
 						<input type="text" name="nom" required placeholder="Nom et prénom" value="<?php echo esc_attr( $data['prenom'] ?? '' ); ?>" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
+						<input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="Votre email (facture et rapport)" value="<?php echo esc_attr( $data['email'] ?? '' ); ?>" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem;width:100%;box-sizing:border-box">
 						<label style="display:flex;gap:10px;align-items:flex-start;font-size:.85rem;color:rgba(255,255,255,.8);line-height:1.45">
 							<input type="checkbox" name="order_accept" value="1" required style="margin-top:3px">
-							<span>Je commande mon <strong>rapport d'audit complet</strong> de <?php echo esc_html( $a['url'] ?? '' ); ?> au prix de <strong><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> € TTC</strong>. Je reconnais que <strong>cette commande m'engage</strong> et que le paiement est dû. J'ai lu et j'accepte les <a href="<?php echo esc_url( home_url( '/cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
+							<span>Je commande mon <strong>rapport d'audit complet</strong> de <?php echo esc_html( $a['url'] ?? '' ); ?> au prix de <strong><?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> €</strong>. Je reconnais que <strong>cette commande m'engage</strong> et que le paiement est dû. J'ai lu et j'accepte les <a href="<?php echo esc_url( home_url( '/mentions-legales/#cgv' ) ); ?>" target="_blank" style="color:#D4B45C">CGV</a>.</span>
 						</label>
 						<label style="display:flex;gap:10px;align-items:flex-start;font-size:.82rem;color:rgba(255,255,255,.65);line-height:1.45">
 							<input type="checkbox" name="waive" value="1" style="margin-top:3px">
 							<span>(Particulier) Je demande la <strong>fourniture immédiate</strong> du rapport et renonce expressément à mon délai de rétractation de 14 jours (art. L221-28 C. conso).</span>
 						</label>
-						<button type="submit" style="margin-top:4px;padding:17px 30px;background:linear-gradient(135deg,#F37A1F,#D4B45C);color:#0a0a0f;font-weight:800;border:none;border-radius:999px;font-size:1.02rem;cursor:pointer">🔓 Débloquer mon rapport complet →</button>
+						<button type="submit" style="margin-top:4px;padding:17px 30px;background:linear-gradient(135deg,#F37A1F,#D4B45C);color:#0a0a0f;font-weight:800;border:none;border-radius:999px;font-size:1.02rem;cursor:pointer">Débloquer mon rapport complet, <?php echo esc_html( number_format_i18n( $price, 0 ) ); ?> €</button>
 						<p style="color:rgba(255,255,255,.5);font-size:.76rem;text-align:center;margin:4px 0 0">Facture envoyée par email. Acceptation horodatée (date + IP) faisant office de signature électronique.</p>
 					</form>
 				</div>

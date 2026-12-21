@@ -2093,6 +2093,19 @@ body.ag-cookie-open{overflow:auto;}
     }
     .ag-cookie__panel{margin-top:12px;padding-top:14px;}
     .ag-cookie__desc{margin-left:26px;}
+    /* 14/12 : a 360 px la bulle de l'assistante recouvrait « Tout accepter »,
+       les libelles etaient rognes et les boutons (58 px de haut, regle
+       generale des boutons) grossissaient la barre. Les trois choix prennent
+       toute la largeur, 44 px de haut, et la bulle s'efface tant que le
+       visiteur n'a pas choisi (elle revient aussitot apres). */
+    .ag-cookie__inner{padding:12px 14px calc(12px + env(safe-area-inset-bottom));}
+    .ag-cookie__text{margin:0 0 8px;}
+    .ag-cookie__actions{flex:1 1 100%;}
+    .ag-cookie__btn{min-height:44px !important;padding:8px 4px !important;}
+    body.ag-cookie-open #ag-conc-btn{display:none;}
+}
+@media(max-width:340px){
+    .ag-cookie__btn{font-size:.7rem !important;}
 }
 
 /* ── Cookies page ─────────────────────────────────────────────── */
@@ -4366,7 +4379,6 @@ button:focus-visible{
 /* ── Cookie banner : largeur safe sur tres petit ecran ──── */
 @media (max-width: 380px){
     .ag-cookie{left:8px;right:8px;bottom:8px;}
-    .ag-cookie__inner{padding:18px 14px;}
     .ag-cookie__title{font-size:1rem;}
 }
 

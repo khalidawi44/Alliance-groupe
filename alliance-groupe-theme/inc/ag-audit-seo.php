@@ -344,7 +344,7 @@ if ( ! function_exists( 'ag_audit_run' ) ) {
 			'name'   => 'Balise <title>',
 			'status' => ( $len_t >= 30 && $len_t <= 65 ) ? 'ok' : ( $len_t > 0 ? 'warn' : 'fail' ),
 			'msg'    => $title ? '"' . esc_html( $title ) . '" (' . $len_t . ' caractères)' : 'Aucune balise <title> détectée.',
-			'advice' => $len_t < 30 ? 'Trop court — vise 30-65 caractères avec mot-clé principal.' : ( $len_t > 65 ? 'Trop long — sera tronqué dans Google.' : 'Longueur idéale.' ),
+			'advice' => $len_t < 30 ? 'Trop court : visez 30 à 65 caractères, avec votre mot-clé principal.' : ( $len_t > 65 ? 'Trop long : Google le coupera dans ses résultats.' : 'Longueur idéale.' ),
 		);
 
 		// 4. Meta description
@@ -355,7 +355,7 @@ if ( ! function_exists( 'ag_audit_run' ) ) {
 			'name'   => 'Meta description',
 			'status' => ( $len_d >= 80 && $len_d <= 160 ) ? 'ok' : ( $len_d > 0 ? 'warn' : 'fail' ),
 			'msg'    => $desc ? esc_html( mb_substr( $desc, 0, 80 ) ) . '... (' . $len_d . ' caractères)' : 'Aucune meta description.',
-			'advice' => $len_d < 80 ? 'Vise 80-160 caractères avec un appel à l\'action.' : ( $len_d > 160 ? 'Trop longue — sera coupée.' : 'Longueur idéale.' ),
+			'advice' => $len_d < 80 ? 'Visez 80 à 160 caractères, avec une invitation à agir.' : ( $len_d > 160 ? 'Trop longue : Google la coupera.' : 'Longueur idéale.' ),
 		);
 
 		// 5. H1
@@ -365,7 +365,7 @@ if ( ! function_exists( 'ag_audit_run' ) ) {
 			'name'   => 'Titre H1',
 			'status' => 1 === $nb_h1 ? 'ok' : ( 0 === $nb_h1 ? 'fail' : 'warn' ),
 			'msg'    => $nb_h1 . ' balise(s) H1 détectée(s).',
-			'advice' => 1 === $nb_h1 ? 'Parfait.' : ( 0 === $nb_h1 ? 'Ajoute UN H1 par page (titre principal).' : 'Trop de H1 — un seul par page (le titre principal).' ),
+			'advice' => 1 === $nb_h1 ? 'Parfait.' : ( 0 === $nb_h1 ? 'Ajouter un H1 par page (le titre principal).' : 'Trop de H1 : un seul par page (le titre principal).' ),
 		);
 
 		// 6. Mobile (viewport)
@@ -400,7 +400,7 @@ if ( ! function_exists( 'ag_audit_run' ) ) {
 			'name'   => 'Images avec attribut alt',
 			'status' => $nb_no_alt === 0 ? 'ok' : ( $nb_no_alt < 5 ? 'warn' : 'fail' ),
 			'msg'    => ( $nb_img - $nb_no_alt ) . '/' . $nb_img . ' images avec alt.',
-			'advice' => $nb_no_alt > 0 ? 'Ajouter un attribut alt descriptif sur chaque image (SEO + accessibilité).' : 'Toutes tes images ont un alt — top.',
+			'advice' => $nb_no_alt > 0 ? 'Ajouter un attribut alt descriptif sur chaque image (SEO + accessibilité).' : 'Toutes vos images ont un alt.',
 		);
 
 		// 9. Robots.txt
@@ -411,7 +411,7 @@ if ( ! function_exists( 'ag_audit_run' ) ) {
 			'name'   => 'Fichier robots.txt',
 			'status' => $rob_ok ? 'ok' : 'warn',
 			'msg'    => $rob_ok ? 'Présent.' : 'Absent ou inaccessible.',
-			'advice' => $rob_ok ? 'Indique à Google ce qui doit être indexé.' : 'Créer un robots.txt à la racine (même minimal) — aide Google à crawler.',
+			'advice' => $rob_ok ? 'Indique à Google ce qui doit être indexé.' : 'Créer un robots.txt à la racine (même minimal) : il aide Google à parcourir le site.',
 		);
 
 		// 10. Sitemap.xml
@@ -421,7 +421,7 @@ if ( ! function_exists( 'ag_audit_run' ) ) {
 			'name'   => 'Sitemap XML',
 			'status' => $sm_ok ? 'ok' : 'fail',
 			'msg'    => $sm_ok ? 'Présent à /sitemap.xml.' : 'Absent ou inaccessible.',
-			'advice' => $sm_ok ? 'Soumets-le à Google Search Console.' : 'Créer un sitemap.xml et le soumettre à Google Search Console.',
+			'advice' => $sm_ok ? 'À déclarer dans Google Search Console si ce n\'est pas déjà fait.' : 'Créer un sitemap.xml et le soumettre à Google Search Console.',
 		);
 
 		// 11. Schema.org / JSON-LD
@@ -771,7 +771,7 @@ if ( ! function_exists( 'ag_audit_run_deep' ) ) {
 			'name' => 'Fichiers de développement exposés',
 			'status' => $dev_found ? 'fail' : 'ok',
 			'msg' => $dev_found ? 'Accessibles publiquement : ' . implode( ', ', $dev_found ) : 'Aucun fichier .git/.env exposé.',
-			'advice' => $dev_found ? 'CRITIQUE : bloquer ces fichiers — ils révèlent le code source et souvent des mots de passe/API.' : 'Bien.',
+			'advice' => $dev_found ? 'CRITIQUE : bloquer ces fichiers, ils révèlent le code source et souvent des mots de passe/API.' : 'Bien.',
 			'weight' => 3, 'critical' => (bool) $dev_found,
 		);
 
@@ -935,20 +935,72 @@ if ( ! function_exists( 'ag_audit_run_deep' ) ) {
 /* ---------------------------------------------------------------------------
  * Handler de soumission
  * ------------------------------------------------------------------------- */
+if ( ! function_exists( 'ag_site_url_clean' ) ) {
+	/**
+	 * Nettoie une adresse de site tapée par un visiteur. La plupart des gens
+	 * écrivent « monsite.fr » ou « www.monsite.fr », sans https:// : on l'ajoute
+	 * nous-mêmes au lieu de refuser la saisie. Retourne '' si ce n'est pas une
+	 * adresse de site plausible.
+	 */
+	function ag_site_url_clean( $raw ) {
+		$v = trim( (string) $raw );
+		$v = preg_replace( '/\s+/', '', $v );
+		if ( '' === $v ) return '';
+		if ( ! preg_match( '#^https?://#i', $v ) ) {
+			$v = 'https://' . ltrim( $v, '/:' );
+		}
+		$v    = esc_url_raw( $v, array( 'http', 'https' ) );
+		$host = $v ? (string) wp_parse_url( $v, PHP_URL_HOST ) : '';
+		if ( '' === $host || false === strpos( $host, '.' ) ) return '';
+		return $v;
+	}
+}
+if ( ! function_exists( 'ag_form_ip_limit' ) ) {
+	/** Vrai si cette adresse IP a dépassé $max envois dans l'heure pour ce formulaire. */
+	function ag_form_ip_limit( $form, $max ) {
+		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$cle = 'ag_fl_' . sanitize_key( $form ) . '_' . md5( $ip );
+		$nb  = (int) get_transient( $cle );
+		if ( $nb >= (int) $max ) return true;
+		set_transient( $cle, $nb + 1, HOUR_IN_SECONDS );
+		return false;
+	}
+}
 add_action( 'admin_post_nopriv_ag_audit_request', 'ag_audit_handle' );
 add_action( 'admin_post_ag_audit_request', 'ag_audit_handle' );
 if ( ! function_exists( 'ag_audit_handle' ) ) {
 	function ag_audit_handle() {
-		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( $_POST['_wpnonce'], 'ag_audit' ) ) wp_die( 'Lien expiré.' );
-		// Honeypot anti-spam
-		if ( ! empty( $_POST['hp_field'] ) ) wp_die( 'Spam détecté.' );
+		$retour = home_url( '/audit-seo/' );
+		/* Pot de miel : seul un robot remplit ce champ invisible. */
+		if ( ! empty( $_POST['hp_field'] ) ) { wp_safe_redirect( $retour ); exit; }
+		/* Le jeton n'est plus bloquant : une page servie depuis un cache, ou un
+		   onglet resté ouvert, garde un jeton périmé et le visiteur tombait sur
+		   une page blanche « Lien expiré ». La protection repose sur le pot de
+		   miel et sur la limite par adresse IP. */
+		if ( ag_form_ip_limit( 'audit', 8 ) ) { wp_safe_redirect( $retour . '?err=limite#ag-audit-form' ); exit; }
 
-		$url    = esc_url_raw( wp_unslash( $_POST['site_url'] ?? '' ) );
+		$url    = ag_site_url_clean( wp_unslash( $_POST['site_url'] ?? '' ) );
 		$email  = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
 		$prenom = sanitize_text_field( wp_unslash( $_POST['prenom'] ?? '' ) );
 		$tel    = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
 
-		if ( ! $url || ! is_email( $email ) ) wp_die( 'URL ou email invalide.' );
+		if ( ! $url || ! is_email( $email ) ) {
+			wp_safe_redirect( add_query_arg( array(
+				'err'    => $url ? 'email' : 'url',
+				'url'    => rawurlencode( $url ),
+				'prenom' => rawurlencode( $prenom ),
+			), $retour ) . '#ag-audit-form' );
+			exit;
+		}
+
+		// L'audit d'abord : la fiche et l'alerte portent ainsi le score et le lien du rapport.
+		$audit = ag_audit_run( $url );
+		$aid   = wp_hash( $url . '|' . $email . '|' . time() );
+		set_transient( 'ag_audit_' . $aid, array( 'audit' => $audit, 'email' => $email, 'prenom' => $prenom ), 7 * DAY_IN_SECONDS );
+		$report_url = add_query_arg( array( 'aid' => $aid ), $retour );
+		list( $nb_pts, $nb_crit ) = ag_audit_a_corriger( $audit );
+		$resume = 'score ' . (int) $audit['score'] . '/100, ' . $nb_pts . ' point' . ( $nb_pts > 1 ? 's' : '' ) . ' à corriger'
+			. ( $nb_crit ? ' dont ' . $nb_crit . ' critique' . ( $nb_crit > 1 ? 's' : '' ) : '' );
 
 		// Sauvegarde du lead dans le CRM Prospection (si dispo)
 		if ( function_exists( 'ag_prospect_add_record' ) ) {
@@ -958,26 +1010,25 @@ if ( ! function_exists( 'ag_audit_handle' ) ) {
 				'phone'  => $tel,
 				'website'=> $url,
 				'source' => 'audit-seo',
-				'notes'  => 'A demandé un audit SEO gratuit le ' . current_time( 'd/m/Y H:i' ),
+				'notes'  => 'A demandé un audit SEO gratuit le ' . current_time( 'd/m/Y H:i' ) . ' : ' . $resume . '. Rapport (7 jours) : ' . $report_url,
 				'status' => 'nouveau',
 			) );
 		}
 
-		// Notification équipe
+		// Alerte à l'équipe : de quoi rappeler tout de suite, sans ouvrir le CRM.
 		if ( function_exists( 'ag_push' ) ) {
-			ag_push( '📊 Nouvel audit SEO', ( $prenom ?: $email ) . ' demande un audit pour ' . $url );
+			ag_push(
+				'📊 Audit SEO demandé : ' . $resume,
+				( $prenom ?: $email ) . ' pour ' . $url . "\n"
+				. ( $tel ? 'À rappeler : ' . $tel : 'Pas de téléphone laissé, répondre à ' . $email ) . "\n"
+				. 'Son rapport : ' . $report_url
+			);
 		}
 
-		// Lance l'audit, stocke le résultat dans une option temporaire (ID = hash)
-		$audit = ag_audit_run( $url );
-		$aid   = wp_hash( $url . '|' . $email . '|' . time() );
-		set_transient( 'ag_audit_' . $aid, array( 'audit' => $audit, 'email' => $email, 'prenom' => $prenom ), 7 * DAY_IN_SECONDS );
-
 		// Email au prospect avec le lien du rapport
-		$report_url = add_query_arg( array( 'aid' => $aid ), wp_get_referer() ?: home_url( '/audit-seo' ) );
 		$a11y_line = isset( $audit['a11y']['score'] ) ? "\nScore d'accessibilité (RGAA) : " . (int) $audit['a11y']['score'] . " / 100." : '';
-		$subject = 'Votre audit Alliance Groupe — score ' . $audit['score'] . ' / 100';
-		$body    = "Bonjour " . ( $prenom ?: '' ) . ",\n\nVotre audit pour " . $url . " est prêt.\n\nScore global : " . $audit['score'] . " / 100." . $a11y_line . "\n\nConsultez le rapport complet ici :\n" . $report_url . "\n\nVous pouvez l'imprimer ou l'enregistrer en PDF (Ctrl+P).\n\nUne question ? Répondez à ce mail.\n\nAlliance Groupe\n";
+		$subject = 'Votre audit Alliance Groupe : score ' . $audit['score'] . ' / 100';
+		$body    = "Bonjour" . ( $prenom ? ' ' . $prenom : '' ) . ",\n\nVotre audit pour " . $url . " est prêt.\n\nScore global : " . $audit['score'] . " / 100." . $a11y_line . "\n\nConsultez le rapport complet ici :\n" . $report_url . "\n\nVous pouvez l'imprimer ou l'enregistrer en PDF (Ctrl+P).\n\nUne question, ou envie que nous corrigions ces points ? Répondez à ce mail ou appelez le 07 44 82 95 16.\n\nAlliance Groupe\n";
 		wp_mail( $email, $subject, $body );
 
 		wp_safe_redirect( $report_url );
@@ -994,7 +1045,7 @@ if ( ! function_exists( 'ag_audit_render' ) ) {
 		if ( $aid ) {
 			$data = get_transient( 'ag_audit_' . $aid );
 			if ( $data && ! empty( $data['audit'] ) ) {
-				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '', '' );
+				ag_audit_render_report( $data['audit'], $data['prenom'] ?? '' );
 				return;
 			}
 		}
@@ -1008,9 +1059,15 @@ if ( ! function_exists( 'ag_audit_render_form' ) ) {
 		   remplit l'URL, ?prenom=... le prenom. Le prospect n'a plus qu'a
 		   laisser son email pour voir son rapport — le lead est capture. */
 		$pre_url = '';
-		if ( isset( $_GET['url'] ) )        { $pre_url = esc_url_raw( wp_unslash( $_GET['url'] ) ); }
-		elseif ( isset( $_GET['site'] ) )   { $pre_url = esc_url_raw( wp_unslash( $_GET['site'] ) ); }
-		$pre_prenom = isset( $_GET['prenom'] ) ? sanitize_text_field( wp_unslash( $_GET['prenom'] ) ) : '';
+		if ( isset( $_GET['url'] ) )        { $pre_url = ag_site_url_clean( rawurldecode( wp_unslash( $_GET['url'] ) ) ); }
+		elseif ( isset( $_GET['site'] ) )   { $pre_url = ag_site_url_clean( rawurldecode( wp_unslash( $_GET['site'] ) ) ); }
+		$pre_prenom = isset( $_GET['prenom'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['prenom'] ) ) ) : '';
+		$err        = isset( $_GET['err'] ) ? sanitize_key( wp_unslash( $_GET['err'] ) ) : '';
+		$err_txt    = array(
+			'url'    => 'Nous n\'avons pas reconnu l\'adresse de votre site. Écrivez-la simplement, par exemple : monsite.fr',
+			'email'  => 'Votre adresse email semble incomplète. Vérifiez-la : c\'est là que nous envoyons le rapport.',
+			'limite' => 'Vous avez lancé plusieurs audits à la suite. Réessayez dans une heure, ou appelez le 07.44.82.95.16.',
+		);
 		?>
 		<section style="background:linear-gradient(180deg,#0a0a0f 0%,#14141c 100%);color:#fff;padding:80px 24px;min-height:80vh">
 			<div style="max-width:680px;margin:0 auto;text-align:center">
@@ -1018,13 +1075,16 @@ if ( ! function_exists( 'ag_audit_render_form' ) ) {
 				<h1 style="font-family:Georgia,serif;font-size:clamp(2rem,5vw,3.6rem);line-height:1.1;margin:0 0 14px">Audit SEO <em style="background:linear-gradient(135deg,#D4B45C,#F37A1F);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-style:italic">gratuit</em> de votre site</h1>
 				<p style="color:rgba(255,255,255,.75);font-size:1.05rem;line-height:1.6;margin:0 0 36px">Référencement, vitesse, mobile, sécurité <strong>et un score d'accessibilité (RGAA)</strong>, livré sous 30 secondes. Depuis juin 2025, l'accessibilité est obligatoire pour les sites marchands. PDF imprimable.</p>
 
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="text-align:left;display:flex;flex-direction:column;gap:14px;max-width:520px;margin:0 auto">
+				<form id="ag-audit-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="text-align:left;display:flex;flex-direction:column;gap:14px;max-width:520px;margin:0 auto;scroll-margin-top:110px">
 					<input type="hidden" name="action" value="ag_audit_request">
+					<?php if ( $err && isset( $err_txt[ $err ] ) ) : ?>
+					<p role="alert" style="margin:0;padding:14px 16px;background:rgba(192,57,43,.16);border:1px solid #e0705f;border-radius:10px;color:#ffd9d2;font-size:.95rem;line-height:1.5"><?php echo esc_html( $err_txt[ $err ] ); ?></p>
+					<?php endif; ?>
 					<?php wp_nonce_field( 'ag_audit' ); ?>
 					<input type="text" name="hp_field" value="" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 
-					<label style="display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:rgba(255,255,255,.7)">URL de votre site *
-						<input type="url" name="site_url" required value="<?php echo esc_attr( $pre_url ); ?>" placeholder="https://monsite.fr" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
+					<label style="display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:rgba(255,255,255,.7)">Adresse de votre site *
+						<input type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="url" name="site_url" required value="<?php echo esc_attr( $pre_url ); ?>" placeholder="monsite.fr" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
 					</label>
 					<label style="display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:rgba(255,255,255,.7)">Votre prénom
 						<input type="text" name="prenom" value="<?php echo esc_attr( $pre_prenom ); ?>" placeholder="Marc" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
@@ -1032,7 +1092,7 @@ if ( ! function_exists( 'ag_audit_render_form' ) ) {
 					<label style="display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:rgba(255,255,255,.7)">Email *
 						<input type="email" name="email" required placeholder="vous@email.fr" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
 					</label>
-					<label style="display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:rgba(255,255,255,.7)">Téléphone (optionnel — pour un appel de conseil offert)
+					<label style="display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:rgba(255,255,255,.7)">Téléphone (facultatif, pour un appel de conseil offert)
 						<input type="tel" name="phone" placeholder="06 12 34 56 78" style="padding:14px 16px;background:rgba(255,255,255,.06);border:1px solid rgba(212,180,92,.3);border-radius:10px;color:#fff;font-size:1rem">
 					</label>
 					<button type="submit" style="margin-top:8px;padding:18px 36px;background:linear-gradient(135deg,#D4B45C,#F37A1F);color:#0a0a0f;font-weight:800;border:none;border-radius:999px;font-size:1rem;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;box-shadow:0 12px 32px rgba(212,180,92,.35)">📊 Lancer mon audit gratuit →</button>
@@ -1043,8 +1103,38 @@ if ( ! function_exists( 'ag_audit_render_form' ) ) {
 	<?php }
 }
 
+if ( ! function_exists( 'ag_audit_etat_label' ) ) {
+	/** Libellé lisible d'un état de contrôle (le visiteur ne lit pas « warn » ou « fail »). */
+	function ag_audit_etat_label( $status ) {
+		return 'ok' === $status ? 'Bon' : ( 'warn' === $status ? 'À améliorer' : 'À corriger' );
+	}
+}
+
+if ( ! function_exists( 'ag_audit_a_corriger' ) ) {
+	/** Compte les points à corriger d'un audit : array( total, dont critiques ). */
+	function ag_audit_a_corriger( $a ) {
+		$nb = 0; $crit = 0;
+		$listes = array( (array) ( $a['checks'] ?? array() ), (array) ( $a['a11y']['checks'] ?? array() ) );
+		foreach ( $listes as $liste ) {
+			foreach ( $liste as $c ) {
+				if ( 'ok' === ( $c['status'] ?? '' ) ) continue;
+				$nb++;
+				if ( ! empty( $c['critical'] ) && 'fail' === $c['status'] ) $crit++;
+			}
+		}
+		return array( $nb, $crit );
+	}
+}
+
 if ( ! function_exists( 'ag_audit_render_report' ) ) {
-	function ag_audit_render_report( $a, $prenom = '', $aid = '' ) {
+	/* $ctx (facultatif) : le rapport complet payé de « Tester mon site » passe
+	   par ce même rendu. 'paid' change les intitulés (ce n'est pas un rapport
+	   SEO gratuit), 'haut' s'affiche au-dessus du rapport (règlement de la
+	   facture) et 'suite' remplace le bloc de fin (ne jamais renvoyer un client
+	   qui vient de payer vers le test gratuit). */
+	function ag_audit_render_report( $a, $prenom = '', $ctx = array() ) {
+		$ctx   = is_array( $ctx ) ? $ctx : array();
+		$paid  = ! empty( $ctx['paid'] );
 		$score = (int) ( $a['score'] ?? 0 );
 		$color = $score >= 75 ? '#28a745' : ( $score >= 50 ? '#F37A1F' : '#E10F1A' );
 		$verdict = $score >= 75 ? 'Très bon site.' : ( $score >= 50 ? 'Site correct mais améliorable.' : 'Plusieurs points critiques.' );
@@ -1052,14 +1142,20 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 		<section style="background:linear-gradient(180deg,#0a0a0f 0%,#14141c 100%);color:#fff;padding:60px 24px">
 			<div style="max-width:920px;margin:0 auto">
 				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;flex-wrap:wrap;gap:12px">
-					<a href="<?php echo esc_url( strtok( $_SERVER['REQUEST_URI'], '?' ) ); ?>" style="color:#D4B45C;text-decoration:none;font-size:.9rem">← Nouvel audit</a>
+					<a href="<?php echo esc_url( strtok( $_SERVER['REQUEST_URI'], '?' ) ); ?>" style="color:#D4B45C;text-decoration:none;font-size:.9rem"><?php echo $paid ? 'Tester un autre site' : '← Nouvel audit'; ?></a>
 					<button onclick="window.print()" style="padding:10px 20px;background:rgba(212,180,92,.15);border:1px solid #D4B45C;color:#D4B45C;border-radius:8px;font-weight:700;cursor:pointer">🖨️ Imprimer / Sauver en PDF</button>
 				</div>
 
+				<?php if ( ! empty( $ctx['haut'] ) ) echo $ctx['haut']; // phpcs:ignore WordPress.Security.EscapeOutput -- HTML construit et échappé par l'appelant. ?>
+
 				<div style="text-align:center;margin-bottom:40px">
-					<span style="color:rgba(255,255,255,.6);letter-spacing:3px;font-size:.85rem;text-transform:uppercase">Audit SEO · Alliance Groupe</span>
-					<h1 style="font-family:Georgia,serif;font-size:2.2rem;line-height:1.2;margin:14px 0 8px">
-						<?php if ( $prenom ) echo esc_html( $prenom ) . ', voici votre rapport'; else echo 'Votre rapport SEO'; ?>
+					<span style="color:rgba(255,255,255,.6);letter-spacing:3px;font-size:.85rem;text-transform:uppercase"><?php echo $paid ? 'Rapport d\'audit complet · Alliance Groupe' : 'Audit SEO · Alliance Groupe'; ?></span>
+					<h1 style="font-family:Georgia,serif;font-size:clamp(1.6rem,6vw,2.2rem);line-height:1.2;margin:14px 0 8px">
+						<?php
+						if ( $paid ) { echo $prenom ? esc_html( $prenom ) . ', voici votre rapport complet' : 'Votre rapport d\'audit complet'; }
+						elseif ( $prenom ) { echo esc_html( $prenom ) . ', voici votre rapport'; }
+						else { echo 'Votre rapport SEO'; }
+						?>
 					</h1>
 					<p style="color:rgba(255,255,255,.7);margin:0">Pour <strong style="color:#D4B45C"><?php echo esc_html( $a['url'] ); ?></strong> · <?php echo wp_date( 'd/m/Y', $a['ts'] ?? time() ); ?></p>
 				</div>
@@ -1085,7 +1181,7 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 				if ( $a11y && ! empty( $a11y['checks'] ) ) :
 					$as   = (int) ( $a11y['score'] ?? 0 );
 					$acol = $as >= 75 ? '#28a745' : ( $as >= 50 ? '#F37A1F' : '#E10F1A' );
-					$averdict = $as >= 75 ? 'Accessibilité globalement respectée.' : ( $as >= 50 ? 'Accessibilité partielle — des écarts à corriger.' : 'Accessibilité insuffisante (obligation légale EAA pour les sites marchands).' );
+					$averdict = $as >= 75 ? 'Accessibilité globalement respectée.' : ( $as >= 50 ? 'Accessibilité partielle : des écarts à corriger.' : 'Accessibilité insuffisante (obligation légale EAA pour les sites marchands).' );
 				?>
 				<div style="display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 0 44px;padding:22px;background:rgba(255,255,255,.03);border:1px solid rgba(212,180,92,.22);border-radius:16px">
 					<div style="position:relative;width:120px;height:120px;flex:0 0 auto">
@@ -1116,7 +1212,7 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 						<div style="background:rgba(255,255,255,.03);border-left:3px solid <?php echo esc_attr( $col ); ?>;padding:14px 18px;border-radius:8px">
 							<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:6px">
 								<strong style="color:#fff;font-size:1rem"><?php echo $ico; ?> <?php echo esc_html( $c['name'] ); ?></strong>
-								<span style="color:<?php echo esc_attr( $col ); ?>;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1px"><?php echo esc_html( $c['status'] ); ?></span>
+								<span style="color:<?php echo esc_attr( $col ); ?>;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;flex:0 0 auto"><?php echo esc_html( ag_audit_etat_label( $c['status'] ) ); ?></span>
 							</div>
 							<p style="color:rgba(255,255,255,.78);font-size:.9rem;margin:0 0 4px"><?php echo esc_html( $c['msg'] ); ?></p>
 							<?php if ( ! empty( $c['advice'] ) ) : ?>
@@ -1136,7 +1232,7 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 							<div style="background:rgba(255,255,255,.03);border-left:3px solid <?php echo esc_attr( $col ); ?>;padding:14px 18px;border-radius:8px">
 								<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:6px">
 									<strong style="color:#fff;font-size:1rem"><?php echo $ico; ?> <?php echo esc_html( $c['name'] ); ?></strong>
-									<span style="color:<?php echo esc_attr( $col ); ?>;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1px"><?php echo esc_html( $c['status'] ); ?></span>
+									<span style="color:<?php echo esc_attr( $col ); ?>;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;flex:0 0 auto"><?php echo esc_html( ag_audit_etat_label( $c['status'] ) ); ?></span>
 								</div>
 								<p style="color:rgba(255,255,255,.78);font-size:.9rem;margin:0 0 4px"><?php echo esc_html( $c['msg'] ); ?></p>
 								<?php if ( ! empty( $c['advice'] ) ) : ?>
@@ -1148,41 +1244,56 @@ if ( ! function_exists( 'ag_audit_render_report' ) ) {
 				<?php endif; ?>
 
 				<?php
-				/* FLÈCHE PRIORITAIRE — la vente la plus facile : le Diagnostic Expert 24h,
-				   payé en ligne d'avance, sans contrat ni rendez-vous (demande Fabrice 20/12). */
-				$deep = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'deep_price' ) : 0;
-				$diag_url = $aid ? add_query_arg( array( 'aid' => $aid, 'expert' => '1' ), home_url( '/tester-mon-site' ) ) : home_url( '/tester-mon-site' );
-				?>
-				<div style="margin-top:50px;padding:30px;background:linear-gradient(135deg,rgba(225,15,26,.12) 0%,rgba(20,20,22,.6) 100%);border:2px solid rgba(225,15,26,.45);border-radius:16px;text-align:center">
-					<div style="display:inline-block;padding:5px 13px;background:rgba(225,15,26,.18);border:1px solid rgba(225,15,26,.5);border-radius:999px;color:#ff6b6b;font-size:.72rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">⚡ Le plus rapide</div>
-					<h3 style="font-family:Georgia,serif;font-size:1.6rem;margin:0 0 10px;color:#fff">Le Diagnostic Expert 24h</h3>
-					<p style="color:rgba(255,255,255,.8);margin:0 0 22px">Un audit de sécurité approfondi (sur mandat), livré sous 24h avec le plan de correction chiffré. Paiement en ligne, sans rendez-vous.</p>
-					<a href="<?php echo esc_url( $diag_url ); ?>" style="display:inline-block;padding:16px 34px;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;border-radius:999px;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-size:.95rem">🔬 Commander le Diagnostic Expert 24h<?php echo $deep > 0 ? ' — ' . esc_html( number_format_i18n( $deep, 0 ) ) . ' €' : ''; ?> →</a>
-				</div>
-
-				<?php
-				/* Routage vers la VENTE (secondaire) : si l'accessibilité est faible, on propose
+				/* Routage vers la VENTE : si l'accessibilité est faible, on propose
 				   directement l'offre de mise en conformité (le filon), sinon les
 				   packs habituels. L'offre vit dans ag_accessibilite_offre(). */
 				$a11y_low = ( isset( $a['a11y']['score'] ) && (int) $a['a11y']['score'] < 70 );
-				if ( $a11y_low && function_exists( 'ag_accessibilite_offre' ) ) :
+				if ( ! empty( $ctx['suite'] ) ) :
+					echo $ctx['suite']; // phpcs:ignore WordPress.Security.EscapeOutput -- HTML construit et échappé par l'appelant.
+				elseif ( $a11y_low && function_exists( 'ag_accessibilite_offre' ) ) :
 					$off = ag_accessibilite_offre();
 				?>
 				<div style="margin-top:50px;padding:30px;background:linear-gradient(135deg,rgba(212,180,92,.10) 0%,rgba(20,20,22,.6) 100%);border:2px solid rgba(212,180,92,.4);border-radius:16px;text-align:center">
 					<h3 style="font-family:Georgia,serif;font-size:1.6rem;margin:0 0 10px;color:#fff">On met votre site en conformité ?</h3>
 					<p style="color:rgba(255,255,255,.8);margin:0 0 6px"><?php echo esc_html( $off['desc'] ); ?></p>
 					<p style="color:#D4B45C;font-weight:800;margin:0 0 22px"><?php echo esc_html( $off['nom'] . ' · ' . $off['prix'] . ' · ' . $off['delai'] ); ?></p>
-					<a href="<?php echo esc_url( $off['url'] ); ?>" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#D4B45C,#F37A1F);color:#0a0a0f;font-weight:800;border-radius:999px;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-size:.9rem"><?php echo $off['payable'] ? 'Mettre mon site en conformité →' : 'Demander un devis de mise en conformité →'; ?></a>
+					<a href="<?php echo esc_url( $off['url'] ); ?>" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#D4B45C,#F37A1F);color:#0a0a0f;font-weight:800;border-radius:999px;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-size:.9rem"><?php echo $off['payable'] ? 'Mettre mon site en conformité' : 'Demander un devis de mise en conformité'; ?></a>
 				</div>
-				<?php else : ?>
-				<div style="margin-top:50px;padding:30px;background:linear-gradient(135deg,rgba(212,180,92,.10) 0%,rgba(20,20,22,.6) 100%);border:2px solid rgba(212,180,92,.4);border-radius:16px;text-align:center">
-					<h3 style="font-family:Georgia,serif;font-size:1.6rem;margin:0 0 10px;color:#fff">Envie qu'on s'en occupe ?</h3>
-					<p style="color:rgba(255,255,255,.8);margin:0 0 22px">On corrige tous ces points, on optimise votre site et on vous remet un PDF de suivi sous 7 jours.</p>
-					<a href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>" style="display:inline-block;padding:14px 32px;background:linear-gradient(135deg,#D4B45C,#F37A1F);color:#0a0a0f;font-weight:800;border-radius:999px;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-size:.9rem">Voir nos packs →</a>
+				<?php else :
+					list( $nb_pts, $nb_crit ) = ag_audit_a_corriger( $a );
+					$secu = ( (int) ( $a['critical'] ?? 0 ) > 0 );
+					if ( 0 === $nb_pts ) {
+						$cta_titre = 'Votre site est sain';
+						$cta_texte = 'Aucun point à corriger sur ce contrôle. Pour aller plus loin (plus de visites, plus de demandes), parlons-en.';
+						$cta_lien  = home_url( '/contact' );
+						$cta_bouton = 'Nous écrire';
+					} elseif ( $secu ) {
+						$cta_titre = $nb_pts . ' point' . ( $nb_pts > 1 ? 's' : '' ) . ' à corriger, dont ' . $nb_crit . ' critique' . ( $nb_crit > 1 ? 's' : '' );
+						$cta_texte = 'Un point critique touche la sécurité de votre site. Le test de sécurité est gratuit et reprend votre adresse : vous voyez ce qui est exposé et comment le fermer.';
+						$cta_lien  = add_query_arg( 'url', rawurlencode( (string) $a['url'] ), home_url( '/tester-mon-site/' ) );
+						$cta_bouton = 'Tester la sécurité de mon site';
+					} else {
+						$cta_titre = $nb_pts . ' point' . ( $nb_pts > 1 ? 's' : '' ) . ' à corriger sur votre site';
+						$cta_texte = 'Nous corrigeons ces points sur votre site actuel, sans le refaire, et nous vous remettons le même rapport après correction pour que vous voyiez la différence.';
+						/* Le formulaire s'ouvre déjà rempli : adresse du site, nombre de
+						   points et score. Le visiteur n'a rien à retaper. */
+						$cta_lien  = add_query_arg( array(
+							'audit' => rawurlencode( (string) $a['url'] ),
+							'pts'   => (int) $nb_pts,
+							'score' => (int) ( $a['score'] ?? 0 ),
+						), home_url( '/contact/' ) ) . '#ag-contact-form';
+						$cta_bouton = 'Faire corriger ces points';
+					}
+				?>
+				<div class="ag-audit-cta" style="margin-top:50px;padding:30px 20px;background:linear-gradient(135deg,rgba(212,180,92,.10) 0%,rgba(20,20,22,.6) 100%);border:2px solid rgba(212,180,92,.4);border-radius:16px;text-align:center">
+					<h3 style="font-family:Georgia,serif;font-size:clamp(1.25rem,4.5vw,1.6rem);margin:0 0 10px;color:#fff"><?php echo esc_html( $cta_titre ); ?></h3>
+					<p style="color:rgba(255,255,255,.8);margin:0 auto 22px;max-width:620px;line-height:1.55"><?php echo esc_html( $cta_texte ); ?></p>
+					<a href="<?php echo esc_url( $cta_lien ); ?>" style="display:inline-block;padding:14px 28px;background:linear-gradient(135deg,#D4B45C,#F37A1F);color:#0a0a0f;font-weight:800;border-radius:999px;text-decoration:none;letter-spacing:1px;text-transform:uppercase;font-size:.9rem;max-width:100%;box-sizing:border-box"><?php echo esc_html( $cta_bouton ); ?></a>
 				</div>
 				<?php endif; ?>
+				<p class="ag-audit-tel" style="text-align:center;margin:22px 0 0;color:rgba(255,255,255,.8);font-size:1rem;line-height:1.6">Une question sur ce rapport ? Appelez le <a href="tel:+33744829516" style="display:inline-block;padding:12px 6px;color:#D4B45C;font-weight:800;text-decoration:none;white-space:nowrap">07 44 82 95 16</a></p>
 			</div>
 		</section>
-		<style>@media print { body { background:#fff!important;color:#000!important } section { background:#fff!important;color:#000!important } a, button { display:none!important } h1,h2,h3,strong { color:#000!important } div, p { color:#222!important } }</style>
+		<style>@media print { .ag-audit-tel a { display:inline!important;color:#000!important } body { background:#fff!important;color:#000!important } section { background:#fff!important;color:#000!important } a, button { display:none!important } h1,h2,h3,strong { color:#000!important } div, p { color:#222!important } }</style>
 	<?php }
 }

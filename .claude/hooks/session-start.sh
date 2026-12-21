@@ -34,6 +34,18 @@ echo "Rappel : sur Claude Code web, le conteneur est neuf a chaque session."
 echo "Seul ce qui est COMMITE + POUSSE survit. Pense a pousser avant de fermer."
 echo
 
+# --- Modules du theme : alerte immediate si l'un d'eux est eteint -------------
+if [ -f scripts/check-modules.sh ]; then
+	if ! MODS_OUT="$(bash scripts/check-modules.sh 2>&1)"; then
+		echo "## 🚨 MODULES ETEINTS : A RALLUMER AVANT TOUT AUTRE TRAVAIL (regle de Fabrice : toujours operationnel)"
+		echo "${MODS_OUT}"
+		echo
+	else
+		echo "## Modules du theme : ${MODS_OUT}"
+		echo
+	fi
+fi
+
 # --- Derniers commits ---------------------------------------------------------
 echo "## Derniers commits"
 git log --oneline -8 2>/dev/null || echo "(pas d'historique)"
@@ -61,6 +73,22 @@ if [ -f .AG_FOCUS ]; then
 	echo
 fi
 
+# --- Regles de conception permanentes (tous supports) ------------------------
+if [ -f REGLES-CONCEPTION.md ]; then
+	echo "## REGLES DE CONCEPTION (REGLES-CONCEPTION.md) : LOI, a appliquer a chaque travail d'interface"
+	cat REGLES-CONCEPTION.md
+	echo
+fi
+
+# --- Cartographie + journal (memoire longue du projet) -----------------------
+if [ -f CARTOGRAPHIE.md ]; then
+	echo "## Cartographie (CARTOGRAPHIE.md) : LIRE EN ENTIER, puis ajouter une ligne au journal pour TOUT changement"
+	sed -n '1,4p' CARTOGRAPHIE.md
+	echo "Derniers jalons du journal :"
+	awk '/^## Journal/{f=1;next} f && /^- /{print; if(++n>=6) exit}' CARTOGRAPHIE.md 2>/dev/null || true
+	echo
+fi
+
 # --- Reprise rapide depuis HANDOFF.md ----------------------------------------
 if [ -f HANDOFF.md ]; then
 	echo "## Reprise rapide (en-tete HANDOFF.md)"
@@ -71,4 +99,4 @@ if [ -f HANDOFF.md ]; then
 fi
 echo
 
-echo "===== FIN REPRISE — mets a jour HANDOFF.md avant de fermer la session ====="
+echo "===== FIN REPRISE — mets a jour CARTOGRAPHIE.md (journal) et HANDOFF.md avant de fermer la session ====="

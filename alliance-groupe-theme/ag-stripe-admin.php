@@ -99,6 +99,19 @@ add_action( 'admin_init', function () {
 			'description' => 'lien de paiement en mode ABONNEMENT mensuel.',
 		),
 	);
+	// Montant réellement encaissé par le lien Premium collé (vide = jamais confirmé).
+	register_setting(
+		'ag_stripe_config',
+		'ag_stripe_business_amount',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => function ( $v ) {
+				$v = trim( str_replace( ',', '.', (string) $v ) );
+				return ( is_numeric( $v ) && (float) $v > 0 ) ? (string) ( 0 + $v ) : '';
+			},
+			'default'           => '',
+		)
+	);
 	foreach ( $fields as $key => $meta ) {
 		register_setting(
 			'ag_stripe_config',
@@ -209,6 +222,42 @@ function ag_stripe_admin_render() {
 							Lien Stripe de la licence <strong>Premium (<?php echo (int) $ag_pp; ?>€)</strong> — utilisé par le créateur de site et les fiches métier.<br>
 							<?php echo $state_badge( $business ); // phpcs:ignore ?>
 						</p>
+						<p style="margin:10px 0 4px;">
+							<label for="ag_stripe_business_amount"><strong>Montant encaissé par ce lien (€)</strong></label>
+							<input type="text" inputmode="decimal" name="ag_stripe_business_amount" id="ag_stripe_business_amount"
+								value="<?php echo esc_attr( (string) get_option( 'ag_stripe_business_amount', '' ) ); ?>"
+								class="small-text" placeholder="<?php echo (int) $ag_pp; ?>">
+						</p>
+						<p class="description">Ouvrez le lien collé, lisez le prix sur la page de paiement et recopiez-le ici. Tant que ce montant n'est pas égal au prix affiché sur le site (<?php echo (int) $ag_pp; ?> €), le lien collé n'est pas utilisé.</p>
+						<?php
+						if ( function_exists( 'ag_premium_pay_state' ) ) {
+							$ag_ps  = ag_premium_pay_state();
+							$ag_ok  = in_array( $ag_ps['source'], array( 'regle', 'paypal' ), true );
+							$ag_col = $ag_ok ? '#1a7f37' : '#b32d2e';
+							$ag_mt  = rtrim( rtrim( number_format( (float) $ag_ps['amount'], 2, ',', '' ), '0' ), ',' );
+							echo '<div style="margin-top:10px;padding:10px 14px;background:#fff;border:1px solid #ccd0d4;border-left:4px solid ' . esc_attr( $ag_col ) . ';max-width:640px;">';
+							echo '<strong style="color:' . esc_attr( $ag_col ) . ';">' . ( $ag_ok ? 'OK' : 'BLOQUÉ' ) . '</strong>, ';
+							if ( 'regle' === $ag_ps['source'] ) {
+								echo 'le bouton « Premium, ' . (int) $ag_pp . ' € » ouvre le lien collé, confirmé à ' . esc_html( $ag_mt ) . ' €.';
+							} elseif ( 'paypal' === $ag_ps['source'] ) {
+								if ( $ag_ps['amount'] > 0 ) {
+									echo 'le lien collé encaisse ' . esc_html( $ag_mt ) . ' € alors que le site affiche ' . (int) $ag_pp . ' € : il est mis de côté. ';
+								} elseif ( 'STRIPE_PLACEHOLDER' !== $business && '' !== $business ) {
+									echo 'le montant du lien collé n\'a jamais été confirmé : il est mis de côté. ';
+								}
+								echo 'Le bouton « Premium, ' . (int) $ag_pp . ' € » ouvre un lien PayPal fabriqué tout seul à ' . (int) $ag_pp . ' €, vers ' . esc_html( (string) get_option( 'ag_paypal_email', '' ) ) . '. ';
+								echo '<a href="' . esc_url( $ag_ps['url'] ) . '" target="_blank" rel="noopener">Ouvrir pour vérifier le montant</a>.';
+								echo '<br>Pour revenir au lien collé : créez un lien à ' . (int) $ag_pp . ' €, collez-le ci-dessus et écrivez ' . (int) $ag_pp . ' dans « Montant encaissé par ce lien ». Pour vendre plus cher : changez le prix dans Pilotage, Licences PayPal.';
+							} elseif ( 'ecart' === $ag_ps['source'] ) {
+								echo 'le site affiche ' . (int) $ag_pp . ' € mais le lien collé encaisse ' . esc_html( $ag_mt ) . ' €, et aucun lien PayPal ne peut être fabriqué. À faire : renseignez l\'email PayPal de réception dans Pilotage, PayPal auto (mode Live), ou collez un lien à ' . (int) $ag_pp . ' €.';
+							} elseif ( 'nonverifie' === $ag_ps['source'] ) {
+								echo 'le montant du lien collé n\'a jamais été confirmé et aucun lien PayPal ne peut être fabriqué : le bouton ouvre le lien collé tel quel. À faire : ouvrez ce lien, lisez le prix, et écrivez-le dans « Montant encaissé par ce lien ».';
+							} else {
+								echo 'aucun paiement en ligne pour le Premium : le bouton renvoie vers le formulaire de contact. À faire : renseignez l\'email PayPal de réception dans Pilotage, PayPal auto, ou collez un lien de paiement à ' . (int) $ag_pp . ' €.';
+							}
+							echo '</div>';
+						}
+						?>
 					</td>
 				</tr>
 				<tr>

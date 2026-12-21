@@ -30,6 +30,7 @@ if ( ! function_exists( 'ag_funnel_etapes' ) ) {
 		return array(
 			'sourced'    => 'Prospects repérés',
 			'sent'       => 'Mails envoyés',
+			'clicked'    => 'Clics sur la maquette',
 			'interested' => 'Intéressés',
 			'client'     => 'Clients',
 			'signed'     => 'Contrats signés',
@@ -247,6 +248,8 @@ if ( ! function_exists( 'ag_funnel_render' ) ) {
 			echo '<tr><th style="text-align:left">' . esc_html( $et[ $st ] ) . '</th><td><strong>' . esc_html( (string) $n ) . '</strong>' . $pct . '</td></tr>';
 			if ( 'refused' !== $st ) { $prev = $n; }
 		}
+		// Hors entonnoir (on peut répondre sans cliquer) : les clics sur la maquette envoyée par Hugo.
+		echo '<tr><th style="text-align:left">' . esc_html( $et['clicked'] ?? 'Clics sur la maquette' ) . '</th><td><strong>' . esc_html( (string) (int) ( $a['count']['clicked'] ?? 0 ) ) . '</strong> <span style="color:#666">(prospects à rappeler en premier)</span></td></tr>';
 		echo '<tr><th style="text-align:left">CA signé</th><td><strong>' . esc_html( number_format_i18n( $a['ca_signe'], 0 ) ) . ' €</strong></td></tr>';
 		echo '<tr><th style="text-align:left">CA encaissé</th><td>' . esc_html( number_format_i18n( $a['ca_paye'], 0 ) ) . ' €</td></tr>';
 		echo '</tbody></table>';

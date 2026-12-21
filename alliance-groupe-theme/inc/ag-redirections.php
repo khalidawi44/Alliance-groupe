@@ -28,6 +28,11 @@ if ( ! function_exists( 'ag_redirections' ) ) {
 			'programme-racines' => '/ambassadeurs',
 			'jeune-avocat'      => '/wordpress-avocat',
 			'guide-avocat'      => '/wordpress-avocat',
+			// Conditions de vente : elles vivent dans la page Mentions légales.
+			'cgv'                             => '/mentions-legales/#cgv',
+			'conditions-generales-de-vente'   => '/mentions-legales/#cgv',
+			'conditions'                      => '/mentions-legales/#cgv',
+			'politique-de-confidentialite'    => '/confidentialite',
 		);
 	}
 }
@@ -96,4 +101,11 @@ if ( file_exists( $ag_herotypo_mod ) ) {
 $ag_videopres_mod = get_stylesheet_directory() . '/inc/ag-video-presentation.php';
 if ( file_exists( $ag_videopres_mod ) ) {
 	require_once $ag_videopres_mod;
+}
+
+// ── Accueil : avis Google (étoiles réparées + bloc sobre quand l'API ne renvoie
+//    aucun avis lisible). N'invente jamais d'avis. Voir CARTOGRAPHIE.md.
+$ag_accueil_avis_mod = get_stylesheet_directory() . '/inc/ag-accueil-avis.php';
+if ( file_exists( $ag_accueil_avis_mod ) ) {
+	require_once $ag_accueil_avis_mod;
 }
