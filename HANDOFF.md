@@ -1,7 +1,7 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-21 — branche de travail : `claude/gallant-turing-zuj41h` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-21 — branche de travail : `main` (tampon auto à chaque commit).
 
 > **21/12 : le client qui commandait le rapport complet à 49 € lisait « Audit SEO », n'avait pas de bouton pour payer à l'écran, et la fin du rapport le renvoyait vers le test gratuit.** Corrigé dans `inc/ag-tester.php` et `inc/ag-audit-seo.php` : bouton « Régler ma facture, 49 € » à l'écran après la commande, fin du rapport en 3 cartes (correction, Diagnostic Expert 290 €, abonnement Protection 59 € par mois), facture sans SIRET provisoire ni « TTC », bloc rouge du test sans fausse urgence. Commit sur `main`. À faire par Fabrice : SYNC du thème, puis Réglages, Tester / Audit, ligne « Facture du rapport complet » : si BLOQUÉ, remplir le SIRET. Non vérifié ce jour : l'état en ligne (le serveur a répondu 429 à mes contrôles), un vrai paiement. Détail : journal du 21/12 dans `CARTOGRAPHIE.md`.
 >

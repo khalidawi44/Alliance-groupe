@@ -684,7 +684,7 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn, $typ
 		wp_mail( $to, 'Alliance Groupe — votre certificat de sécurité est débloqué', $body, array( 'Content-Type: text/html; charset=UTF-8' ) );
 	}
 	// 5) Notif interne (Fabrice).
-	$admin = apply_filters( 'ag_calendar_notify_email', get_option( 'admin_email' ) );
+	$admin = apply_filters( 'ag_calendar_notify_email', 'advise.alliance.group@gmail.com' );
 	wp_mail( $admin, '💰 Rapport payé (PayPal) — ' . $cert, "Paiement reçu : {$amount} €" . ( $to ? " de {$to}" : '' ) . "\nCertificat débloqué : {$cert}\nTransaction PayPal : {$txn}" );
 	if ( function_exists( 'ag_push' ) ) { ag_push( '💰 Rapport payé', $cert . ( $to ? ' → ' . $to : '' ) . ' (' . $amount . ' €)' ); }
 }, 10, 5 );
@@ -854,6 +854,40 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 	}
 }
 
+if ( ! function_exists( 'ag_rap_type_of' ) ) {
+	/** Résout le TYPE d'un finding depuis son nom. Les points SEO / performance
+	 *  sont reconnus AVANT le repli « info » : ils ne doivent JAMAIS être
+	 *  présentés comme une fuite d'information ni facturés comme une faille. */
+	function ag_rap_type_of( $name, $type = '' ) {
+		$known = array( 'rce', 'sqli', 'lfi', 'ssrf', 'idor', 'enum', 'xss', 'xssr', 'upload', 'xxe', 'ssti', 'auth', 'info', 'leak', 'cookies', 'cors', 'cve', 'headers', 'tls', 'email', 'rgpd', 'perf', 'seo', 'dns' );
+		$t = sanitize_key( (string) $type );
+		if ( in_array( $t, $known, true ) ) { return $t; }
+		$n = mb_strtolower( (string) $name );
+		// Qualité / SEO / accessibilité (HORS sécurité) — testé en premier.
+		if ( preg_match( '#m[ée]ta.?description|open.?graph|partage social|donn[ée]es structur|schema|sitemap|robots\.txt|balise title|titre de page|viewport|r[ée]f[ée]rencement|canonical|hreflang|indexnow|attribut alt|balise alt|images? sans alt|hi[ée]rarchie des titres|balises? h[1-6]#u', $n ) ) { return 'seo'; }
+		if ( false === strpos( $n, 'breach' ) && preg_match( '#performance|compression|\bcache\b|gzip|brotli|poids|page lourde|minif|lazy|\bcdn\b|temps de chargement#u', $n ) ) { return 'perf'; }
+		if ( preg_match( '#injection sql|\bsqli\b#u', $n ) ) { return 'sqli'; }
+		if ( preg_match( '#xxe|entit[ée] externe#u', $n ) ) { return 'xxe'; }
+		if ( false !== strpos( $n, 'xss' ) ) { return 'xss'; }
+		if ( preg_match( '#mot de passe|identifiant|compromis|pwned|hibp#u', $n ) ) { return 'leak'; }
+		if ( preg_match( '#lecture de fichiers|traversal|\blfi\b#u', $n ) ) { return 'lfi'; }
+		if ( preg_match( '#\brce\b|ex[ée]cution de code|command#u', $n ) ) { return 'rce'; }
+		if ( false !== strpos( $n, 'ssrf' ) ) { return 'ssrf'; }
+		if ( preg_match( '#en-t[êe]te|header#u', $n ) ) { return 'headers'; }
+		if ( preg_match( '#rgpd|conformit[ée]#u', $n ) ) { return 'rgpd'; }
+		if ( preg_match( '#dmarc|spf|dkim|usurpation|e-?mail#u', $n ) ) { return 'email'; }
+		if ( false !== strpos( $n, 'seo' ) ) { return 'seo'; }
+		if ( false !== strpos( $n, 'cookie' ) ) { return 'cookies'; }
+		if ( false !== strpos( $n, 'cors' ) ) { return 'cors'; }
+		if ( preg_match( '#contenu mixte|https|\btls\b|en clair|non chiffr#u', $n ) ) { return 'tls'; }
+		if ( preg_match( '#\bcve\b|vuln[ée]rab|extension|th[èe]me#u', $n ) ) { return 'cve'; }
+		if ( preg_match( '#[ée]num[ée]ration|comptes#u', $n ) ) { return 'enum'; }
+		if ( preg_match( '#upload|t[ée]l[ée]versement|fichier non filtr#u', $n ) ) { return 'upload'; }
+		if ( preg_match( '#dnssec|caa#u', $n ) ) { return 'dns'; }
+		return 'info';
+	}
+}
+
 if ( ! function_exists( 'ag_rap_novice_info' ) ) {
 	/** Texte client « Ce que c'est / Le risque / Recommandation » par faille — MÊMES textes que l'assistant. */
 	function ag_rap_novice_info( $name, $type = '', $rem_in = '' ) {
@@ -948,20 +982,7 @@ if ( ! function_exists( 'ag_rap_render_client_html' ) ) {
 			if ( $s >= 4 ) { return array( 'Moyen', '#d97706' ); }
 			return array( 'Faible', '#2563eb' );
 		};
-		$worst = 0; foreach ( $F as $f ) { $worst = max( $worst, (float) ( $f['score'] ?? 0 ) ); }
-		$ws = $sev( $worst );
 		$e = function ( $x ) { return function_exists( 'esc_html' ) ? esc_html( $x ) : htmlspecialchars( (string) $x, ENT_QUOTES ); };
-		$h  = '<p style="color:#141414;font-size:14px"><b>' . count( $F ) . ' point(s) de sécurité relevé(s)</b> &mdash; gravité maximale : <b style="color:' . $ws[1] . '">' . $e( $ws[0] ) . '</b>. Voici ce que nous avons trouvé et ce que cela signifie concrètement pour vous.</p>';
-		foreach ( $F as $f ) {
-			$s  = $sev( $f['score'] ?? 0 );
-			$nv = ag_rap_novice_info( (string) ( $f['name'] ?? '' ), (string) ( $f['type'] ?? '' ), (string) ( $f['rem'] ?? '' ) );
-			$h .= '<div style="border:1px solid #eee;border-left:5px solid ' . $s[1] . ';border-radius:8px;padding:12px 14px;margin:12px 0">'
-				. '<div style="font-weight:800;color:' . $s[1] . '">' . $e( $s[0] ) . ' &mdash; ' . $e( $f['name'] ?? '' ) . '</div>'
-				. '<div style="font-size:13.5px;color:#222;margin-top:5px"><b>Ce que c\'est :</b> ' . $e( $nv['r'] ) . '</div>'
-				. '<div style="font-size:13.5px;color:#222;margin-top:3px"><b>Le risque pour vous :</b> ' . $e( $nv['i'] ) . '</div>'
-				. '<div style="font-size:13.5px;color:#0a7a3f;margin-top:3px"><b>Notre recommandation :</b> ' . $e( $nv['rem'] ) . '</div></div>';
-		}
-		// Devis de remédiation (MÊME barème que Réglages / l'assistant).
 		$px = function_exists( 'ag_aa_prices' ) ? ag_aa_prices() : array( 'critique' => 900, 'eleve' => 500, 'moyen' => 250, 'faible' => 90 );
 		$price = function ( $s ) use ( $px ) {
 			$s = (float) $s;
@@ -970,15 +991,75 @@ if ( ! function_exists( 'ag_rap_render_client_html' ) ) {
 			if ( $s >= 4 ) { return (int) $px['moyen']; }
 			return (int) $px['faible'];
 		};
-		$tot = 0;
-		$h .= '<h3 style="color:#141414;border-top:2px solid #eee;padding-top:16px;margin:18px 0 8px">Devis de remédiation</h3>';
-		$h .= '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f4f5f7"><th style="text-align:left;padding:8px">Correctif</th><th style="text-align:left;padding:8px">Gravité</th><th style="text-align:right;padding:8px">Prix</th></tr></thead><tbody>';
+		// Classement HONNÊTE : on sépare les vraies failles de sécurité des points
+		// SEO / performance (qui ne sont PAS des failles). Une « faille connue (CVE) »
+		// sans preuve (ni identifiant CVE ni score CVSS) est ramenée à une simple
+		// mise à jour d'hygiène, pas une vulnérabilité confirmée.
+		$secF = array(); $qualF = array();
 		foreach ( $F as $f ) {
-			$s = $sev( $f['score'] ?? 0 ); $p = $price( $f['score'] ?? 0 ); $tot += $p;
-			$h .= '<tr style="border-bottom:1px solid #eee"><td style="padding:8px">' . $e( $f['name'] ?? '' ) . '</td><td style="padding:8px;color:' . $s[1] . ';font-weight:700">' . $e( $s[0] ) . '</td><td style="padding:8px;text-align:right;white-space:nowrap">' . number_format_i18n( $p ) . ' €</td></tr>';
+			$name  = (string) ( $f['name'] ?? '' );
+			$ty    = function_exists( 'ag_rap_type_of' ) ? ag_rap_type_of( $name, (string) ( $f['type'] ?? '' ) ) : (string) ( $f['type'] ?? '' );
+			$score = (float) ( $f['score'] ?? 0 );
+			$cvss  = trim( (string) ( $f['cvss'] ?? '' ) );
+			if ( 'cve' === $ty && '' === $cvss && ! preg_match( '#cve-\d{4}-\d+#i', $name ) ) {
+				$ty = 'maj';
+				if ( $score > 3 ) { $score = 3; }
+			}
+			$row = array( 'name' => $name, 'type' => $ty, 'score' => $score, 'rem' => (string) ( $f['rem'] ?? '' ) );
+			if ( in_array( $ty, array( 'seo', 'perf' ), true ) ) { $qualF[] = $row; } else { $secF[] = $row; }
 		}
-		$h .= '<tr><td colspan="2" style="padding:11px 8px;text-align:right;font-weight:800">Total remédiation</td><td style="padding:11px 8px;text-align:right;font-weight:900;color:#F37A1F;white-space:nowrap">' . number_format_i18n( $tot ) . ' €</td></tr></tbody></table>';
-		$h .= '<p style="font-size:11px;color:#888;margin-top:6px">Devis indicatif, valable 30 jours. Correctifs appliqués par Alliance Groupe, re-test inclus.</p>';
+		usort( $secF, function ( $a, $b ) { return ( (float) $b['score'] ) <=> ( (float) $a['score'] ); } );
+		usort( $qualF, function ( $a, $b ) { return ( (float) $b['score'] ) <=> ( (float) $a['score'] ); } );
+		$h = '';
+		if ( $secF ) {
+			$worst = 0; foreach ( $secF as $f ) { $worst = max( $worst, (float) $f['score'] ); }
+			$ws = $sev( $worst );
+			$h .= '<p style="color:#141414;font-size:14px"><b>' . count( $secF ) . ' point(s) de sécurité relevé(s)</b> &mdash; gravité maximale : <b style="color:' . $ws[1] . '">' . $e( $ws[0] ) . '</b>. Voici ce que nous avons trouvé et ce que cela signifie concrètement pour vous.</p>';
+		} else {
+			$h .= '<p style="color:#0a7a3f;font-size:14px"><b>Aucune faille de sécurité n\'a été relevée.</b> Les points ci-dessous relèvent du référencement et de la performance (hors sécurité).</p>';
+		}
+		foreach ( $secF as $f ) {
+			$s = $sev( $f['score'] );
+			if ( 'maj' === $f['type'] ) {
+				$nv = array(
+					'r'   => 'Un composant (extension ou thème) n\'est pas à la toute dernière version.',
+					'i'   => 'Aucune vulnérabilité publique n\'est confirmée par nos sources ; la mise à jour est une mesure d\'hygiène préventive.',
+					'rem' => ( '' !== trim( (string) $f['rem'] ) ) ? (string) $f['rem'] : 'Mettre à jour le composant et activer les mises à jour automatiques.',
+				);
+			} else {
+				$nv = ag_rap_novice_info( (string) $f['name'], (string) $f['type'], (string) $f['rem'] );
+			}
+			$h .= '<div style="border:1px solid #eee;border-left:5px solid ' . $s[1] . ';border-radius:8px;padding:12px 14px;margin:12px 0">'
+				. '<div style="font-weight:800;color:' . $s[1] . '">' . $e( $s[0] ) . ' &mdash; ' . $e( $f['name'] ) . '</div>'
+				. '<div style="font-size:13.5px;color:#222;margin-top:5px"><b>Ce que c\'est :</b> ' . $e( $nv['r'] ) . '</div>'
+				. '<div style="font-size:13.5px;color:#222;margin-top:3px"><b>Le risque pour vous :</b> ' . $e( $nv['i'] ) . '</div>'
+				. '<div style="font-size:13.5px;color:#0a7a3f;margin-top:3px"><b>Notre recommandation :</b> ' . $e( $nv['rem'] ) . '</div></div>';
+		}
+		// HORS sécurité : qualité / SEO / performance (jamais facturé comme une faille).
+		if ( $qualF ) {
+			$h .= '<h3 style="color:#475569;border-top:2px solid #eee;padding-top:16px;margin:18px 0 8px">Qualité &amp; SEO (hors sécurité)</h3>';
+			$h .= '<p style="font-size:12.5px;color:#555;margin:0 0 6px">Ces points n\'affectent pas la sécurité du site. Ils concernent la visibilité (SEO) et la vitesse ; nous les signalons à titre d\'information.</p>';
+			foreach ( $qualF as $f ) {
+				$nv = ag_rap_novice_info( (string) $f['name'], (string) $f['type'], (string) $f['rem'] );
+				$h .= '<div style="border:1px solid #eee;border-left:5px solid #64748b;border-radius:8px;padding:12px 14px;margin:10px 0">'
+					. '<div style="font-weight:800;color:#475569">' . $e( $f['name'] ) . '</div>'
+					. '<div style="font-size:13.5px;color:#222;margin-top:5px"><b>Ce que c\'est :</b> ' . $e( $nv['r'] ) . '</div>'
+					. '<div style="font-size:13.5px;color:#222;margin-top:3px"><b>Pourquoi :</b> ' . $e( $nv['i'] ) . '</div>'
+					. '<div style="font-size:13.5px;color:#0a7a3f;margin-top:3px"><b>Conseil :</b> ' . $e( $nv['rem'] ) . '</div></div>';
+			}
+		}
+		// Devis de remédiation : UNIQUEMENT les failles de sécurité.
+		if ( $secF ) {
+			$tot = 0;
+			$h .= '<h3 style="color:#141414;border-top:2px solid #eee;padding-top:16px;margin:18px 0 8px">Devis de remédiation (sécurité)</h3>';
+			$h .= '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f4f5f7"><th style="text-align:left;padding:8px">Correctif</th><th style="text-align:left;padding:8px">Gravité</th><th style="text-align:right;padding:8px">Prix</th></tr></thead><tbody>';
+			foreach ( $secF as $f ) {
+				$s = $sev( $f['score'] ); $p = $price( $f['score'] ); $tot += $p;
+				$h .= '<tr style="border-bottom:1px solid #eee"><td style="padding:8px">' . $e( $f['name'] ) . '</td><td style="padding:8px;color:' . $s[1] . ';font-weight:700">' . $e( $s[0] ) . '</td><td style="padding:8px;text-align:right;white-space:nowrap">' . number_format_i18n( $p ) . ' €</td></tr>';
+			}
+			$h .= '<tr><td colspan="2" style="padding:11px 8px;text-align:right;font-weight:800">Total remédiation</td><td style="padding:11px 8px;text-align:right;font-weight:900;color:#F37A1F;white-space:nowrap">' . number_format_i18n( $tot ) . ' €</td></tr></tbody></table>';
+			$h .= '<p style="font-size:11px;color:#888;margin-top:6px">Devis indicatif, valable 30 jours. Les points SEO et performance ne sont pas facturés comme des failles. Correctifs appliqués par Alliance Groupe, re-test inclus.</p>';
+		}
 		return $h;
 	}
 }
