@@ -35,6 +35,7 @@ if ( ! function_exists( 'ag_modules_liste' ) ) {
 		return array(
 			// Site public, SEO, offres.
 			'ag-plan-du-site',
+			'ag-sitemap-secours',
 			'ag-redirections',
 			'ag-seo-noindex',
 			'ag-offres',
