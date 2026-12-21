@@ -304,8 +304,8 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
       </div>
       <div class="step">
         <div class="step-num">03</div>
-        <h3>Diagnostic Expert 24 h</h3>
-        <p>Analyse approfondie sur votre autorisation écrite : failles connues, extensions, exposition. Rapport détaillé et plan de correction.</p>
+        <h3>Diagnostic Expert 48 h</h3>
+        <p>Analyse approfondie sur votre autorisation écrite : failles connues, extensions, exposition. Rapport détaillé, plan de correction et restitution de 45 minutes en visio.</p>
         <div class="duration"><?php echo esc_html( number_format_i18n( $ag_prix_expert, 0 ) ); ?> €</div>
         <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Commencer par le test →</a>
       </div>
