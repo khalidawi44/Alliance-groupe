@@ -102,6 +102,22 @@ add_action( 'phpmailer_init', function ( $mail ) {
 	if ( ! empty( $mail->AltBody ) ) $mail->AltBody = ag_marque_remplacer( $mail->AltBody );
 }, 99 );
 
+/* ── 2b. Titre du site dans l'API REST et les flux ───────────────────────────
+ * La racine /wp-json/ et les flux lisent le titre enregistre dans Reglages >
+ * General, que le tampon de sortie ne touche pas. On le remplace a la lecture,
+ * seulement dans ces deux contextes : la base n'est pas modifiee, et les pages
+ * juridiques gardent leur titre. */
+function ag_marque_contexte_api() {
+	if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) return true;
+	return ! empty( $GLOBALS['wp_query'] ) && is_object( $GLOBALS['wp_query'] ) && ! empty( $GLOBALS['wp_query']->is_feed );
+}
+foreach ( array( 'option_blogname', 'option_blogdescription' ) as $ag_marque_opt ) {
+	add_filter( $ag_marque_opt, function ( $valeur ) {
+		if ( ! is_string( $valeur ) || ! ag_marque_on() || ! ag_marque_contexte_api() ) return $valeur;
+		return ag_marque_remplacer( $valeur );
+	}, 99 );
+}
+
 /* ── 3. Reglages > Marque ────────────────────────────────────────────────── */
 add_action( 'admin_menu', function () {
 	add_options_page( 'Marque', 'Marque', 'manage_options', 'ag-marque', 'ag_marque_page' );
