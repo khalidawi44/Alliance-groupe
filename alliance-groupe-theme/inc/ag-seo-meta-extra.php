@@ -35,10 +35,10 @@ function ag_seo_extra_map() {
 		'sur-mesure' => array( 'Site sur-mesure haut de gamme sur devis', 'Un site unique conçu de A à Z : style, couleurs, sections et fonctionnalités à votre image. Sur devis, au-delà des Sites Express (1490 €).' ),
 		'creation-site-internet-artisan-nantes' => array( 'Création de site internet pour artisan à Nantes', 'Création de site internet pour artisan et BTP à Nantes : plombier, électricien, maçon, menuisier. Un site qui inspire confiance et fait sonner le téléphone.' ),
 		'creation-site-internet-restaurant-nantes' => array( 'Création de site internet pour restaurant à Nantes', 'Création de site pour restaurant à Nantes : photos, menu, avis et réservations sur mobile. Un site rapide qui transforme les curieux en clients.' ),
-		'creation-site-internet-nantes' => array( 'Création de site internet à Nantes', '' ),
-		'creation-site-e-commerce-nantes' => array( 'Création de site e-commerce à Nantes', '' ),
-		'creation-site-internet-saint-nazaire' => array( 'Création de site internet à Saint-Nazaire', '' ),
-		'creation-site-internet-avocat-nantes' => array( 'Site internet pour avocat et profession libérale à Nantes', '' ),
+		'creation-site-internet-nantes' => array( 'Création de site internet à Nantes', 'Création de site internet à Nantes : studio web et cybersécurité, sites professionnels rapides, sécurisés et bien référencés. Devis gratuit.' ),
+		'creation-site-e-commerce-nantes' => array( 'Création de site e-commerce à Nantes', 'Création de site e-commerce à Nantes : une boutique rapide, sécurisée et pensée pour vendre, sans rame ni piratage. Devis gratuit.' ),
+		'creation-site-internet-saint-nazaire' => array( 'Création de site internet à Saint-Nazaire', 'Création de site internet à Saint-Nazaire pour les commerces et PME du bassin nazairien : rapide, sécurisé et bien référencé. Devis gratuit.' ),
+		'creation-site-internet-avocat-nantes' => array( 'Site internet pour avocat et profession libérale à Nantes', 'Site internet pour avocat, notaire, expert-comptable ou thérapeute à Nantes : un site clair et conforme qui rassure et fait prendre rendez-vous.' ),
 		'creation-site-avocat-nantes' => array( 'Créer le site d\'un cabinet d\'avocat à Nantes (guide 2026)', '' ),
 		'mentions-legales' => array( 'Mentions légales et CGV', 'Mentions légales et conditions générales de vente d\'Alliance Groupe, studio web et sécurité à Nantes.' ),
 		'confidentialite' => array( 'Politique de confidentialité', 'Politique de confidentialité d\'Alliance Groupe : données collectées, finalités, durées de conservation et exercice de vos droits.' ),
@@ -51,7 +51,7 @@ function ag_seo_extra_map() {
 		'fait-par-lia' => array( 'Fait par l\'IA : le journal public de notre IA', 'Le journal public de notre IA : tout ce que l\'intelligence artificielle réalise chaque jour sur ce site, en toute transparence.' ),
 		'refais-mon-site' => array( 'Refais mon site par l\'IA en 60 secondes', 'Collez l\'adresse de votre site : notre IA vous montre en 60 secondes à quoi il pourrait ressembler, modernisé. Gratuit, sans inscription.' ),
 		'reserver' => array( 'Réserver un rendez-vous', 'Réservez un rendez-vous avec Alliance Groupe pour parler de votre site, de sa sécurité ou de votre projet. Studio web à Nantes, réponse sous 24 h.' ),
-		'candidature-ambassadeur' => array( 'Devenir ambassadeur Alliance Groupe', 'Devenez ambassadeur Alliance Groupe : 10 % de commission à vie sur chaque site vendu. Gratuit, 100 % en ligne, candidature en 30 secondes.' ),
+		'candidature-ambassadeur' => array( 'Devenir ambassadeur : 10 % de commission à vie', 'Devenez ambassadeur Alliance Groupe : 10 % de commission à vie sur chaque site vendu. Gratuit, 100 % en ligne, candidature en 30 secondes.' ),
 		'a-propos' => array( 'À propos : studio web indépendant à Nantes', 'Alliance Groupe, studio web indépendant à Nantes. Audit de sécurité, création de sites, maintenance. Un seul interlocuteur, du conseil à la livraison.' ),
 		'ambassadeurs' => array( 'Programme ambassadeurs : 10 % de commission', 'Rejoignez le programme ambassadeurs Alliance Groupe : vendez nos services digitaux et touchez 10 % de commission, payés via PayPal. Inscription gratuite.' ),
 		'notre-fondateur' => array( 'Fabrizio, fondateur d\'Alliance Groupe à Nantes', 'Fabrizio, fondateur d\'Alliance Groupe : né à Naples, installé à Nantes. Studio indépendant, un seul interlocuteur du conseil à la livraison.' ),
@@ -63,38 +63,47 @@ function ag_seo_extra_map() {
 		'wordpress-restaurant' => array( 'Thème WordPress pour restaurant : template gratuit', '' ),
 		'wordpress-association' => array( 'Thème WordPress pour association : template gratuit', '' ),
 		'wordpress-barber' => array( 'Thème WordPress pour barber et coiffeur : template gratuit', '' ),
-		'automatisation-gagner-15-heures-semaine-ia' => array( 'Automatisation : gagner 15 heures par semaine grâce à l\'IA', '' ),
+		'automatisation-gagner-15-heures-semaine-ia' => array( 'Automatisation : gagner 15 heures par semaine grâce à l\'IA', 'L\'automatisation par l\'IA peut vous faire gagner jusqu\'à 15 heures par semaine sur les tâches répétitives. Outils et stratégies pour une PME.' ),
 		'boutons-composants-css-gratuits' => array( 'Boutons et composants CSS gratuits à copier', '' ),
 		'choisir-agence-web-nantes-2026' => array( 'Comment choisir son agence web à Nantes en 2026', '' ),
 		'combien-de-temps-creer-site-web' => array( 'Combien de temps pour créer un site web en 2026 ?', '' ),
 		'cout-absence-presence-digitale' => array( 'Combien coûte l\'absence de présence digitale ?', '' ),
 		'cout-commercial-vs-site-web-optimise' => array( 'Coût d\'un commercial ou d\'un site web optimisé', '' ),
-		'debutant-ia-deleguer-gestion-web-gain-temps' => array( 'Déléguer sa gestion web à l\'IA : 10 heures gagnées par semaine', '' ),
-		'erreurs-fatales-tuent-visibilite-en-ligne' => array( 'Les 7 erreurs fatales qui tuent votre visibilité en ligne', '' ),
-		'failles-theme-plugin-wordpress' => array( 'Failles WordPress : Avada, Elementor, Slider Revolution', '' ),
-		'ia-revolution-generation-leads-2025' => array( 'Comment l\'IA révolutionne la génération de leads', '' ),
-		'meilleure-agence-web-nantes' => array( 'Meilleure agence de création de site à Nantes', '' ),
+		'debutant-ia-deleguer-gestion-web-gain-temps' => array( 'Déléguer sa gestion web à l\'IA : 10 heures gagnées par semaine', 'Vous gérez votre site le soir et le week-end ? Pourquoi confier votre gestion web à une agence fait gagner jusqu\'à 10 heures par semaine.' ),
+		'erreurs-fatales-tuent-visibilite-en-ligne' => array( 'Les 7 erreurs fatales qui tuent votre visibilité en ligne', 'De l\'absence de stratégie SEO au site non responsive, ces 7 erreurs courantes détruisent votre visibilité digitale. Comment les corriger.' ),
+		'failles-theme-plugin-wordpress' => array( 'Failles WordPress : Avada, Elementor, Slider Revolution', 'Avada, Elementor Pro, Slider Revolution : des failles critiques touchent des thèmes et plugins très répandus. Êtes-vous exposé et comment vous protéger.' ),
+		'ia-revolution-generation-leads-2025' => array( 'Comment l\'IA révolutionne la génération de leads', 'Chatbots, automatisation, personnalisation : comment l\'intelligence artificielle transforme la génération de leads pour les entreprises.' ),
+		'meilleure-agence-web-nantes' => array( 'Meilleure agence de création de site à Nantes', 'Vous cherchez la meilleure agence de création de site internet à Nantes ? Les critères objectifs pour bien choisir votre prestataire.' ),
 		'nis2-pme-concernee-2026' => array( 'NIS2 : votre PME est-elle concernée ? Guide 2026', '' ),
 		'nom-domaine-hebergement-2026' => array( 'Nom de domaine et hébergement : bien choisir en 2026', '' ),
 		'phishing-proteger-pme' => array( 'Phishing : protéger votre PME des arnaques par email', '' ),
 		'pme-sans-site-web-perdent-clients' => array( 'Pourquoi les PME sans site web perdent des clients', '' ),
 		'pourquoi-mon-site-napparait-pas-google' => array( 'Pourquoi mon site n\'apparaît pas sur Google ?', '' ),
 		'prix-site-internet-nantes-2026' => array( 'Combien coûte un site internet à Nantes en 2026 ?', '' ),
-		'prix-site-internet-professionnel-2026' => array( 'Combien coûte un site internet professionnel en 2026 ?', '' ),
+		'prix-site-internet-professionnel-2026' => array( 'Combien coûte un site internet professionnel en 2026 ?', 'Site vitrine, e-commerce, sur-mesure : les vrais prix d\'un site internet professionnel en 2026, ce qui fait varier le tarif et les pièges à éviter.' ),
 		'ransomware-que-faire' => array( 'Ransomware : que faire si votre entreprise est touchée ?', '' ),
 		'refonte-site-internet-nantes' => array( 'Refonte de site internet à Nantes : quand le refaire ?', '' ),
 		'sauvegardes-regle-3-2-1' => array( 'Sauvegardes : la règle 3-2-1 expliquée simplement', '' ),
-		'seo-local-concurrents-volent-clients-google' => array( 'SEO local : vos concurrents vous volent des clients', '' ),
+		'seo-local-concurrents-volent-clients-google' => array( 'SEO local : vos concurrents vous volent des clients', 'Hors du top 3 de Google sur vos recherches locales, vos concurrents captent la majorité des clients. Comment réagir avec le SEO local.' ),
 		'signes-site-web-fait-fuir-clients' => array( '5 signes que votre site web fait fuir vos clients', '' ),
 		'site-internet-artisan-prix' => array( 'Site internet pour artisan : prix et fonctionnalités utiles', '' ),
 		'site-internet-restaurant-nantes' => array( 'Site internet pour restaurant à Nantes : attirer des clients', '' ),
 		'site-lent-comment-accelerer' => array( 'Pourquoi votre site est lent et comment l\'accélérer', '' ),
 		'site-web-ne-genere-aucun-lead-raisons-solutions' => array( 'Site web sans lead : les 6 raisons et les solutions', '' ),
 		'site-web-securise-comment-savoir' => array( 'Votre site web est-il sécurisé ? 5 signes à vérifier', '' ),
-		'site-wordpress-coach-sportif-guide' => array( 'Site WordPress pour coach sportif : remplir son agenda', '' ),
+		'site-wordpress-coach-sportif-guide' => array( 'Site WordPress pour coach sportif : remplir son agenda', 'Coach sportif, mental ou bien-être : comment créer un site WordPress qui transforme les visiteurs en clients. Structure, fonctionnalités, réservation.' ),
 		'template-wordpress-ou-sur-mesure' => array( 'Template WordPress ou site sur-mesure : que choisir ?', '' ),
 		'vitrine-ou-ecommerce' => array( 'Site vitrine ou e-commerce : lequel choisir ?', '' ),
 		'wordpress-est-il-securise' => array( 'WordPress est-il sécurisé ? Comment le blinder', '' ),
+		'avis-clients' => array( '', 'Ce que disent les clients d\'Alliance Groupe, studio web et sécurité à Nantes. Leurs retours sur nos sites, audits et accompagnements.' ),
+		'plan-du-site' => array( '', 'Plan du site d\'Alliance Groupe : toutes les pages rangées par pôle, sécurité, création de site, maintenance, guides et outils gratuits.' ),
+		'template-premium-artisan' => array( '', 'Thème WordPress premium (fichier .zip) pour artisan du bâtiment. Modèles de pages inclus et modifiables, à télécharger et installer.' ),
+		'template-premium-association' => array( '', 'Thème WordPress premium (fichier .zip) pour association ou ONG. Modèles de pages inclus et modifiables, à télécharger et installer.' ),
+		'template-premium-avocat' => array( '', 'Thème WordPress premium (fichier .zip) pour cabinet d\'avocats ou notaire. Modèles de pages inclus et modifiables, à télécharger et installer.' ),
+		'template-premium-barber' => array( '', 'Thème WordPress premium (fichier .zip) pour barbershop et coiffeur. Modèles de pages inclus et modifiables, à télécharger et installer.' ),
+		'template-premium-coach' => array( '', 'Thème WordPress premium (fichier .zip) pour coach et thérapeute. Modèles de pages inclus et modifiables, à télécharger et installer.' ),
+		'template-premium-restaurant' => array( '', 'Thème WordPress premium (fichier .zip) pour restaurant, bistrot ou café. Modèles de pages inclus et modifiables, à télécharger et installer.' ),
+		'articles' => array( 'Articles et guides pour PME : site web, sécurité, IA', 'Guides pratiques pour PME : création de site, sécurité informatique, NIS2, référencement local et automatisation par l\'IA. Par Alliance Groupe à Nantes.' ),
 	);
 }
 
@@ -103,13 +112,19 @@ function ag_seo_extra_courant() {
 	static $res = false;
 	if ( false !== $res ) return $res;
 	$res = null;
-	if ( is_admin() || is_front_page() || is_home() || ! is_singular() ) return $res;
-	$slug = (string) get_post_field( 'post_name' );
+	if ( is_admin() ) return $res;
+	if ( is_home() && ! is_front_page() ) {
+		$slug = 'articles';
+	} elseif ( is_front_page() || ! is_singular() ) {
+		return $res;
+	} else {
+		$slug = (string) get_post_field( 'post_name' );
+	}
 	$map  = ag_seo_extra_map();
 	if ( '' === $slug || ! isset( $map[ $slug ] ) ) return $res;
 	$t = $map[ $slug ][0];
 	$s = ' | Alliance Groupe';
-	if ( function_exists( 'mb_strlen' ) && mb_strlen( $t . $s ) <= 62 ) {
+	if ( '' !== $t && function_exists( 'mb_strlen' ) && mb_strlen( $t . $s ) <= 62 ) {
 		$t .= $s;
 	}
 	$res = array( 'title' => $t, 'desc' => $map[ $slug ][1] );
@@ -118,7 +133,7 @@ function ag_seo_extra_courant() {
 
 function ag_seo_extra_title( $t ) {
 	$v = ag_seo_extra_courant();
-	return $v ? $v['title'] : $t;
+	return ( $v && '' !== $v['title'] ) ? $v['title'] : $t;
 }
 function ag_seo_extra_desc( $d ) {
 	$v = ag_seo_extra_courant();
@@ -135,6 +150,6 @@ add_filter( 'wpseo_twitter_description', 'ag_seo_extra_desc', 30 );
 add_filter( 'document_title_parts', function ( $parts ) {
 	if ( defined( 'WPSEO_VERSION' ) ) return $parts;
 	$v = ag_seo_extra_courant();
-	if ( $v ) $parts = array( 'title' => $v['title'] );
+	if ( $v && '' !== $v['title'] ) $parts = array( 'title' => $v['title'] );
 	return $parts;
 }, 30 );
