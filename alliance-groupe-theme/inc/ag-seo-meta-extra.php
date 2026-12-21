@@ -153,3 +153,10 @@ add_filter( 'document_title_parts', function ( $parts ) {
 	if ( $v && '' !== $v['title'] ) $parts = array( 'title' => $v['title'] );
 	return $parts;
 }, 30 );
+
+// Quand ce fichier fournit la description, le hook de secours du theme
+// (functions.php, section 8) ne doit pas en ecrire une seconde.
+add_filter( 'ag_skip_legacy_meta_description', function ( $skip ) {
+	$v = ag_seo_extra_courant();
+	return ( $v && '' !== $v['desc'] ) ? true : $skip;
+} );
