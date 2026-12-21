@@ -50,19 +50,43 @@ if ( ! function_exists( 'ag_sitemap_secours_servir' ) ) {
 			exit;
 		}
 
-		$exclues = array( 'merci-rdv', 'merci-achat' );
+		// Jamais dans le plan : les pages mises en noindex par le thème (espaces clients,
+		// outils internes, remerciements), les pages mortes ou redirigées, et toute page
+		// que Yoast a marquée noindex. Un plan qui liste du noindex fait râler Google.
+		$exclues = array_merge(
+			function_exists( 'ag_noindex_slugs' ) ? ag_noindex_slugs() : array( 'merci-rdv', 'merci-achat' ),
+			array( 'le-voyage', 'boutique', 'stripe-checkout-result', 'prospection' )
+		);
+		$deja = array();
+		$garder = function ( $item ) use ( $exclues, &$deja ) {
+			if ( in_array( $item->post_name, $exclues, true ) ) {
+				return false;
+			}
+			if ( '1' === (string) get_post_meta( $item->ID, '_yoast_wpseo_meta-robots-noindex', true ) ) {
+				return false;
+			}
+			$url = get_permalink( $item );
+			if ( isset( $deja[ $url ] ) ) {
+				return false;
+			}
+			$deja[ $url ] = true;
+			return true;
+		};
 		$pages   = get_pages( array( 'post_status' => 'publish', 'sort_column' => 'post_modified', 'sort_order' => 'DESC' ) );
 		$posts   = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => -1, 'orderby' => 'modified', 'order' => 'DESC' ) );
 
 		echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 		echo '<url><loc>' . esc_url( home_url( '/' ) ) . '</loc><changefreq>daily</changefreq><priority>1.0</priority></url>' . "\n";
 		foreach ( (array) $pages as $page ) {
-			if ( in_array( $page->post_name, $exclues, true ) ) {
+			if ( ! $garder( $page ) ) {
 				continue;
 			}
 			echo '<url><loc>' . esc_url( get_permalink( $page ) ) . '</loc><lastmod>' . esc_html( get_the_modified_date( 'Y-m-d', $page ) ) . '</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>' . "\n";
 		}
 		foreach ( (array) $posts as $post_item ) {
+			if ( ! $garder( $post_item ) ) {
+				continue;
+			}
 			echo '<url><loc>' . esc_url( get_permalink( $post_item ) ) . '</loc><lastmod>' . esc_html( get_the_modified_date( 'Y-m-d', $post_item ) ) . '</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>' . "\n";
 		}
 		echo '</urlset>';
