@@ -42,6 +42,9 @@ if ( ! defined( 'AG_ENRICH_VER' ) ) { define( 'AG_ENRICH_VER', '1.0.0' ); }
 /** Fiches complétées par nuit : on avance au pas, on ne martèle pas les sites. */
 if ( ! defined( 'AG_ENRICH_PAR_NUIT' ) ) { define( 'AG_ENRICH_PAR_NUIT', 20 ); }
 
+/** Une fiche deja relue sans resultat n'est reprise qu'apres ce delai (jours). */
+if ( ! defined( 'AG_ENRICH_RETENTE' ) ) { define( 'AG_ENRICH_RETENTE', 30 ); }
+
 /** On ne ré-analyse pas un site avant ce délai (jours). */
 if ( ! defined( 'AG_ENRICH_FRAICHEUR' ) ) { define( 'AG_ENRICH_FRAICHEUR', 90 ); }
 
@@ -213,7 +216,13 @@ if ( ! function_exists( 'ag_enrich_a_faire' ) ) {
 		if ( '' === trim( (string) ( $p['website'] ?? '' ) ) && '' === trim( (string) ( $p['email'] ?? '' ) ) ) { return false; }
 		$sans_email = '' === trim( (string) ( $p['email'] ?? '' ) );
 		$sans_audit = 0 === (int) ( $p['audit_ts'] ?? 0 );
-		$jamais_vue = 0 === (int) ( $p['enrich_ts'] ?? 0 );
+		$vue_le     = (int) ( $p['enrich_ts'] ?? 0 );
+		$jamais_vue = 0 === $vue_le;
+		// PANNE CORRIGEE (22/12/2026) : une fiche sans email restait « a faire » a
+		// vie, et le tri la gardait en tete : chaque tour relisait les memes sites
+		// sans jamais avancer dans les ~2200 autres (62 emails seulement). Une fiche
+		// deja passee en revue est laissee de cote AG_ENRICH_RETENTE jours.
+		if ( ! $jamais_vue && ( time() - $vue_le ) < AG_ENRICH_RETENTE * DAY_IN_SECONDS ) { return false; }
 		return $sans_email || $sans_audit || $jamais_vue;
 	}
 }
@@ -240,6 +249,11 @@ if ( ! function_exists( 'ag_enrich_tour' ) ) {
 		usort( $ordre, function ( $a, $b ) use ( $list ) {
 			$pa = ( '' === trim( (string) ( $list[ $a ]['email'] ?? '' ) ) && '' !== trim( (string) ( $list[ $a ]['website'] ?? '' ) ) ) ? 0 : 1;
 			$pb = ( '' === trim( (string) ( $list[ $b ]['email'] ?? '' ) ) && '' !== trim( (string) ( $list[ $b ]['website'] ?? '' ) ) ) ? 0 : 1;
+			// a priorite egale, les fiches jamais relues passent avant les autres
+			if ( $pa === $pb ) {
+				$pa = ( 0 === (int) ( $list[ $a ]['enrich_ts'] ?? 0 ) ) ? 0 : 1;
+				$pb = ( 0 === (int) ( $list[ $b ]['enrich_ts'] ?? 0 ) ) ? 0 : 1;
+			}
 			return $pa <=> $pb;
 		} );
 
