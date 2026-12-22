@@ -139,7 +139,7 @@ if ( ! function_exists( 'ag_tester_report_suite' ) ) {
 		}
 		if ( $deep > 0 ) {
 			$h .= '<div style="' . $card . '"><p style="' . $tag . '">' . ( $nb > 0 ? '2. ' : '1. ' ) . 'Aller plus loin</p>'
-				. '<p style="' . $txt . '">Ce rapport lit ce qui se voit de l\'extérieur. Le Diagnostic Expert 24 h va plus loin, avec votre autorisation écrite : failles connues, extensions, ports, chiffrement. Rapport et plan de correction chiffré en moins de 24 heures.</p>'
+				. '<p style="' . $txt . '">Ce rapport lit ce qui se voit de l\'extérieur. Le Diagnostic Expert 24 h va plus loin, avec votre autorisation écrite : failles connues, extensions, ports, chiffrement. Rapport et plan de correction chiffré en moins de ' . ( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ) . ' heures.</p>'
 				. '<a href="' . esc_url( add_query_arg( array( 'aid' => $aid, 'expert' => '1' ), home_url( '/tester-mon-site/' ) ) ) . '" style="' . $btn . ';' . ( $nb > 0 ? $bord : $or ) . '">Diagnostic Expert, ' . esc_html( number_format_i18n( $deep, 0 ) ) . ' €</a></div>';
 		}
 		$h .= '<div style="' . $card . '"><p style="' . $tag . '">' . ( $nb > 0 ? ( $deep > 0 ? '3. ' : '2. ' ) : ( $deep > 0 ? '2. ' : '' ) ) . 'Rester protégé</p>'
@@ -736,7 +736,7 @@ if ( ! function_exists( 'ag_tester_render_expert' ) ) {
 			<div style="max-width:640px;margin:0 auto">
 				<span style="display:inline-block;padding:6px 14px;background:rgba(225,15,26,.15);border:1px solid rgba(225,15,26,.5);border-radius:999px;color:#ff6b6b;font-size:.8rem;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:16px">🔬 Diagnostic Expert 24h</span>
 				<h1 style="font-family:Georgia,serif;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.12;margin:0 0 12px">Audit approfondi de <em style="color:#F3D27A;font-style:italic"><?php echo esc_html( $host ); ?></em></h1>
-				<p style="color:rgba(255,255,255,.82);line-height:1.6;margin:0 0 24px">Scan en profondeur (simulation d'attaque réelle, ports, vulnérabilités connues, plugins, énumération, SSL/TLS). Vous recevez par email le <strong>rapport complet + un plan de correction chiffré</strong>, <strong style="color:#F3D27A">en moins de 24 h</strong>.</p>
+				<p style="color:rgba(255,255,255,.82);line-height:1.6;margin:0 0 24px">Scan en profondeur (simulation d'attaque réelle, ports, vulnérabilités connues, plugins, énumération, SSL/TLS). Vous recevez par email le <strong>rapport complet + un plan de correction chiffré</strong>, <strong style="color:#F3D27A">en moins de <?php echo esc_html( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ); ?> h</strong>.</p>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:flex;flex-direction:column;gap:14px;background:rgba(255,255,255,.04);border:1px solid rgba(212,180,92,.3);border-radius:16px;padding:24px">
 					<input type="hidden" name="action" value="ag_tester_expert_order">
 					<input type="hidden" name="aid" value="<?php echo esc_attr( $aid ); ?>">
@@ -914,7 +914,7 @@ if ( ! function_exists( 'ag_tester_render_form' ) ) {
 						</div>
 						<div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:20px">
 							<div style="color:#fff;font-weight:800;letter-spacing:1px;font-size:.8rem;text-transform:uppercase">③ Diagnostic Expert 24h · sur mandat</div>
-							<p style="color:rgba(255,255,255,.8);font-size:.92rem;line-height:1.5;margin:10px 0 0">Scan en profondeur (simulation d'attaque réelle, ports, vulnérabilités, plugins) sous votre <strong style="color:#fff">autorisation</strong>. <strong style="color:#F3D27A">Rapport complet + plan de correction chiffré, livré en moins de 24 h.</strong></p>
+							<p style="color:rgba(255,255,255,.8);font-size:.92rem;line-height:1.5;margin:10px 0 0">Scan en profondeur (simulation d'attaque réelle, ports, vulnérabilités, plugins) sous votre <strong style="color:#fff">autorisation</strong>. <strong style="color:#F3D27A">Rapport complet + plan de correction chiffré, livré en moins de <?php echo esc_html( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ); ?> h.</strong></p>
 							<?php
 							// Commande directe (mandat signé en ligne, sans appel) si le tunnel est chargé, sinon contact.
 							$ag_exp_prix = (float) ag_tester_opt( 'deep_price' );
@@ -993,7 +993,7 @@ if ( ! function_exists( 'ag_tester_render_teaser' ) ) {
 				     Pas de fausse urgence (docs/FILON.md) : on dit ce que le test a vu, pas ce qu'un attaquant ferait. -->
 				<div style="background:linear-gradient(180deg,rgba(225,15,26,.18),rgba(225,15,26,.06));border:2px solid #E10F1A;border-radius:18px;padding:26px 20px;margin:0 0 20px;text-align:center">
 					<h2 style="font-family:Georgia,serif;font-size:clamp(1.25rem,5vw,1.5rem);color:#fff;margin:0 0 8px"><?php echo (int) $a['critical']; ?> point<?php echo (int) $a['critical'] > 1 ? 's' : ''; ?> critique<?php echo (int) $a['critical'] > 1 ? 's' : ''; ?> sur votre site</h2>
-					<p style="color:rgba(255,255,255,.9);margin:0 0 16px;line-height:1.55">Ce test lit seulement ce qui se voit de l'extérieur. Le <strong>Diagnostic Expert 24 h</strong> va plus loin, avec votre autorisation écrite : il vérifie ce qui est réellement exposé et vous remet le <strong>rapport complet avec un plan de correction chiffré, en moins de 24 heures</strong>.</p>
+					<p style="color:rgba(255,255,255,.9);margin:0 0 16px;line-height:1.55">Ce test lit seulement ce qui se voit de l'extérieur. Le <strong>Diagnostic Expert 24 h</strong> va plus loin, avec votre autorisation écrite : il vérifie ce qui est réellement exposé et vous remet le <strong>rapport complet avec un plan de correction chiffré, en moins de <?php echo esc_html( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ); ?> heures</strong>.</p>
 					<a href="<?php echo esc_url( add_query_arg( array( 'aid' => $aid, 'expert' => '1' ), home_url( '/tester-mon-site/' ) ) ); ?>" style="display:inline-block;background:linear-gradient(135deg,#E10F1A,#F37A1F);color:#fff;font-weight:900;text-decoration:none;padding:16px 26px;border-radius:999px;font-size:1.02rem;box-shadow:0 12px 36px rgba(225,15,26,.45);max-width:100%;box-sizing:border-box">Diagnostic Expert 24 h<?php echo $deep_price > 0 ? ', ' . esc_html( number_format_i18n( $deep_price, 0 ) ) . ' €' : ''; ?></a>
 					<p style="color:rgba(255,255,255,.55);font-size:.78rem;margin:12px 0 0">Rapport détaillé envoyé par email. Réalisé avec votre autorisation (mandat).</p>
 				</div>

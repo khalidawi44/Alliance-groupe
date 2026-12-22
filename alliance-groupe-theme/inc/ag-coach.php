@@ -90,7 +90,7 @@ if ( ! function_exists( 'ag_coach_argent' ) ) {
 		if ( $expert_paye ) {
 			$n       = count( $expert_paye );
 			$tasks[] = $n . ( $n > 1 ? ' Diagnostics Expert payés' : ' Diagnostic Expert payé' )
-				. ' depuis moins de 3 jours : vérifie que le rapport est livré (promis sous 24 h). '
+				. ' depuis moins de 3 jours : vérifie que le rapport est livré (promis sous ' . ( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ) . ' h). '
 				. implode( ', ', array_slice( $expert_paye, 0, 3 ) ) . '.';
 		}
 		if ( $non_paye ) {

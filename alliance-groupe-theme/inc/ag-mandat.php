@@ -23,7 +23,7 @@ if ( ! function_exists( 'ag_mandat_tier' ) ) {
 				'price' => $opt ? (float) ag_tester_opt( 'deep_price' ) : 290,
 				// UNIQUEMENT le lien 290 € dédié — jamais le lien 49 € (sinon mauvais montant).
 				'pay'   => function_exists( 'ag_tester_pay_link' ) ? ag_tester_pay_link( 'expert' ) : ( $opt ? (string) ag_tester_opt( 'deep_pay_url' ) : '' ),
-				'desc'  => 'Scan de sécurité en profondeur (simulation d\'attaque réelle, ports, vulnérabilités connues, plugins). Rapport complet + plan de correction chiffré, livré en moins de 24 h.',
+				'desc'  => 'Scan de sécurité en profondeur (simulation d\'attaque réelle, ports, vulnérabilités connues, plugins). Rapport complet + plan de correction chiffré, livré en moins de ' . ( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ) . ' h.',
 			);
 		}
 		return array(
@@ -218,7 +218,7 @@ add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '',
 	// Fabrice : à réaliser.
 	$admin = apply_filters( 'ag_calendar_notify_email', 'advise.alliance.group@gmail.com' );
 	wp_mail( $admin, '🔬 Diagnostic Expert 24h PAYÉ — à réaliser', "Mandat signé + payé.\nClient : $nom ($to)\nSite : $site\nMontant : $amount €\nTxn : $txn\n\n→ Lancer le scan (Kali) et livrer le rapport sous 24 h. Colle le résultat dans Sécurité → Audits Kali." );
-	if ( function_exists( 'ag_push' ) ) ag_push( '🔬 Diagnostic Expert PAYÉ (24h)', "$nom — $site — à réaliser sous 24 h" );
+	if ( function_exists( 'ag_push' ) ) ag_push( '🔬 Diagnostic Expert PAYÉ (' . ( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ) . ' h)', "$nom — $site — à réaliser sous " . ( function_exists( 'ag_delai_expert' ) ? ag_delai_expert() : '48' ) . ' h' );
 }, 16, 5 );
 
 /* ---------------------------------------------- 2) RENDEZ-VOUS « site personnalisé »
