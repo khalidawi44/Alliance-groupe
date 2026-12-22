@@ -73,6 +73,7 @@ if ( ! function_exists( 'ag_modules_liste' ) ) {
 			'ag-surclassement',
 			'ag-provenance',
 			'ag-enrichir',
+			'ag-import-cibles',
 			'ag-closer',
 			'ag-signature',
 			'ag-juriste',
