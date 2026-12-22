@@ -508,6 +508,7 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 			}
 			if ( '' !== $fait ) {
 				$consigne_angle = "ANGLE — AVERTISSEMENT SOURCE ET OFFRE A DELAI REEL (le destinataire a un vrai site avec un defaut verifie) :\n"
+					. "- Commence par « Bonjour, » seul sur la premiere ligne (« Madame, Monsieur, » si tu n'as aucun nom), puis une ligne vide.\n"
 					. "- Phrase 1 : dis le constat ci-dessous, factuellement, sans denigrer. Si le constat parle d'une « case de consentement », reformule-le en « aucune information sur l'usage des donnees » : une case n'est PAS obligatoire sur un formulaire de contact, ne dis jamais le contraire.
 "
 					. "- Phrase 2 et 3 : donne CE FAIT JURIDIQUE, sans en changer un chiffre ni un mot de fond, comme une information utile et non comme une menace : « " . $fait . " »
