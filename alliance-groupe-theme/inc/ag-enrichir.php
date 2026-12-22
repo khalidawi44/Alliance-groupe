@@ -143,6 +143,25 @@ if ( ! function_exists( 'ag_enrich_constat' ) ) {
 	}
 }
 
+if ( ! function_exists( 'ag_enrich_audit' ) ) {
+	/**
+	 * Audit PASSIF seulement (lecture de la page publique du site), mis en cache 1 h.
+	 * Jamais l'audit approfondi sur le site d'un tiers qui n'a rien signe : il envoie
+	 * des requetes de sondage (comptes, sauvegardes, configuration) et reste reserve
+	 * aux sites sous mandat. Il est aussi bien plus lent, ce qui bloquait le tour.
+	 */
+	function ag_enrich_audit( $site ) {
+		$site = trim( (string) $site );
+		if ( '' === $site || ! function_exists( 'ag_audit_run' ) ) { return array(); }
+		$cle = 'ag_enrichc_' . md5( strtolower( $site ) );
+		$c   = get_transient( $cle );
+		if ( is_array( $c ) && isset( $c['score'] ) ) { return $c; }
+		$a = ag_audit_run( $site );
+		if ( is_array( $a ) && isset( $a['score'] ) ) { set_transient( $cle, $a, HOUR_IN_SECONDS ); return $a; }
+		return array();
+	}
+}
+
 /* ── 3. Compléter UNE fiche ──────────────────────────────────────────── */
 
 if ( ! function_exists( 'ag_enrich_fiche' ) ) {
@@ -173,8 +192,8 @@ if ( ! function_exists( 'ag_enrich_fiche' ) ) {
 		/* b) l'audit, si absent ou périmé, et si un site existe */
 		$vieux = (int) ( $p['audit_ts'] ?? 0 );
 		$perime = ( 0 === $vieux ) || ( ( time() - $vieux ) > AG_ENRICH_FRAICHEUR * DAY_IN_SECONDS );
-		if ( '' !== $site && $perime && function_exists( 'ag_audit_get' ) ) {
-			$a = ag_audit_get( $site );
+		if ( '' !== $site && $perime && function_exists( 'ag_audit_run' ) ) {
+			$a = ag_enrich_audit( $site );
 			if ( is_array( $a ) && isset( $a['score'] ) ) {
 				$p['audit_score'] = (int) $a['score'];
 				$p['audit_crit']  = (int) ( $a['critical'] ?? 0 );
@@ -191,7 +210,7 @@ if ( ! function_exists( 'ag_enrich_fiche' ) ) {
 		}
 
 		/* c) le constat — une phrase vraie que Hugo POURRA citer, ou rien */
-		$audit = ( '' !== $site && function_exists( 'ag_audit_get' ) ) ? ag_audit_get( $site ) : array();
+		$audit = ( '' !== $site ) ? ag_enrich_audit( $site ) : array();
 		$constat = ag_enrich_constat( $audit, $site );
 		if ( '' !== $constat ) {
 			$p['constat']    = $constat;
@@ -257,25 +276,48 @@ if ( ! function_exists( 'ag_enrich_tour' ) ) {
 			return $pa <=> $pb;
 		} );
 
+		// SAUVEGARDE PROGRESSIVE : avant, tout etait ecrit a la toute fin du tour. Un tour
+		// coupe par l'hebergeur (delai depasse) ne gardait RIEN et recommencait sur les
+		// memes fiches. Maintenant chaque fiche est enregistree des qu'elle est passee,
+		// en ne touchant QUE les champs qu'elle a changes sur la version la plus recente
+		// de la liste (Hugo peut avoir ecrit entre-temps : on n'ecrase jamais son avancement).
+		$cle_de = function ( $p ) {
+			$id = (string) ( $p['id'] ?? '' );
+			return '' !== $id ? $id : 'sig:' . md5( strtolower( ( $p['name'] ?? '' ) . '|' . ( $p['city'] ?? '' ) ) );
+		};
+		$sauver = function ( $cle, $patch ) use ( $cle_de, &$bilan ) {
+			if ( ! $patch ) { return; }
+			$frais = (array) get_option( 'ag_prospects', array() );
+			foreach ( $frais as $k => $p ) {
+				if ( $cle_de( $p ) !== $cle ) { continue; }
+				if ( isset( $patch['email'] ) && '' !== trim( (string) ( $p['email'] ?? '' ) ) ) { unset( $patch['email'] ); }
+				$frais[ $k ] = array_merge( $p, $patch );
+				break;
+			}
+			update_option( 'ag_prospects', $frais, false );
+			update_option( 'ag_enrich_derniere', array( 'ts' => time(), 'bilan' => $bilan ), false );
+		};
+
 		foreach ( $ordre as $i ) {
 			if ( $bilan['vues'] >= $limite ) { break; }
 			if ( $deadline && time() >= $deadline ) { break; } // budget temps épuisé
 			if ( ! ag_enrich_a_faire( $list[ $i ] ) ) { continue; }
-			$copie = $list[ $i ];
+			$avant = $list[ $i ];
+			$copie = $avant;
 			$r = ag_enrich_fiche( $copie );
-			$list[ $i ] = $copie;
+			$patch = array();
+			foreach ( $copie as $champ => $val ) {
+				if ( ! array_key_exists( $champ, $avant ) || $avant[ $champ ] !== $val ) { $patch[ $champ ] = $val; }
+			}
 			$bilan['vues']++;
 			if ( $r['email_trouve'] ) { $bilan['emails']++; }
 			if ( $r['audit_fait'] ) { $bilan['audits']++; }
+			$sauver( $cle_de( $avant ), $patch );
 		}
 
-		if ( $bilan['vues'] ) {
-			update_option( 'ag_prospects', $list, false );
-			update_option( 'ag_enrich_derniere', array( 'ts' => time(), 'bilan' => $bilan ), false );
-			if ( function_exists( 'ag_activity_log' ) ) {
-				ag_activity_log( '🔎 Enrichissement : ' . $bilan['vues'] . ' fiche(s), '
-					. $bilan['emails'] . ' email(s), ' . $bilan['audits'] . ' audit(s).' );
-			}
+		if ( $bilan['vues'] && function_exists( 'ag_activity_log' ) ) {
+			ag_activity_log( '🔎 Enrichissement : ' . $bilan['vues'] . ' fiche(s), '
+				. $bilan['emails'] . ' email(s), ' . $bilan['audits'] . ' audit(s).' );
 		}
 		return $bilan;
 	}
