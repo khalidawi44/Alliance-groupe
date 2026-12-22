@@ -331,6 +331,10 @@ if ( ! function_exists( 'ag_closer_email_bloque' ) ) {
 
 		if ( in_array( $email, ag_closer_maison(), true ) ) { return true; }
 
+		// Fausses adresses lues sur les sites (modeles de theme, champs d'exemple) : des
+		// messages sont partis vers « votre-courriel@exemple.com » et « %20depannage@... ».
+		if ( preg_match( '/^%20|^votre[-_.]|^(email|mail|nom|name|prenom|adresse|user|test)@|@(exemple|example)\.|@(domain|domaine|votredomaine|yourdomain|sentry)\.|\.(png|jpe?g|gif|webp|svg)$/', $email ) ) { return true; }
+
 		$dom = (string) substr( strrchr( $email, '@' ), 1 );
 		$brut = (string) get_option( 'ag_closer_ne_pas_demarcher', '' );
 		foreach ( preg_split( '/[\r\n,;]+/', $brut ) as $ligne ) {
