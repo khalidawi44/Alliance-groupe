@@ -483,6 +483,47 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 				. "sans denigrer son travail actuel.\n";
 		}
 
+		/* AVERTISSEMENT SOURCE + OFFRE A DELAI REEL (decision de Fabrice, 22/12/2026).
+		   Seulement au premier message, quand une fiche porte un constat verifie
+		   a la main, que le site est un vrai site, et que le destinataire n'est ni
+		   avocat ni professionnel du web. La consequence citee vient d'une liste
+		   fermee de faits sources (LCEN art. 6, RGPD art. 13), jamais de l'IA.
+		   La limite est reelle : 24 h apres l'envoi, honoree, puis terminee. */
+		$constat_v = trim( (string) ( $p['constat'] ?? '' ) );
+		$est_premier = 0 === (int) ( $p['closer_step'] ?? 0 );
+		$offre_fin = 0;
+		if ( $est_premier && '' !== $constat_v && ! $avocat && 'real' === $etat && ! ag_closer_est_pro_web( $p ) ) {
+			$offre_fin = time() + DAY_IN_SECONDS;
+			$limite    = wp_date( 'l j F', $offre_fin ) . ' à ' . wp_date( 'H\hi', $offre_fin );
+			$prix      = function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'price' ) ) : '49';
+			if ( '' === $prix ) { $prix = '49'; }
+			$fait = '';
+			if ( preg_match( '/mentions l[ée]gales|SIRET|forme juridique|h[ée]bergeur|directeur de publication|statut de/iu', $constat_v ) ) {
+				$fait = "L'article 6 de la loi pour la confiance dans l'économie numérique (LCEN) impose à l'éditeur d'un site d'afficher son identité, celle du directeur de la publication et celle de l'hébergeur. "
+					. "Le texte prévoit jusqu'à un an d'emprisonnement et 75 000 € d'amende pour une personne physique (375 000 € pour une société). Ce sont des plafonds : "
+					. "en 2014, des éditeurs de site sans mentions légales ont déjà été condamnés à 6 000 € d'amende.";
+			} elseif ( preg_match( '/donn[ée]es|consentement|confidentialit[ée]|RGPD|information/iu', $constat_v ) ) {
+				$fait = "Le RGPD (article 13) impose d'informer toute personne dont un site collecte les données, y compris par un simple formulaire de contact : qui les utilise, pourquoi et combien de temps. "
+					. "Un manquement peut être sanctionné par la CNIL.";
+			}
+			if ( '' !== $fait ) {
+				$consigne_angle = "ANGLE — AVERTISSEMENT SOURCE ET OFFRE A DELAI REEL (le destinataire a un vrai site avec un defaut verifie) :\n"
+					. "- Phrase 1 : dis le constat ci-dessous, factuellement, sans denigrer. Si le constat parle d'une « case de consentement », reformule-le en « aucune information sur l'usage des donnees » : une case n'est PAS obligatoire sur un formulaire de contact, ne dis jamais le contraire.
+"
+					. "- Phrase 2 et 3 : donne CE FAIT JURIDIQUE, sans en changer un chiffre ni un mot de fond, comme une information utile et non comme une menace : « " . $fait . " »
+"
+					. "- Phrase 4 : l'OFFRE, une seule fois, telle quelle : le rapport complet de son site coute " . $prix . " € (tarif habituel, aucune promotion). S'il repond a ce message avant " . $limite . ", je corrige aussi gratuitement le point signale. Passe ce delai, l'offre n'existe plus et le rapport reste au meme prix.
+"
+					. "- Cette date limite est REELLE : cite-la exactement telle quelle (" . $limite . "). N'ecris AUCUN prix barre, aucun « prix normal », aucun pourcentage de reduction.
+"
+					. "- Ton de confrere qui previent. Ne dis pas qu'il sera controle, sanctionne ou pirate. Ne predis rien. Ne cree aucune autre urgence.
+"
+					. "- UN SEUL appel a l'action : repondre a ce message. Cinq phrases maximum.\n";
+			} else {
+				$offre_fin = 0;
+			}
+		}
+
 		/* Premier message : l'intention par defaut parle de « montrer a quoi
 		   ressemblerait son site ». Vrai pour l'angle creation seulement. Pour
 		   les autres, elle contredisait l'angle (rapport, securite) et l'IA
@@ -490,7 +531,9 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		$intention = (string) $etape['intention'];
 		$premier   = 0 === (int) ( $p['closer_step'] ?? 0 );
 		$bouton    = '';
-		if ( $premier && 'creation' !== $angle ) {
+		if ( $offre_fin ) {
+			$intention = "Premier contact. Tu as REGARDE son site. Suis exactement la structure de l'ANGLE ci-dessus (constat, fait juridique, offre a delai reel). Cinq phrases maximum.";
+		} elseif ( $premier && 'creation' !== $angle ) {
 			$intention = "Premier contact. Tu as REGARDE son site. Dis UNE chose precise et vraie sur ce que tu as vu, puis fais la proposition prevue par l'ANGLE ci-dessus, et seulement celle-la. Ne propose ni maquette ni refonte de son site. Trois phrases maximum.";
 		}
 		/* Le bouton reellement ajoute a l'envoi (meme fonction des deux cotes) :
@@ -511,7 +554,8 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 			. "pas de « en travaillant avec vos confreres », pas de « beaucoup de nos clients ». Vous demarrez, tu ne "
 			. "revendiques rien que tu ne puisses prouver. Parle au conditionnel et de facon generale (« beaucoup de "
 			. "sites », « en general »), jamais d'un vecu client que la maison n'a pas.\n"
-			. "- Aucune fausse urgence, aucune fausse familiarite (« comme convenu », « suite a notre echange »). Vous ne vous etes jamais parle.\n"
+			. ( $offre_fin ? "- Aucune fausse urgence : la seule date limite permise est celle de l'OFFRE de l'ANGLE, qui est reelle. Aucune fausse familiarite (« comme convenu »). Vous ne vous etes jamais parle.\n" : "- Aucune fausse urgence, aucune fausse familiarite (« comme convenu », « suite a notre echange »). Vous ne vous etes jamais parle.\n" )
+			. ( $est_premier ? '' : "- Si un message precedent mentionnait une offre limitee a 24 h, elle est TERMINEE : n'en reparle pas et n'en propose aucune autre limitee dans le temps.\n" )
 			. "- Pas de flatterie creuse, pas de « j'espere que vous allez bien ».\n"
 			. "- Court : un email de prospection long n'est pas lu.\n"
 			. "- Ecris comme un professionnel ecrit a un autre, pas comme un service marketing.\n"
@@ -555,7 +599,7 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		// Aucun tiret long dans ce qui part chez un prospect, quoi qu'ait écrit l'IA.
 		$objet = trim( preg_replace( '/\s*[—–]\s*/u', ', ', $objet ) );
 		$txt   = preg_replace( '/\s*—\s*/u', ', ', $txt );
-		return array( 'objet' => $objet, 'corps' => $txt );
+		return array( 'objet' => $objet, 'corps' => $txt, 'offre_fin' => $offre_fin );
 	}
 }
 
@@ -689,6 +733,7 @@ if ( ! function_exists( 'ag_closer_envoyer' ) ) {
 
 		if ( ! wp_mail( $to, $sujet, $html, $headers ) ) { return false; }
 
+		if ( ! empty( $msg['offre_fin'] ) ) { $p['offre_fin'] = (int) $msg['offre_fin']; }
 		$p['closer_step']   = (int) ( $p['closer_step'] ?? 0 ) + 1;
 		$p['closer_last']   = time();
 		$p['last_contact']  = gmdate( 'Y-m-d H:i' );
