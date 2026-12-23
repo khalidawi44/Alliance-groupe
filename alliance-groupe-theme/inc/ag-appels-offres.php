@@ -70,12 +70,27 @@ if ( ! function_exists( 'ag_boamp_where' ) ) {
 	}
 }
 
+/* ── Bruit : objets sans rapport avec le web, la sécurité informatique ou la conformité ── */
+if ( ! function_exists( 'ag_boamp_hors_sujet' ) ) {
+	function ag_boamp_hors_sujet( $objet ) {
+		$mots = apply_filters( 'ag_boamp_mots_exclus', array(
+			'incendie', 'désenfumage', 'desenfumage', 'extincteur', 'photovolta', 'travaux', 'génie civil', 'genie civil',
+			"maîtrise d'ouvrage", "maitrise d'ouvrage", 'maîtrise d’ouvrage', 'traiteur', 'aires de jeux', 'aire de jeux',
+		) );
+		$o = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $objet, 'UTF-8' ) : strtolower( (string) $objet );
+		foreach ( (array) $mots as $m ) {
+			if ( '' !== $m && false !== strpos( $o, $m ) ) { return true; }
+		}
+		return false;
+	}
+}
+
 /* ── Appel API BOAMP (Opendatasoft v2.1), avec cache transient 3 h ── */
 if ( ! function_exists( 'ag_boamp_fetch' ) ) {
 	function ag_boamp_fetch( $cats = array(), $dept = '', $limit = 60 ) {
 		$limit = max( 1, min( 100, (int) $limit ) );
 		$where = ag_boamp_where( $cats, $dept );
-		$ck    = 'ag_boamp_' . md5( $where . '|' . $limit );
+		$ck    = 'ag_boamp_' . md5( 'v2|' . $where . '|' . $limit );
 		$cached = get_transient( $ck );
 		if ( false !== $cached ) { return $cached; }
 
@@ -98,6 +113,10 @@ if ( ! function_exists( 'ag_boamp_fetch' ) ) {
 		foreach ( (array) ( $json['results'] ?? array() ) as $r ) {
 			$dl = $r['datelimitereponse'] ?? '';
 			$ts = $dl ? strtotime( $dl ) : 0;
+			// Date limite à plus de 400 jours : erreur de saisie de l'acheteur (vu : 2205, 7017), on écarte.
+			if ( $ts && $ts > time() + 400 * DAY_IN_SECONDS ) { continue; }
+			// Objets hors de nos métiers, ramenés par un mot-clé trop large (« maintenance », « sécurité »).
+			if ( ag_boamp_hors_sujet( (string) ( $r['objet'] ?? '' ) ) ) { continue; }
 			$items[] = array(
 				'id'        => (string) ( $r['idweb'] ?? '' ),
 				'objet'     => (string) ( $r['objet'] ?? '' ),
@@ -112,7 +131,8 @@ if ( ! function_exists( 'ag_boamp_fetch' ) ) {
 				'procedure' => (string) ( $r['procedure_libelle'] ?? '' ),
 			);
 		}
-		$out = array( 'ok' => true, 'total' => (int) ( $json['total_count'] ?? count( $items ) ), 'items' => $items );
+		// Le décompte porte sur les lignes gardées, pas sur le brut de l'API.
+		$out = array( 'ok' => true, 'total' => count( $items ), 'items' => $items );
 		set_transient( $ck, $out, 3 * HOUR_IN_SECONDS );
 		return $out;
 	}

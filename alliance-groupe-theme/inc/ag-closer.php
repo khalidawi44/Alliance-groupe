@@ -537,6 +537,30 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		} elseif ( $premier && 'creation' !== $angle ) {
 			$intention = "Premier contact. Tu as REGARDE son site. Dis UNE chose precise et vraie sur ce que tu as vu, puis fais la proposition prevue par l'ANGLE ci-dessus, et seulement celle-la. Ne propose ni maquette ni refonte de son site. Trois phrases maximum.";
 		}
+		/* PAS DE CONSTAT TECHNIQUE SANS PREUVE (regle du 22/12/2026). Quand la
+		   fiche ne porte aucun constat releve sur le site, l'IA recevait quand
+		   meme « dis une chose precise que tu as vue » et en inventait une
+		   (certificat absent, titre vide) : faux, donc mail perdu et risque de
+		   denigrement. Sans preuve, Hugo ne dit rien du site et pose seulement
+		   la question de l'angle. */
+		$sans_preuve = '' === $constat_v && ! ( 'accessibilite' === $angle && '' !== $a11y_cst );
+		$regle_preuve = '';
+		if ( $sans_preuve ) {
+			$regle_preuve = "- AUCUN CONSTAT INVENTE (cette regle passe avant toutes les autres, y compris l'ANGLE) : tu n'as ouvert aucune page de son site. "
+				. "Les seuls faits que tu connais sont ceux du contexte ci-dessous. Tu n'affirmes RIEN sur l'etat de son site : ni certificat, ni https, "
+				. "ni en-tetes de securite, ni titre ou balises, ni vitesse, ni bandeau cookies, ni mentions legales, ni affichage sur telephone, ni referencement, ni design. "
+				. "N'ecris jamais « j'ai remarque », « en regardant votre site », « j'ai constate » ou une tournure qui le laisse croire. "
+				. "Tu parles du sujet de facon generale et tu proposes de verifier.\n";
+			if ( $premier && 'creation' !== $angle ) {
+				$intention = "Premier contact. Tu n'as AUCUN constat sur son site : n'en invente pas. Pose en une phrase la question de l'ANGLE ci-dessus, de facon generale, puis fais la proposition prevue par l'ANGLE, et seulement celle-la. Ne propose ni maquette ni refonte de son site. Trois phrases maximum.";
+			} elseif ( ! $premier ) {
+				$intention = str_replace(
+					"un constat concret sur sa visibilite, ou ce que ses concurrents font et qu'il ne fait pas",
+					"un conseil general et vrai, utile a son metier, sans rien affirmer sur son propre site ni sur ses concurrents",
+					$intention
+				);
+			}
+		}
 		/* Le bouton reellement ajoute a l'envoi (meme fonction des deux cotes) :
 		   l'IA sait ce qu'il y a sous son texte et ne promet rien d'autre. */
 		$btn = ag_closer_bouton( $p, (int) ( $p['closer_step'] ?? 0 ) );
@@ -563,6 +587,7 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 			. "- Francais soigne, avec TOUS les accents (é, è, à, ç...). Aucun tiret long, ni dans l'objet ni dans le texte.\n"
 			. $bouton
 			. $consigne_angle
+			. $regle_preuve
 			. ( $avocat ? "- Le destinataire est AVOCAT : ton confraternel, sobre, aucune sollicitation agressive, aucune promesse de resultat.\n" : '' )
 			. "SORTIE : premiere ligne « OBJET: ... », puis une ligne vide, puis le corps en texte brut. Pas de HTML, pas de signature (elle est ajoutee ensuite).";
 
@@ -666,7 +691,7 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 		$pro_web_g = function_exists( 'ag_closer_est_pro_web' ) && ag_closer_est_pro_web( $p );
 		if ( 'real' === $etat_g && ! $pro_web_g ) {
 			$corps = "Bonjour,\n\n"
-				. 'En regardant le site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", je me suis posé une question simple, "
+				. 'Je vous écris au sujet du site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", avec une question simple, "
 				. "que je pose à beaucoup de professionnels : en cas d'incident sur vos données, pourriez-vous prouver "
 				. "aujourd'hui les mesures de sécurité que vous avez prises ?\n\n"
 				. "La réglementation (RGPD, article 32) rend chaque professionnel responsable de la sécurité des données "
@@ -674,6 +699,17 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 				. "(certificat, en-têtes de sécurité, bandeau cookies), sans aucune intrusion, avec les points à vérifier.\n\n"
 				. "Si cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
 			return array( 'objet' => ( $nom ? 'La sécurité de votre site, ' . $nom : 'La sécurité de votre site' ), 'corps' => $corps );
+		}
+
+		// Professionnel du web avec un vrai site : on ne lui dit pas qu'il n'a pas de site (ce serait faux).
+		if ( 'real' === $etat_g && $pro_web_g ) {
+			$corps = "Bonjour,\n\n"
+				. "Vous gérez des sites pour vos clients, je vous écris donc en confrère. Nous réalisons des contrôles de sécurité "
+				. "de surface (certificat, en-têtes de sécurité, bandeau cookies), sans aucune intrusion, avec un rapport noté "
+				. "que vous pouvez remettre à vos propres clients.\n\n"
+				. "Le test est gratuit et sans inscription. Souhaitez-vous que je vous envoie le rapport de votre site pour juger sur pièce ?\n\n"
+				. "Si cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
+			return array( 'objet' => ( $nom ? 'Un contrôle de sécurité pour vos clients, ' . $nom : 'Un contrôle de sécurité pour vos clients' ), 'corps' => $corps );
 		}
 
 		$corps = "Bonjour,\n\n"
