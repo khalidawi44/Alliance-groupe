@@ -285,7 +285,7 @@ if ( ! function_exists( 'ag_voice_call' ) ) {
 		// Accroche = TOUT PREMIER message d'Emma, différent selon l'angle choisi (bouton « Appel site » vs « Appel sécu »).
 		// Contexte « loi » passé à Retell ({{loi}}) — fait réel, daté, non menaçant.
 		if ( empty( $vars['loi'] ) ) {
-			$vars['loi'] = "Une nouvelle loi francaise sur la cybersecurite (loi Resilience, transposition NIS2) a ete adoptee en decembre 2026 : la securite des sites devient un sujet d'actualite qui se repercute sur toute la chaine des prestataires.";
+			$vars['loi'] = "Une nouvelle loi francaise sur la cybersecurite (loi Resilience, transposition NIS2) a ete adoptee par le Parlement en decembre 2026 (pas encore en vigueur) : la securite des sites devient un sujet d'actualite qui se repercute sur toute la chaine des prestataires.";
 		}
 		if ( empty( $vars['accroche'] ) ) {
 			$angle = $vars['angle'] ?? '';
