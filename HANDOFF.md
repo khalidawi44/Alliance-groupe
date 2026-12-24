@@ -393,6 +393,12 @@ Tous les enrichissements ciné : menu glassmorphism, hero pages photo, cards ima
 
 ## 9. Taches restantes (état au 30 mai)
 
+### DÉCISION FABRICE (24/12, après la routine) : vannes ouvertes, aucune trêve de Noël
+- La fenêtre posée le matin (jours ouvrés, hors fériés, trêve du 24/12 au 1er/01) est RETIRÉE sur ordre de Fabrice. Hugo envoie tous les jours de l'année, week-ends, jours fériés et fêtes compris. Ne plus jamais poser de trêve ni de pause de calendrier sans sa demande.
+- Il ne reste que la plage horaire : envois de 8 h à 20 h (heure de Paris), pour que le plafond du jour parte en journée et non à 1 h du matin. Même volume. Filtre `ag_closer_fenetre` (renvoyer '') pour envoyer aussi la nuit.
+- La limite de l'offre à délai réel reste à 24 h pile après l'envoi, sans report.
+- Les lignes ci-dessous sur la trêve et les jours ouvrés ne valent plus ; la partie loi NIS2 reste valable.
+
 ### À constater après la SYNC du 24/12 (Hugo : fenêtre d'envoi, loi NIS2 au bon mot)
 - Constat du matin : aucune réponse ni paiement dans la boîte Gmail personnelle. Les 10 mails écrits à la main le 21/12 à 19 h 15 (artisans du 44, objet « Contrôle de sécurité gratuit du site de… ») n'ont reçu aucune réponse en 3 jours. Trop peu pour conclure, mais ils sont partis un lundi soir de semaine de Noël.
 - Cause de gaspillage trouvée : Hugo n'avait aucune fenêtre d'envoi. Le passage horaire écrivait la nuit, le week-end, les jours fériés et pendant les fêtes, et l'offre à délai réel (24 h) pouvait expirer un 25 décembre sans avoir été lue. Avec une dizaine de prospects joignables, chaque mail compte.

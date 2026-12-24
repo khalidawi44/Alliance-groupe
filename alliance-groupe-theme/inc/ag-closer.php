@@ -496,14 +496,6 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		$offre_fin = 0;
 		if ( $est_premier && '' !== $constat_v && ! $avocat && 'real' === $etat && ! ag_closer_est_pro_web( $p ) ) {
 			$offre_fin = time() + DAY_IN_SECONDS;
-			/* La limite doit tomber un jour ou il peut repondre : si elle arrive
-			   un week-end, un jour ferie ou pendant la treve, elle est reportee
-			   a la meme heure du prochain jour ouvre (toujours reelle, honoree). */
-			if ( function_exists( 'ag_closer_jour_ouvre' ) ) {
-				for ( $garde = 0; $garde < 15 && ! ag_closer_jour_ouvre( $offre_fin ); $garde++ ) {
-					$offre_fin += DAY_IN_SECONDS;
-				}
-			}
 			$limite    = wp_date( 'l j F', $offre_fin ) . ' à ' . wp_date( 'H\hi', $offre_fin );
 			$prix      = function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'price' ) ) : '49';
 			if ( '' === $prix ) { $prix = '49'; }
@@ -819,70 +811,19 @@ if ( ! function_exists( 'ag_closer_journal' ) ) {
 	}
 }
 
-/* ── 5 bis. La fenetre d'envoi ───────────────────────────────────────── */
+/* ── 5 bis. Les heures d'envoi ───────────────────────────────────────── */
 
-if ( ! function_exists( 'ag_closer_jour_ferie' ) ) {
-	/**
-	 * Jour ferie en France metropolitaine (fixes + Paques, Ascension, Pentecote).
-	 *
-	 * @param int $ts Horodatage.
-	 * @return bool
-	 */
-	function ag_closer_jour_ferie( $ts ) {
-		$tz = new DateTimeZone( 'Europe/Paris' );
-		$d  = new DateTime( '@' . (int) $ts );
-		$d->setTimezone( $tz );
-		$an = (int) $d->format( 'Y' );
-		$md = $d->format( 'm-d' );
-		if ( in_array( $md, array( '01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25' ), true ) ) { return true; }
-		/* Dimanche de Paques (algorithme de Meeus), puis les trois jours qui en dependent. */
-		$a = $an % 19; $b = intdiv( $an, 100 ); $c = $an % 100;
-		$e = intdiv( $b, 4 ); $f = $b % 4; $g = intdiv( $b + 8, 25 ); $h = intdiv( $b - $g + 1, 3 );
-		$i = ( 19 * $a + $b - $e - $h + 15 ) % 30;
-		$k = intdiv( $c, 4 ); $l = $c % 4;
-		$m = ( 32 + 2 * $f + 2 * $k - $i - $l ) % 7;
-		$n = intdiv( $a + 11 * $i + 22 * $m, 451 );
-		$mois = intdiv( $i + $m - 7 * $n + 114, 31 );
-		$jour = ( ( $i + $m - 7 * $n + 114 ) % 31 ) + 1;
-		$paques = new DateTime( sprintf( '%04d-%02d-%02d', $an, $mois, $jour ), $tz );
-		foreach ( array( 1, 39, 50 ) as $plus ) {
-			$x = clone $paques;
-			$x->modify( '+' . $plus . ' days' );
-			if ( $x->format( 'm-d' ) === $md ) { return true; }
-		}
-		return false;
-	}
-}
-if ( ! function_exists( 'ag_closer_jour_ouvre' ) ) {
-	/**
-	 * Jour ou un professionnel lit vraiment ses mails : lundi a vendredi, hors
-	 * jours feries et hors treve de fin d'annee (24 decembre au 1er janvier).
-	 *
-	 * @param int $ts Horodatage.
-	 * @return bool
-	 */
-	function ag_closer_jour_ouvre( $ts ) {
-		$d = new DateTime( '@' . (int) $ts );
-		$d->setTimezone( new DateTimeZone( 'Europe/Paris' ) );
-		if ( (int) $d->format( 'N' ) >= 6 ) { return false; }
-		if ( ag_closer_jour_ferie( $ts ) ) { return false; }
-		$md = $d->format( 'm-d' );
-		if ( $md >= '12-24' || '01-01' === $md ) { return false; }
-		return true;
-	}
-}
 if ( ! function_exists( 'ag_closer_fenetre' ) ) {
 	/**
-	 * La fenetre d'envoi de Hugo (regle du 24/12/2026, mode econome).
+	 * Les heures d'envoi de Hugo.
 	 *
-	 * Un mail de demarchage parti la nuit, un dimanche, un jour ferie ou
-	 * pendant la treve de fin d'annee n'est pas lu : le prospect est brule
-	 * pour rien, et l'offre a delai reel expire avant d'avoir ete vue. Hors
-	 * fenetre, rien n'est perdu : les prospects attendent le prochain jour
-	 * ouvre. Les reponses aux prospects chauds ne passent pas par ici.
+	 * Decision de Fabrice (24/12/2026) : vannes ouvertes, aucune treve. Hugo
+	 * envoie TOUS les jours de l'annee, week-ends, jours feries et fetes
+	 * compris. Seule la nuit est ecartee : le volume du jour reste le meme
+	 * (le plafond part en journee), mais le mail arrive quand il est lu.
 	 *
-	 * Reglable : filtre ag_closer_fenetre (renvoyer '' pour tout autoriser),
-	 * filtre ag_closer_heures (array debut, fin ; defaut 8 h a 18 h, Paris).
+	 * Reglable : filtre ag_closer_fenetre (renvoyer '' pour envoyer aussi la
+	 * nuit), filtre ag_closer_heures (array debut, fin ; defaut 8 h a 20 h, Paris).
 	 *
 	 * @return string '' si l'envoi est permis maintenant, sinon la raison.
 	 */
@@ -891,19 +832,12 @@ if ( ! function_exists( 'ag_closer_fenetre' ) ) {
 		$raison = '';
 		$d      = new DateTime( '@' . $ts );
 		$d->setTimezone( new DateTimeZone( 'Europe/Paris' ) );
-		$heures = (array) apply_filters( 'ag_closer_heures', array( 8, 18 ) );
+		$heures = (array) apply_filters( 'ag_closer_heures', array( 8, 20 ) );
 		$debut  = (int) ( $heures[0] ?? 8 );
-		$fin    = (int) ( $heures[1] ?? 18 );
+		$fin    = (int) ( $heures[1] ?? 20 );
 		$h      = (int) $d->format( 'G' );
-		$md     = $d->format( 'm-d' );
-		if ( $md >= '12-24' || '01-01' === $md ) {
-			$raison = 'treve de fin d\'annee (du 24 decembre au 1er janvier), reprise au premier jour ouvre de janvier';
-		} elseif ( ag_closer_jour_ferie( $ts ) ) {
-			$raison = 'jour ferie, reprise au prochain jour ouvre';
-		} elseif ( (int) $d->format( 'N' ) >= 6 ) {
-			$raison = 'week-end, reprise lundi';
-		} elseif ( $h < $debut || $h >= $fin ) {
-			$raison = 'hors des heures de bureau (' . $debut . ' h a ' . $fin . ' h), reprise a la prochaine plage';
+		if ( $h < $debut || $h >= $fin ) {
+			$raison = 'nuit (envois de ' . $debut . ' h a ' . $fin . ' h, tous les jours), reprise a ' . $debut . ' h';
 		}
 		return (string) apply_filters( 'ag_closer_fenetre', $raison, $ts );
 	}
@@ -919,7 +853,7 @@ if ( ! function_exists( 'ag_closer_tour' ) ) {
 	 */
 	function ag_closer_tour( $force = false ) {
 		if ( ! ag_closer_on() ) { return array( 'envoyes' => 0, 'raison' => 'agent eteint' ); }
-		/* Hors fenetre d'envoi, le passage automatique ne part pas. Le bouton
+		/* La nuit, le passage automatique ne part pas. Le bouton
 		   « Faire un tour maintenant » de l'ecran Agent commercial force le passage. */
 		if ( ! $force ) {
 			$hors = ag_closer_fenetre();
