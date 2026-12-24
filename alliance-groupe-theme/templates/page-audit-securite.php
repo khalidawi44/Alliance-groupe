@@ -17,6 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 $ag_mail = 'contact@alliancegroupe-inc.com';
 $ag_test = home_url( '/tester-mon-site' );
 $ag_dir  = get_template_directory_uri();
+// Prix affichés : mêmes réglages que le tunnel « Tester mon site » (Réglages, Tester / Audit).
+$ag_prix_rapport = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'price' ) : 49;
+$ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'deep_price' ) : 290;
 ?><!DOCTYPE html>
 <html <?php language_attributes(); ?>>
 <head>
@@ -37,6 +40,7 @@ $ag_dir  = get_template_directory_uri();
         <ul>
           <li><a href="#audit">L'audit</a></li>
           <li><a href="#methode">Méthode</a></li>
+          <li><a href="#tarifs">Tarifs</a></li>
           <li><a href="#services">Au-delà</a></li>
           <li><a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site →</a></li>
         </ul>
@@ -57,7 +61,7 @@ $ag_dir  = get_template_directory_uri();
     <div class="hero-actions">
       <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site — gratuit →</a>
       <a href="#audit" class="cta-button ghost">Voir ce qu'on analyse</a>
-      <span class="small">Réponse sous 24 h · Devis gratuit</span>
+      <span class="small">Test gratuit · Prix affichés · Réponse sous 24 h</span>
     </div>
 
     <div class="dossier-stamp">
@@ -268,6 +272,48 @@ $ag_dir  = get_template_directory_uri();
   </div>
 </section>
 
+<!-- ─── TARIFS ─── -->
+<style>
+.ag-tarifs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 70px; }
+@media (max-width: 900px) { .ag-tarifs-grid { grid-template-columns: 1fr; } }
+.ag-tarifs .step { display: flex; flex-direction: column; }
+.ag-tarifs .step p { flex: 1; }
+.ag-tarifs .duration { font-size: 1.6rem; color: #d1a56f; margin-top: 18px; }
+.ag-tarifs-note { margin-top: 28px; opacity: .75; font-size: .9rem; }
+.ag-tarifs .cta-button { display: inline-block; margin-top: 18px; }
+</style>
+<section class="process ag-tarifs" id="tarifs">
+  <div class="container">
+    <div class="section-tag">⟶ Tarifs</div>
+    <h2 class="section-h2">Trois niveaux, <em>des prix affichés</em>.</h2>
+
+    <div class="ag-tarifs-grid">
+      <div class="step">
+        <div class="step-num">01</div>
+        <h3>Test gratuit</h3>
+        <p>Contrôle de ce qui se voit de l'extérieur : connexion sécurisée, protections du navigateur, fichiers exposés. Résultat en 1 minute, sans inscription.</p>
+        <div class="duration">Gratuit</div>
+        <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site →</a>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <h3>Rapport complet</h3>
+        <p>Le détail de chaque point relevé, classé par gravité, avec les corrections à appliquer, lisible par un dirigeant.</p>
+        <div class="duration"><?php echo esc_html( number_format_i18n( $ag_prix_rapport, 0 ) ); ?> €</div>
+        <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Commencer par le test →</a>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <h3>Diagnostic Expert 48 h</h3>
+        <p>Analyse approfondie sur votre autorisation écrite : failles connues, extensions, exposition. Rapport détaillé, plan de correction et restitution de 45 minutes en visio.</p>
+        <div class="duration"><?php echo esc_html( number_format_i18n( $ag_prix_expert, 0 ) ); ?> €</div>
+        <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Commencer par le test →</a>
+      </div>
+    </div>
+    <p class="ag-tarifs-note">Le rapport complet et le Diagnostic Expert se commandent à la fin du test gratuit. TVA non applicable, art. 293 B du CGI. Aucun test actif sans votre autorisation écrite signée.</p>
+  </div>
+</section>
+
 <!-- ─── BEYOND / OTHER SERVICES ─── -->
 <section class="beyond" id="services">
   <div class="container">
@@ -281,7 +327,7 @@ $ag_dir  = get_template_directory_uri();
       <ul class="services-list">
         <li>
           <strong>Création de site sur-mesure</strong>
-          <small>Sites vitrines, e-commerce, plateformes métier — à partir de 1 800 €</small>
+          <small>Sites vitrines, e-commerce, plateformes métier : à partir de 490 €</small>
         </li>
         <li>
           <strong>Remédiation post-audit</strong>
@@ -346,7 +392,7 @@ $ag_dir  = get_template_directory_uri();
       </video>
     </figure>
     <h2>Découvrons les <em>angles morts</em> de votre site.</h2>
-    <p>Audit confidentiel sous 48 h. Devis gratuit. Si l'on ne trouve rien d'exploitable, on vous le dit honnêtement.</p>
+    <p>Test gratuit en 1 minute, rapport complet à <?php echo esc_html( number_format_i18n( $ag_prix_rapport, 0 ) ); ?> €, Diagnostic Expert à <?php echo esc_html( number_format_i18n( $ag_prix_expert, 0 ) ); ?> €. Si l'on ne trouve rien d'exploitable, on vous le dit honnêtement.</p>
     <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site — gratuit →</a>
   </div>
 </section>

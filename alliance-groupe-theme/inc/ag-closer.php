@@ -331,6 +331,10 @@ if ( ! function_exists( 'ag_closer_email_bloque' ) ) {
 
 		if ( in_array( $email, ag_closer_maison(), true ) ) { return true; }
 
+		// Fausses adresses lues sur les sites (modeles de theme, champs d'exemple) : des
+		// messages sont partis vers « votre-courriel@exemple.com » et « %20depannage@... ».
+		if ( preg_match( '/^%20|^votre[-_.]|^(email|mail|nom|name|prenom|adresse|user|test)@|@(exemple|example)\.|@(domain|domaine|votredomaine|yourdomain|sentry)\.|\.(png|jpe?g|gif|webp|svg)$/', $email ) ) { return true; }
+
 		$dom = (string) substr( strrchr( $email, '@' ), 1 );
 		$brut = (string) get_option( 'ag_closer_ne_pas_demarcher', '' );
 		foreach ( preg_split( '/[\r\n,;]+/', $brut ) as $ligne ) {
@@ -462,7 +466,9 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 				. "  et doit pouvoir PROUVER qu'il a pris des mesures. La vraie question, posee avec tact : en cas d'incident,\n"
 				. "  pourrait-il le prouver aujourd'hui ? La tension est dans la QUESTION DE PREUVE, jamais dans une menace.\n"
 				. "- ACTUALITE (tu peux l'evoquer comme contexte, sans l'imposer a LUI) : une nouvelle loi francaise sur la\n"
-				. "  cybersecurite (loi Resilience, transposition de la directive europeenne NIS2) a ete adoptee en decembre 2026.\n"
+				. "  cybersecurite (loi Resilience, transposition de la directive europeenne NIS2) a ete adoptee par le Parlement\n"
+				. "  en decembre 2026. Ecris « adoptee » ou « votee », JAMAIS « en vigueur », « promulguee » ni « applicable »\n"
+				. "  (publication au Journal officiel et decrets non confirmes au 24/12/2026).\n"
 				. "  Elle releve le niveau de securite attendu et se repercute en cascade sur les prestataires et sous-traitants\n"
 				. "  des grands donneurs d'ordre. Presente-le comme un sujet d'ACTUALITE qui rend la mise en conformite opportune,\n"
 				. "  jamais comme une obligation certaine et datee qui peserait sur lui (ce serait faux pour une petite structure).\n"
@@ -479,6 +485,48 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 				. "sans denigrer son travail actuel.\n";
 		}
 
+		/* AVERTISSEMENT SOURCE + OFFRE A DELAI REEL (decision de Fabrice, 22/12/2026).
+		   Seulement au premier message, quand une fiche porte un constat verifie
+		   a la main, que le site est un vrai site, et que le destinataire n'est ni
+		   avocat ni professionnel du web. La consequence citee vient d'une liste
+		   fermee de faits sources (LCEN art. 6, RGPD art. 13), jamais de l'IA.
+		   La limite est reelle : 24 h apres l'envoi, honoree, puis terminee. */
+		$constat_v = trim( (string) ( $p['constat'] ?? '' ) );
+		$est_premier = 0 === (int) ( $p['closer_step'] ?? 0 );
+		$offre_fin = 0;
+		if ( $est_premier && '' !== $constat_v && ! $avocat && 'real' === $etat && ! ag_closer_est_pro_web( $p ) ) {
+			$offre_fin = time() + DAY_IN_SECONDS;
+			$limite    = wp_date( 'l j F', $offre_fin ) . ' à ' . wp_date( 'H\hi', $offre_fin );
+			$prix      = function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'price' ) ) : '49';
+			if ( '' === $prix ) { $prix = '49'; }
+			$fait = '';
+			if ( preg_match( '/mentions l[ée]gales|SIRET|forme juridique|h[ée]bergeur|directeur de publication|statut de/iu', $constat_v ) ) {
+				$fait = "L'article 6 de la loi pour la confiance dans l'économie numérique (LCEN) impose à l'éditeur d'un site d'afficher son identité, celle du directeur de la publication et celle de l'hébergeur. "
+					. "Le texte prévoit jusqu'à un an d'emprisonnement et 75 000 € d'amende pour une personne physique (375 000 € pour une société). Ce sont des plafonds : "
+					. "en 2014, des éditeurs de site sans mentions légales ont déjà été condamnés à 6 000 € d'amende.";
+			} elseif ( preg_match( '/donn[ée]es|consentement|confidentialit[ée]|RGPD|information/iu', $constat_v ) ) {
+				$fait = "Le RGPD (article 13) impose d'informer toute personne dont un site collecte les données, y compris par un simple formulaire de contact : qui les utilise, pourquoi et combien de temps. "
+					. "Un manquement peut être sanctionné par la CNIL.";
+			}
+			if ( '' !== $fait ) {
+				$consigne_angle = "ANGLE — AVERTISSEMENT SOURCE ET OFFRE A DELAI REEL (le destinataire a un vrai site avec un defaut verifie) :\n"
+					. "- Commence par « Bonjour, » seul sur la premiere ligne (« Madame, Monsieur, » si tu n'as aucun nom), puis une ligne vide.\n"
+					. "- Phrase 1 : dis le constat ci-dessous, factuellement, sans denigrer. Si le constat parle d'une « case de consentement », reformule-le en « aucune information sur l'usage des donnees » : une case n'est PAS obligatoire sur un formulaire de contact, ne dis jamais le contraire.
+"
+					. "- Phrase 2 et 3 : donne CE FAIT JURIDIQUE, sans en changer un chiffre ni un mot de fond, comme une information utile et non comme une menace : « " . $fait . " »
+"
+					. "- Phrase 4 : l'OFFRE, une seule fois, telle quelle : le rapport complet de son site coute " . $prix . " € (tarif habituel, aucune promotion). S'il repond a ce message avant " . $limite . ", je corrige aussi gratuitement le point signale. Passe ce delai, l'offre n'existe plus et le rapport reste au meme prix.
+"
+					. "- Cette date limite est REELLE : cite-la exactement telle quelle (" . $limite . "). N'ecris AUCUN prix barre, aucun « prix normal », aucun pourcentage de reduction.
+"
+					. "- Ton de confrere qui previent. Ne dis pas qu'il sera controle, sanctionne ou pirate. Ne predis rien. Ne cree aucune autre urgence.
+"
+					. "- UN SEUL appel a l'action : repondre a ce message. Cinq phrases maximum.\n";
+			} else {
+				$offre_fin = 0;
+			}
+		}
+
 		/* Premier message : l'intention par defaut parle de « montrer a quoi
 		   ressemblerait son site ». Vrai pour l'angle creation seulement. Pour
 		   les autres, elle contredisait l'angle (rapport, securite) et l'IA
@@ -486,8 +534,34 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		$intention = (string) $etape['intention'];
 		$premier   = 0 === (int) ( $p['closer_step'] ?? 0 );
 		$bouton    = '';
-		if ( $premier && 'creation' !== $angle ) {
+		if ( $offre_fin ) {
+			$intention = "Premier contact. Tu as REGARDE son site. Suis exactement la structure de l'ANGLE ci-dessus (constat, fait juridique, offre a delai reel). Cinq phrases maximum.";
+		} elseif ( $premier && 'creation' !== $angle ) {
 			$intention = "Premier contact. Tu as REGARDE son site. Dis UNE chose precise et vraie sur ce que tu as vu, puis fais la proposition prevue par l'ANGLE ci-dessus, et seulement celle-la. Ne propose ni maquette ni refonte de son site. Trois phrases maximum.";
+		}
+		/* PAS DE CONSTAT TECHNIQUE SANS PREUVE (regle du 22/12/2026). Quand la
+		   fiche ne porte aucun constat releve sur le site, l'IA recevait quand
+		   meme « dis une chose precise que tu as vue » et en inventait une
+		   (certificat absent, titre vide) : faux, donc mail perdu et risque de
+		   denigrement. Sans preuve, Hugo ne dit rien du site et pose seulement
+		   la question de l'angle. */
+		$sans_preuve = '' === $constat_v && ! ( 'accessibilite' === $angle && '' !== $a11y_cst );
+		$regle_preuve = '';
+		if ( $sans_preuve ) {
+			$regle_preuve = "- AUCUN CONSTAT INVENTE (cette regle passe avant toutes les autres, y compris l'ANGLE) : tu n'as ouvert aucune page de son site. "
+				. "Les seuls faits que tu connais sont ceux du contexte ci-dessous. Tu n'affirmes RIEN sur l'etat de son site : ni certificat, ni https, "
+				. "ni en-tetes de securite, ni titre ou balises, ni vitesse, ni bandeau cookies, ni mentions legales, ni affichage sur telephone, ni referencement, ni design. "
+				. "N'ecris jamais « j'ai remarque », « en regardant votre site », « j'ai constate » ou une tournure qui le laisse croire. "
+				. "Tu parles du sujet de facon generale et tu proposes de verifier.\n";
+			if ( $premier && 'creation' !== $angle ) {
+				$intention = "Premier contact. Tu n'as AUCUN constat sur son site : n'en invente pas. Pose en une phrase la question de l'ANGLE ci-dessus, de facon generale, puis fais la proposition prevue par l'ANGLE, et seulement celle-la. Ne propose ni maquette ni refonte de son site. Trois phrases maximum.";
+			} elseif ( ! $premier ) {
+				$intention = str_replace(
+					"un constat concret sur sa visibilite, ou ce que ses concurrents font et qu'il ne fait pas",
+					"un conseil general et vrai, utile a son metier, sans rien affirmer sur son propre site ni sur ses concurrents",
+					$intention
+				);
+			}
 		}
 		/* Le bouton reellement ajoute a l'envoi (meme fonction des deux cotes) :
 		   l'IA sait ce qu'il y a sous son texte et ne promet rien d'autre. */
@@ -507,13 +581,15 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 			. "pas de « en travaillant avec vos confreres », pas de « beaucoup de nos clients ». Vous demarrez, tu ne "
 			. "revendiques rien que tu ne puisses prouver. Parle au conditionnel et de facon generale (« beaucoup de "
 			. "sites », « en general »), jamais d'un vecu client que la maison n'a pas.\n"
-			. "- Aucune fausse urgence, aucune fausse familiarite (« comme convenu », « suite a notre echange »). Vous ne vous etes jamais parle.\n"
+			. ( $offre_fin ? "- Aucune fausse urgence : la seule date limite permise est celle de l'OFFRE de l'ANGLE, qui est reelle. Aucune fausse familiarite (« comme convenu »). Vous ne vous etes jamais parle.\n" : "- Aucune fausse urgence, aucune fausse familiarite (« comme convenu », « suite a notre echange »). Vous ne vous etes jamais parle.\n" )
+			. ( $est_premier ? '' : "- Si un message precedent mentionnait une offre limitee a 24 h, elle est TERMINEE : n'en reparle pas et n'en propose aucune autre limitee dans le temps.\n" )
 			. "- Pas de flatterie creuse, pas de « j'espere que vous allez bien ».\n"
 			. "- Court : un email de prospection long n'est pas lu.\n"
 			. "- Ecris comme un professionnel ecrit a un autre, pas comme un service marketing.\n"
 			. "- Francais soigne, avec TOUS les accents (é, è, à, ç...). Aucun tiret long, ni dans l'objet ni dans le texte.\n"
 			. $bouton
 			. $consigne_angle
+			. $regle_preuve
 			. ( $avocat ? "- Le destinataire est AVOCAT : ton confraternel, sobre, aucune sollicitation agressive, aucune promesse de resultat.\n" : '' )
 			. "SORTIE : premiere ligne « OBJET: ... », puis une ligne vide, puis le corps en texte brut. Pas de HTML, pas de signature (elle est ajoutee ensuite).";
 
@@ -551,7 +627,7 @@ if ( ! function_exists( 'ag_closer_redige' ) ) {
 		// Aucun tiret long dans ce qui part chez un prospect, quoi qu'ait écrit l'IA.
 		$objet = trim( preg_replace( '/\s*[—–]\s*/u', ', ', $objet ) );
 		$txt   = preg_replace( '/\s*—\s*/u', ', ', $txt );
-		return array( 'objet' => $objet, 'corps' => $txt );
+		return array( 'objet' => $objet, 'corps' => $txt, 'offre_fin' => $offre_fin );
 	}
 }
 
@@ -617,7 +693,7 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 		$pro_web_g = function_exists( 'ag_closer_est_pro_web' ) && ag_closer_est_pro_web( $p );
 		if ( 'real' === $etat_g && ! $pro_web_g ) {
 			$corps = "Bonjour,\n\n"
-				. 'En regardant le site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", je me suis posé une question simple, "
+				. 'Je vous écris au sujet du site de ' . ( $nom ? $nom : 'votre entreprise' ) . ", avec une question simple, "
 				. "que je pose à beaucoup de professionnels : en cas d'incident sur vos données, pourriez-vous prouver "
 				. "aujourd'hui les mesures de sécurité que vous avez prises ?\n\n"
 				. "La réglementation (RGPD, article 32) rend chaque professionnel responsable de la sécurité des données "
@@ -625,6 +701,17 @@ if ( ! function_exists( 'ag_closer_gabarit' ) ) {
 				. "(certificat, en-têtes de sécurité, bandeau cookies), sans aucune intrusion, avec les points à vérifier.\n\n"
 				. "Si cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
 			return array( 'objet' => ( $nom ? 'La sécurité de votre site, ' . $nom : 'La sécurité de votre site' ), 'corps' => $corps );
+		}
+
+		// Professionnel du web avec un vrai site : on ne lui dit pas qu'il n'a pas de site (ce serait faux).
+		if ( 'real' === $etat_g && $pro_web_g ) {
+			$corps = "Bonjour,\n\n"
+				. "Vous gérez des sites pour vos clients, je vous écris donc en confrère. Nous réalisons des contrôles de sécurité "
+				. "de surface (certificat, en-têtes de sécurité, bandeau cookies), sans aucune intrusion, avec un rapport noté "
+				. "que vous pouvez remettre à vos propres clients.\n\n"
+				. "Le test est gratuit et sans inscription. Souhaitez-vous que je vous envoie le rapport de votre site pour juger sur pièce ?\n\n"
+				. "Si cela ne vous intéresse pas, le lien en bas de ce message me le fait savoir définitivement.";
+			return array( 'objet' => ( $nom ? 'Un contrôle de sécurité pour vos clients, ' . $nom : 'Un contrôle de sécurité pour vos clients' ), 'corps' => $corps );
 		}
 
 		$corps = "Bonjour,\n\n"
@@ -685,6 +772,7 @@ if ( ! function_exists( 'ag_closer_envoyer' ) ) {
 
 		if ( ! wp_mail( $to, $sujet, $html, $headers ) ) { return false; }
 
+		if ( ! empty( $msg['offre_fin'] ) ) { $p['offre_fin'] = (int) $msg['offre_fin']; }
 		$p['closer_step']   = (int) ( $p['closer_step'] ?? 0 ) + 1;
 		$p['closer_last']   = time();
 		$p['last_contact']  = gmdate( 'Y-m-d H:i' );
@@ -723,6 +811,38 @@ if ( ! function_exists( 'ag_closer_journal' ) ) {
 	}
 }
 
+/* ── 5 bis. Les heures d'envoi ───────────────────────────────────────── */
+
+if ( ! function_exists( 'ag_closer_fenetre' ) ) {
+	/**
+	 * Les heures d'envoi de Hugo.
+	 *
+	 * Decision de Fabrice (24/12/2026) : vannes ouvertes, aucune treve. Hugo
+	 * envoie TOUS les jours de l'annee, week-ends, jours feries et fetes
+	 * compris. Seule la nuit est ecartee : le volume du jour reste le meme
+	 * (le plafond part en journee), mais le mail arrive quand il est lu.
+	 *
+	 * Reglable : filtre ag_closer_fenetre (renvoyer '' pour envoyer aussi la
+	 * nuit), filtre ag_closer_heures (array debut, fin ; defaut 8 h a 20 h, Paris).
+	 *
+	 * @return string '' si l'envoi est permis maintenant, sinon la raison.
+	 */
+	function ag_closer_fenetre() {
+		$ts     = time();
+		$raison = '';
+		$d      = new DateTime( '@' . $ts );
+		$d->setTimezone( new DateTimeZone( 'Europe/Paris' ) );
+		$heures = (array) apply_filters( 'ag_closer_heures', array( 8, 20 ) );
+		$debut  = (int) ( $heures[0] ?? 8 );
+		$fin    = (int) ( $heures[1] ?? 20 );
+		$h      = (int) $d->format( 'G' );
+		if ( $h < $debut || $h >= $fin ) {
+			$raison = 'nuit (envois de ' . $debut . ' h a ' . $fin . ' h, tous les jours), reprise a ' . $debut . ' h';
+		}
+		return (string) apply_filters( 'ag_closer_fenetre', $raison, $ts );
+	}
+}
+
 /* ── 6. Le tour ──────────────────────────────────────────────────────── */
 
 if ( ! function_exists( 'ag_closer_tour' ) ) {
@@ -731,8 +851,14 @@ if ( ! function_exists( 'ag_closer_tour' ) ) {
 	 *
 	 * @return array array( 'envoyes' => int, 'raison' => string )
 	 */
-	function ag_closer_tour() {
+	function ag_closer_tour( $force = false ) {
 		if ( ! ag_closer_on() ) { return array( 'envoyes' => 0, 'raison' => 'agent eteint' ); }
+		/* La nuit, le passage automatique ne part pas. Le bouton
+		   « Faire un tour maintenant » de l'ecran Agent commercial force le passage. */
+		if ( ! $force ) {
+			$hors = ag_closer_fenetre();
+			if ( '' !== $hors ) { return array( 'envoyes' => 0, 'raison' => $hors ); }
+		}
 
 		$jour = (array) get_option( 'ag_closer_jour', array() );
 		$auj  = gmdate( 'Ymd' );
@@ -773,4 +899,4 @@ add_action( 'init', function () {
 		wp_schedule_event( time() + 300, 'hourly', 'ag_closer_cron' );
 	}
 } );
-add_action( 'ag_closer_cron', 'ag_closer_tour' );
+add_action( 'ag_closer_cron', function () { ag_closer_tour(); } );

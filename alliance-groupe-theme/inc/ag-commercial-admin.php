@@ -137,7 +137,7 @@ if ( ! function_exists( 'ag_closer_ecran' ) ) {
 			if ( '' === $msg ) { $msg = 'Reglages enregistres.'; }
 		}
 		if ( isset( $_POST['ag_closer_tour'] ) && check_admin_referer( 'ag_closer' ) ) {
-			$r   = ag_closer_tour();
+			$r   = ag_closer_tour( true );
 			$msg = 'Tour effectue : ' . (int) $r['envoyes'] . ' message(s) — ' . esc_html( (string) $r['raison'] ) . '.';
 		}
 

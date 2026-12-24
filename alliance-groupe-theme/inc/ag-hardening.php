@@ -181,12 +181,18 @@ add_action( 'wp_head', function () {
 
 /* ---- 10. security.txt (RFC 9116) servi dynamiquement, sans fichier à déposer.
  * Répond sur /.well-known/security.txt (canonique) ET /security.txt. Le champ
- * Expires est recalculé à +1 an à chaque requête : jamais périmé. */
+ * Expires est une date FIXE (RFC 9116 : une date réelle, à renouveler).
+ * Si cette date est dépassée, on retombe sur +1 an pour ne jamais publier un
+ * fichier périmé. Pour renouveler : changer AG_SECURITY_TXT_EXPIRES. */
+if ( ! defined( 'AG_SECURITY_TXT_EXPIRES' ) ) {
+	define( 'AG_SECURITY_TXT_EXPIRES', '2027-06-30T23:59:59Z' );
+}
 add_action( 'init', function () {
 	$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) $_SERVER['REQUEST_URI'] : '';
 	$path = strtok( $uri, '?' );
 	if ( '/.well-known/security.txt' === $path || '/security.txt' === $path ) {
-		$expires = gmdate( 'Y-m-d\TH:i:s\Z', time() + YEAR_IN_SECONDS );
+		$fixe    = strtotime( AG_SECURITY_TXT_EXPIRES );
+		$expires = ( $fixe && $fixe > time() ) ? AG_SECURITY_TXT_EXPIRES : gmdate( 'Y-m-d\TH:i:s\Z', time() + YEAR_IN_SECONDS );
 		if ( ! headers_sent() ) {
 			header( 'Content-Type: text/plain; charset=utf-8' );
 			header( 'X-Content-Type-Options: nosniff' );
@@ -198,3 +204,24 @@ add_action( 'init', function () {
 		exit;
 	}
 }, 0 );
+
+/* ---- 11. Version de PHP : retire l'en-tête X-Powered-By dès le départ, y compris
+ * sur wp-login.php et les redirections, où send_headers ne passe pas. ---- */
+add_action( 'init', function () {
+	if ( ! headers_sent() ) {
+		header_remove( 'X-Powered-By' );
+	}
+}, 0 );
+add_action( 'login_init', function () {
+	if ( ! headers_sent() ) {
+		header_remove( 'X-Powered-By' );
+	}
+}, 0 );
+
+/* ---- 12. robots.txt : retire le bloc ajouté par Yoast (User-agent: * / Disallow:
+ * vide) qui doublait notre groupe général. Il n'interdisait rien : le retirer ne
+ * change pas ce qui est autorisé, mais le fichier n'a plus qu'un seul groupe. ---- */
+add_filter( 'robots_txt', function ( $output ) {
+	$propre = preg_replace( '/\s*# START YOAST BLOCK.*?# END YOAST BLOCK\s*/s', "\n", (string) $output );
+	return is_string( $propre ) ? rtrim( $propre ) . "\n" : $output;
+}, PHP_INT_MAX );
