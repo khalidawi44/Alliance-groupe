@@ -625,6 +625,14 @@ foreach ( $ag_my_prospects as $ppc ) {
 
 </div>
 
+<?php if ( $ag_is_admin ) : ?>
+<section class="view" id="view-robots">
+	<h2 style="margin:4px 0 2px">🤖 Résultats &amp; santé des robots</h2>
+	<p class="sub" style="margin:0 0 10px">Chasse, Hugo (email) et Emma (vocal) — en direct, avec le verdict de santé si un robot est bloqué. Actualisation automatique.</p>
+	<div id="ag-robots-box">Chargement…</div>
+	<button type="button" class="b" style="margin-top:10px" onclick="AG.loadRobots()">↻ Rafraîchir</button>
+</section>
+<?php endif; ?>
 <button id="toTop" aria-label="Remonter">↑</button>
 <div id="toast"></div>
 
@@ -635,6 +643,7 @@ foreach ( $ag_my_prospects as $ppc ) {
 	<a href="#" data-t="chercher" onclick="AG.tab('chercher');return false"><i></i>Chercher</a>
 	<?php if ( $ag_is_admin ) : ?><a href="#" data-t="appels" onclick="AG.tab('appels');return false"><i></i>Appels</a><?php endif; ?>
 	<?php if ( $ag_is_admin ) : ?><a href="#" data-t="ambass" onclick="AG.tab('ambass');return false"><i></i>Ambass.</a><?php endif; ?>
+	<?php if ( $ag_is_admin ) : ?><a href="#" data-t="robots" onclick="AG.tab('robots');AG.loadRobots();return false"><i></i>🤖 Robots</a><?php endif; ?>
 	<a href="#" data-t="audit" onclick="AG.tab('audit');return false"><i></i>Audit</a>
 	<a href="#" data-t="trouves" onclick="AG.tab('trouves');AG.loadCreations();return false"><i></i>Trouvés</a>
 	<a href="#" data-t="mis" onclick="AG.tab('mis');AG.loadMissions();return false"><i></i>Missions</a>
@@ -1457,6 +1466,37 @@ var AG = (function(){
 			if(rpm)rpm.textContent=(j&&j.success)?'✅ Liens de paiement enregistrés (ils apparaissent sur les rapports).':('❌ '+((j&&j.data&&j.data.m)||'Erreur'));
 			if(j&&j.success)AG.toast('Liens enregistrés'); }).catch(function(e){ rpb.removeAttribute('disabled'); rpb.textContent=o; if(rpm)rpm.textContent='Erreur réseau : '+e; });
 	});
+})();
+</script>
+<script>
+/* Onglet « 🤖 Robots » : état + résultats des 3 robots, auto-rafraîchi (admin). */
+(function(){
+	if(typeof AG==='undefined'||!AG.post){ return; }
+	var timer=null;
+	function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+	function card(title, verdict, kpis, lines){
+		var h='<div style="background:#14141c;border:1px solid #2a2a33;border-radius:12px;padding:14px;margin:0 0 12px">';
+		h+='<div style="font-weight:800;margin:0 0 6px">'+title+'</div>';
+		h+='<div style="margin:0 0 8px">'+esc(verdict)+'</div>';
+		if(kpis){ h+='<div style="font-size:.84rem;color:#b8b8c0;margin:0 0 '+((lines&&lines.length)?'8px':'0')+'">'+esc(kpis)+'</div>'; }
+		if(lines&&lines.length){ h+='<div style="font-size:.82rem;color:#d0d0d8;line-height:1.5">'+lines.map(function(l){return '• '+esc(l);}).join('<br>')+'</div>'; }
+		return h+'</div>';
+	}
+	AG.loadRobots=function(){
+		var box=document.getElementById('ag-robots-box'); if(!box){ return; }
+		AG.post('ag_app_robots',{}).then(function(j){
+			if(!j||!j.success){ box.innerHTML='<p>❌ '+esc((j&&j.data&&j.data.msg)||'Erreur')+'</p>'; return; }
+			var d=j.data, c=d.chasse, h=d.hugo, v=d.voix, html='';
+			html+='<p class="sub" style="margin:-2px 0 10px">Mis à jour '+esc(d.maj)+' · actualisation auto toutes les 25 s</p>';
+			html+=card('🔎 Chasse (prospects)', c.verdict, c.total+' prospects · '+c.avec_site+' avec site · '+c.avec_mail+' avec email · '+c.avec_tel+' avec tél · quota Places '+c.quota+'/'+c.quota_cap+' · dernier passage il y a '+c.dernier+' ('+c.dernier_n+' ajoutés) · pilote il y a '+c.pilote, null);
+			html+=card('✉️ Hugo (email)', h.verdict, h.today+'/'+h.cap+' aujourd\'hui · '+h.elig+' éligible(s)', (h.lignes||[]).map(function(l){ return l.nom+' — '+l.objet+' (étape '+l.etape+')'; }));
+			html+=card('📞 Emma (vocal)', v.verdict, v.today+'/'+v.cap+' aujourd\'hui · '+v.elig+' à appeler', (v.lignes||[]).map(function(l){ return l.nom+' — '+l.statut+(l.resume?' : '+l.resume:''); }));
+			box.innerHTML=html;
+		}).catch(function(e){ box.innerHTML='<p>Erreur réseau : '+esc(e)+'</p>'; });
+		clearInterval(timer);
+		timer=setInterval(function(){ if(location.hash==='#robots'){ AG.loadRobots(); } else { clearInterval(timer); } }, 25000);
+	};
+	if(location.hash==='#robots'){ try{ AG.loadRobots(); }catch(e){} }
 })();
 </script>
 </body>

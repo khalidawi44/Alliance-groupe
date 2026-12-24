@@ -38,6 +38,7 @@ if ( ! function_exists( 'ag_modules_liste' ) ) {
 			'ag-sitemap-secours',
 			'ag-seo-meta-extra',
 			'ag-marque',
+			'ag-robots-status',
 			'ag-securite-boost',
 			'ag-redirections',
 			'ag-seo-noindex',
