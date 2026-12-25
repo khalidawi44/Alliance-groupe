@@ -549,6 +549,19 @@ foreach ( $ag_my_prospects as $ppc ) {
 							<span style="color:<?php echo esc_attr( $acol ); ?>;font-weight:800;"><?php echo (int) $au['score']; ?>/100</span>
 						</div>
 						<div class="sub" style="font-size:.76rem;word-break:break-all;margin:2px 0 8px;"><?php echo esc_html( $au['url'] ); ?><?php echo ! empty( $au['crit'] ) ? ' · ' . (int) $au['crit'] . ' faille(s)' : ''; ?></div>
+						<?php
+						// WhatsApp DIRECT vers le 06/07 trouvé (demande Fabrice 25/12), sans ouvrir le rapport.
+						// Mobile uniquement (WhatsApp impossible sur fixe) et JAMAIS un avocat/notaire (déontologie : email/courrier).
+						$au_num   = (string) ( $au['phone'] ?? '' );
+						$au_mob   = function_exists( 'ag_is_mobile_fr' ) ? ag_is_mobile_fr( $au_num ) : false;
+						$au_avoc  = function_exists( 'ag_redr_is_avocat' ) ? ag_redr_is_avocat( array( 'name' => $au['name'] ?? '', 'type' => '' ) ) : (bool) preg_match( '/avocat|notaire|huissier|juriste|cabinet|barreau/i', (string) ( $au['name'] ?? '' ) );
+						$au_host  = function_exists( 'ag_audit_canon_host' ) ? ag_audit_canon_host( $au['url'] ) : preg_replace( '#^https?://(www\.)?#', '', (string) $au['url'] );
+						$au_dig   = function_exists( 'ag_wa_number' ) ? ag_wa_number( $au_num ) : preg_replace( '/[^0-9]/', '', $au_num );
+						if ( $au_num && $au_mob && ! $au_avoc && $au_dig ) :
+							$au_wamsg = 'Bonjour, j\'ai regardé le site ' . $au_host . '. Sa sécurité ressort à ' . (int) $au['score'] . '/100. Je peux vous envoyer le rapport détaillé si ça vous intéresse.';
+						?>
+						<a class="mini" target="_blank" rel="noopener" style="border-color:#25d366;color:#7ee2a8;background:rgba(37,211,102,.14);font-weight:700;" href="https://wa.me/<?php echo esc_attr( $au_dig ); ?>?text=<?php echo rawurlencode( $au_wamsg ); ?>">WhatsApp au <?php echo esc_html( $au_num ); ?></a>
+						<?php endif; ?>
 						<button type="button" class="mini ag-audit" data-mode="light" style="cursor:pointer;">Voir le rapport</button>
 						<div class="audit-res" style="margin-top:8px;"></div>
 					</div>
@@ -679,7 +692,7 @@ var AG = (function(){
 		document.querySelectorAll('.tabbar a').forEach(function(a){ a.classList.toggle('active', a.getAttribute('data-t')===id); });
 		window.scrollTo(0,0);
 		curTab=id;
-		var b=document.getElementById('ag-back'); if(b){ b.disabled = tabStack.length===0; }
+		var b=document.getElementById('ag-back'); if(b){ b.disabled = false; b.style.visibility = (curTab==='accueil' && tabStack.length===0) ? 'hidden' : 'visible'; }
 		return true;
 	}
 	function tab(id, fromHistory){
@@ -692,6 +705,7 @@ var AG = (function(){
 	}
 	function back(){
 		if(tabStack.length){ var prev=tabStack.pop(); applyTab(prev); try{ history.replaceState({agTab:prev}, '', '#'+prev); }catch(e){} }
+		else if(curTab!=='accueil'){ applyTab('accueil'); try{ history.replaceState({agTab:'accueil'}, '', '#accueil'); }catch(e){} }
 		else { try{ history.back(); }catch(e){} }
 	}
 	function reload(){ try{ location.reload(); }catch(e){ window.location.href=window.location.href; } }
@@ -1190,7 +1204,19 @@ var AG = (function(){
 		var det=b.closest('details'), txt=det?det.querySelector('.agk-txt'):null, url=b.getAttribute('data-url');
 		b.textContent='…';
 		AG.post('ag_app_kali_save',{url:url,kali:txt?txt.value:''}).then(function(j){
-			b.textContent=(j&&j.success)?'Enregistré':'Erreur'; AG.toast((j&&j.success)?'Résultat Kali enregistré (rapport enrichi)':'Erreur');
+			b.textContent=(j&&j.success)?'Enregistré':'Erreur';
+			var d=j&&j.data?j.data:{};
+			if(j&&j.success&&d.report){
+				AG.toast('Rangé sous ce site · rapport payant prêt'+(d.score!=null?' (note '+d.score+'/100)':''));
+				if(det){
+					var old=det.querySelector('.agk-report'); if(old){ old.remove(); }
+					var p=document.createElement('p'); p.className='agk-report'; p.style.margin='8px 0 0';
+					p.innerHTML='<a class="mini" target="_blank" rel="noopener" style="border-color:#22c55e;color:#fff;background:rgba(34,197,94,.34);font-weight:700;" href="'+d.report+'">Ouvrir le rapport payant à envoyer</a>';
+					det.appendChild(p);
+				}
+			} else {
+				AG.toast((j&&j.success)?'Résultat Kali enregistré (rapport enrichi)':'Erreur');
+			}
 		}).catch(function(){ b.textContent='Enregistrer pour ce site'; AG.toast('Erreur réseau'); });
 	});
 

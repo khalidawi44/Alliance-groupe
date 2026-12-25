@@ -58,11 +58,14 @@ if ( ! function_exists( 'ag_closer_on' ) ) {
 if ( ! function_exists( 'ag_closer_cap' ) ) {
 	/** Plafond de messages par jour, tous prospects confondus. */
 	function ag_closer_cap() {
-		$cap = max( 1, (int) get_option( 'ag_closer_cap_jour', 20 ) );
-		// MODE QUALITÉ/ÉCONOME (demande de Fabrice, 26/10 : « 0 client, arrête de
-		// brûler du budget »). On plafonne BAS : Hugo contacte peu de cibles, mais
-		// les MIEUX notées par le Scoreur (= le filon). Quand on aura des clients,
-		// on remontera. Désactivable : option ag_eco_mode = 0.
+		$cap = max( 1, (int) get_option( 'ag_closer_cap_jour', 50 ) );
+		// PLANCHER (demande Fabrice 25/12 : « monte le plafond »). On garantit au
+		// moins 50 envois/jour même si l'option enregistrée est plus basse, pour
+		// écouler la file des prospects notés par le Scoreur. Filtrable, l'option
+		// peut monter plus haut.
+		$cap = max( $cap, (int) apply_filters( 'ag_closer_cap_plancher', 50 ) );
+		// MODE ÉCONOME (coupé par défaut, ag_eco_mode = 0) : ne bride que s'il est
+		// rallumé un jour.
 		if ( function_exists( 'ag_eco_mode' ) && ag_eco_mode() ) {
 			$cap = min( $cap, max( 1, (int) apply_filters( 'ag_eco_closer_cap', 8 ) ) );
 		}

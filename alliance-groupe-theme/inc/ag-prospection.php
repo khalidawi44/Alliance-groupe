@@ -3625,9 +3625,52 @@ add_action( 'wp_ajax_ag_app_kali_save', function () {
 	$txt = sanitize_textarea_field( wp_unslash( $_POST['kali'] ?? '' ) );
 	$all = get_option( 'ag_kali', array() ); if ( ! is_array( $all ) ) { $all = array(); }
 	$k = md5( strtolower( $url ) );
-	if ( '' === $txt ) { unset( $all[ $k ] ); } else { $all[ $k ] = $txt; }
+	if ( '' === $txt ) { unset( $all[ $k ] ); update_option( 'ag_kali', $all, false ); wp_send_json_success( array( 'cleared' => true ) ); }
+	$all[ $k ] = $txt;
 	update_option( 'ag_kali', $all, false );
-	wp_send_json_success();
+
+	// CONNEXION AUTO (demande Fabrice 25/12). Un scan Kali collé/fait directement
+	// (même sans avoir lancé « Tester mon site » d'abord) se range TOUT SEUL sous
+	// l'audit déjà fait du MÊME site (rapprochement par domaine, le « www. » est
+	// ignoré : « www.spirou.com » retrouve « spirou.com »), comme 3e niveau
+	// « expert », et un rapport client PAYANT prêt à envoyer est créé/mis à jour.
+	$out = array( 'saved' => true );
+	$an  = function_exists( 'ag_pt_summary_fr' ) ? ag_pt_summary_fr( $txt ) : array();
+	if ( $an && ! empty( $an['findings'] ) ) {
+		$ct = function_exists( 'ag_audit_extract_contacts' ) ? ag_audit_extract_contacts( $url ) : array();
+		// 1) Range le scan dans l'historique comme niveau EXPERT (groupé par domaine).
+		if ( function_exists( 'ag_audit_hist_upsert' ) ) {
+			$chk = array();
+			foreach ( $an['findings'] as $f ) {
+				$st    = ( 'crit' === $f['sev'] || 'high' === $f['sev'] ) ? 'fail' : 'warn';
+				$chk[] = array( 'name' => $f['label'], 'status' => $st, 'critical' => ( 'crit' === $f['sev'] ) );
+			}
+			ag_audit_hist_upsert( array( 'url' => $url, 'score' => (int) ( $an['score'] ?? 0 ), 'critical' => (int) ( $an['crit'] ?? 0 ), 'checks' => $chk ), $ct, 'expert', false, 'self' );
+			$out['score'] = (int) ( $an['score'] ?? 0 );
+			$out['crit']  = (int) ( $an['crit'] ?? 0 );
+		}
+		// 2) Verse les failles Kali dans le stock riche (vraie gravité + remédiation).
+		if ( function_exists( 'ag_rap_store_findings' ) ) {
+			$sv   = array( 'crit' => 9.5, 'high' => 7.5, 'med' => 5.0, 'low' => 2.5 );
+			$rich = array();
+			foreach ( $an['findings'] as $f ) {
+				$rich[] = array( 'name' => (string) $f['label'], 'score' => isset( $sv[ $f['sev'] ] ) ? $sv[ $f['sev'] ] : 5.0, 'type' => '', 'cvss' => '', 'rem' => (string) ( $f['detail'] ?? '' ), 'proof' => '' );
+			}
+			if ( $rich ) { ag_rap_store_findings( $url, wp_json_encode( $rich ) ); }
+		}
+		// 3) Crée / met à jour le rapport client PAYANT (lien privé /rapport/<jeton>).
+		if ( function_exists( 'ag_rapport_create' ) && function_exists( 'ag_pt_summary_fr_html' ) ) {
+			$host   = function_exists( 'ag_audit_canon_host' ) ? ag_audit_canon_host( $url ) : (string) wp_parse_url( $url, PHP_URL_HOST );
+			$offers = function_exists( 'ag_pt_offers_from_summary' ) ? ag_pt_offers_from_summary( $txt ) : array();
+			$html   = ag_pt_summary_fr_html( $txt );
+			if ( $offers && function_exists( 'ag_pt_offers_html' ) ) {
+				$html .= '<h3>Ce que nous pouvons corriger, chiffré d\'après ce rapport</h3>' . ag_pt_offers_html( $offers );
+			}
+			$rep = ag_rapport_create( $html, (string) ( $ct['company'] ?? $host ), $url, 0, (string) ( $ct['emails'][0] ?? '' ), (string) ( $ct['phones'][0] ?? '' ), (int) ( $an['score'] ?? 0 ) );
+			if ( is_array( $rep ) && ! empty( $rep['url'] ) ) { $out['report'] = $rep['url']; }
+		}
+	}
+	wp_send_json_success( $out );
 } );
 
 /* Suppression d'un prospect depuis l'app (propriétaire ou admin). */

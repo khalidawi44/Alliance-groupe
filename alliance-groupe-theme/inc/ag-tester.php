@@ -1113,7 +1113,24 @@ if ( ! function_exists( 'ag_audit_segment' ) ) {
 }
 
 /* ---- Historique PERSISTANT des audits (option ag_audit_history) ---- */
-if ( ! function_exists( 'ag_audit_hist_id' ) )  { function ag_audit_hist_id( $url, $mode = 'passive' ) { return substr( md5( strtolower( trim( $url ) ) . '|' . $mode ), 0, 12 ); } }
+if ( ! function_exists( 'ag_audit_canon_host' ) ) {
+	/**
+	 * Host CANONIQUE d'un site : minuscule, sans scheme, sans « www. », sans chemin.
+	 * Sert à REGROUPER tous les audits d'un même site (ex. « www.spirou.com »,
+	 * « spirou.com » et « https://spirou.com/ » = un seul et même site), pour que
+	 * le scan Kali « expert » se range sous l'audit léger déjà fait du même site.
+	 */
+	function ag_audit_canon_host( $url ) {
+		$u = trim( (string) $url );
+		if ( '' === $u ) { return ''; }
+		if ( 0 !== stripos( $u, 'http' ) ) { $u = 'https://' . $u; }
+		$h = (string) ( wp_parse_url( $u, PHP_URL_HOST ) ?: '' );
+		$h = strtolower( $h );
+		$h = preg_replace( '#^www\.#', '', $h );
+		return $h;
+	}
+}
+if ( ! function_exists( 'ag_audit_hist_id' ) )  { function ag_audit_hist_id( $url, $mode = 'passive' ) { $ch = ag_audit_canon_host( $url ); return substr( md5( ( '' !== $ch ? $ch : strtolower( trim( $url ) ) ) . '|' . $mode ), 0, 12 ); } }
 if ( ! function_exists( 'ag_audit_hist_normalize' ) ) {
 	/**
 	 * COHÉRENCE ENTRE NIVEAUX (par site). Un scan plus PROFOND creuse davantage : il
@@ -1207,7 +1224,7 @@ if ( ! function_exists( 'ag_audit_hist_upsert' ) ) {
 		}
 		$prev = $h[ $id ] ?? array();
 		$h[ $id ] = array(
-			'url' => $url, 'host' => wp_parse_url( $url, PHP_URL_HOST ),
+			'url' => $url, 'host' => ag_audit_canon_host( $url ),
 			'ts' => time(), 'score' => (int) ( $a['score'] ?? 0 ), 'critical' => (int) ( $a['critical'] ?? 0 ),
 			'seg' => function_exists( 'ag_audit_segment' ) ? ag_audit_segment( $a ) : 'securite',
 			'mode' => $mode,
