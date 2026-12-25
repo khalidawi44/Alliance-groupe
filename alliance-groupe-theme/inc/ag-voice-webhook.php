@@ -290,9 +290,9 @@ if ( ! function_exists( 'ag_voice_call' ) ) {
 		if ( empty( $vars['accroche'] ) ) {
 			$angle = $vars['angle'] ?? '';
 			if ( 'securite' === $angle ) {
-				$vars['accroche'] = "Bonjour, c'est Emma d'Alliance Groupe, un assistant automatique. Je vous appelle au sujet de la sécurité de votre site internet, j'ai une bonne nouvelle à vous annoncer. Vous avez trente secondes ?";
+				$vars['accroche'] = "Bonjour, c'est Emma, de " . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) . ", un assistant automatique. Je vous appelle au sujet de la sécurité de votre site internet, j'ai une bonne nouvelle à vous annoncer. Vous avez trente secondes ?";
 			} else {
-				$vars['accroche'] = "Bonjour, c'est Emma d'Alliance Groupe, un assistant automatique. J'ai une belle surprise à vous faire découvrir pour votre établissement. Vous avez trente secondes ?";
+				$vars['accroche'] = "Bonjour, c'est Emma, de " . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) . ", un assistant automatique. J'ai une belle surprise à vous faire découvrir pour votre établissement. Vous avez trente secondes ?";
 			}
 		}
 		$body = array( 'from_number' => $from, 'to_number' => $to );

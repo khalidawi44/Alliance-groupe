@@ -1019,7 +1019,7 @@ if ( ! function_exists( 'ag_bodacc_message' ) ) {
 		$name = $c['name'] ?? 'votre entreprise';
 		$act  = trim( (string) ( $c['activite'] ?? '' ) );
 		$acc  = $act ? "votre activité ($act)" : 'votre activité';
-		return "Bonjour,\n\nJe sais que $name traverse une période difficile (redressement judiciaire). Je ne viens pas vous vendre quelque chose : je viens proposer mon aide.\n\nJe dirige Alliance Groupe, une agence web & IA. Je peux apporter gratuitement mon expertise pour vous aider à rebondir avec $acc : un site professionnel, de la visibilité sur Google et des outils qui ramènent des clients — sans coût pour votre trésorerie.\n\nPour les projets que je crois prometteurs, je m'engage dans la durée, en accompagnement (pas en simple prestation). Tout peut se mettre en place proprement, en coordination avec votre administrateur / mandataire judiciaire, dans le cadre du plan de redressement.\n\nSi vous êtes ouvert·e, on en parle 10 minutes, sans aucun engagement.\n\nBien à vous,\nAlliance Groupe — advise.alliance.group@gmail.com\n(Si vous préférez ne pas être recontacté·e, dites-le-moi, j'en prends note immédiatement.)";
+		return "Bonjour,\n\nJe sais que $name traverse une période difficile (redressement judiciaire). Je ne viens pas vous vendre quelque chose : je viens proposer mon aide.\n\nJe dirige " . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) . ", une agence web & IA. Je peux apporter gratuitement mon expertise pour vous aider à rebondir avec $acc : un site professionnel, de la visibilité sur Google et des outils qui ramènent des clients — sans coût pour votre trésorerie.\n\nPour les projets que je crois prometteurs, je m'engage dans la durée, en accompagnement (pas en simple prestation). Tout peut se mettre en place proprement, en coordination avec votre administrateur / mandataire judiciaire, dans le cadre du plan de redressement.\n\nSi vous êtes ouvert·e, on en parle 10 minutes, sans aucun engagement.\n\nBien à vous,\nAlliance Groupe — advise.alliance.group@gmail.com\n(Si vous préférez ne pas être recontacté·e, dites-le-moi, j'en prends note immédiatement.)";
 	}
 }
 
@@ -1415,43 +1415,43 @@ if ( ! function_exists( 'ag_prospect_message' ) ) {
 		// Ouvertures humaines, variées, par métier (none = pas de site, social = réseaux, real = a un site).
 		$A = array(
 			'juridique' => array(
-				'none'   => "en cherchant un avocat dans votre secteur, je suis tombé sur {$nom}… et je n'ai trouvé aucun site. Aujourd'hui, un justiciable choisit souvent son conseil après avoir consulté son site : sans présence en ligne, ce choix se fait chez un confrère.",
+				'none'   => "en regardant les cabinets de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Aujourd'hui, un justiciable choisit souvent son conseil après avoir consulté son site : sans présence en ligne, ce choix se fait chez un confrère.",
 				'social' => "je suis tombé sur {$nom} sur les réseaux, mais sans véritable site. Pour une profession où la confiance est tout, une simple page ne suffit pas à rassurer un futur client qui vous découvre.",
 				'real'   => "j'ai consulté le site de {$nom}. Il est correct, mais je pense qu'avec quelques ajustements il inspirerait davantage confiance et générerait plus de prises de contact.",
 				'prom'   => "Imaginez un site sobre et crédible qui présente clairement vos domaines d'expertise et reçoit les demandes de rendez-vous, pendant que vous êtes en audience.",
 			),
 			'auto' => array(
-				'none'   => "je cherchais un bon garage dans le coin et je suis tombé sur {$nom}… mais impossible de trouver votre site. Le problème : quand une voiture lâche, les gens tapent « garage + ville » sur Google et appellent le premier qui a l'air sérieux.",
+				'none'   => "en regardant les garages de votre secteur sur Google, je suis tombé sur {$nom}, mais impossible de trouver votre site. Le problème : quand une voiture lâche, les gens tapent « garage + ville » sur Google et appellent le premier qui a l'air sérieux.",
 				'social' => "j'ai vu {$nom} sur les réseaux, mais pas de vrai site. Or un automobiliste pressé ne fouille pas Facebook : il cherche sur Google un garage avec horaires, avis et numéro à portée de clic.",
 				'real'   => "j'ai jeté un œil au site de {$nom}. Avec deux-trois améliorations (avis, demande de devis, mobile), il pourrait vous ramener nettement plus d'appels.",
 				'prom'   => "Imaginez recevoir les demandes de devis directement sur votre téléphone, avant que le client n'appelle le garage d'à côté.",
 			),
 			'resto' => array(
-				'none'   => "j'avais envie de réserver et je vous ai cherché en ligne… {$nom} n'a pas de site. Beaucoup de clients abandonnent quand ils ne trouvent ni la carte, ni les horaires, ni un moyen de réserver.",
+				'none'   => "en regardant les restaurants de votre secteur sur Google, j'ai vu que {$nom} n'a pas de site. Beaucoup de clients abandonnent quand ils ne trouvent ni la carte, ni les horaires, ni un moyen de réserver.",
 				'social' => "je vous ai trouvé sur les réseaux, mais sans vrai site. Le souci : un client qui a faim veut voir la carte et réserver en 2 clics, pas scroller un fil d'actu.",
 				'real'   => "j'ai regardé le site de {$nom}. Sympa, mais je pense qu'avec une vraie réservation en ligne et une carte plus claire, vous rempliriez davantage la salle.",
 				'prom'   => "Imaginez votre salle qui se remplit grâce aux réservations en ligne, même tard le soir, sans toucher votre téléphone.",
 			),
 			'beaute' => array(
-				'none'   => "je vous ai cherché pour prendre rendez-vous et… {$nom} n'a pas de site. C'est dommage : vos clientes veulent réserver en ligne, voir vos prestations et vos réalisations.",
-				'social' => "je vous ai vu sur les réseaux, mais sans vrai site. Vos plus belles photos méritent une vraie vitrine — et surtout un agenda de réservation en ligne.",
+				'none'   => "en regardant les salons de votre secteur sur Google, j'ai vu que {$nom} n'a pas de site. C'est dommage : vos clientes veulent réserver en ligne, voir vos prestations et vos réalisations.",
+				'social' => "je vous ai vu sur les réseaux, mais sans vrai site. Vos plus belles photos méritent une vraie vitrine, et surtout un agenda de réservation en ligne.",
 				'real'   => "j'ai regardé votre site, {$nom}. Avec une vraie prise de RDV en ligne et une belle galerie, il travaillerait beaucoup plus pour vous.",
 				'prom'   => "Imaginez un agenda qui se remplit tout seul : vos clientes réservent en ligne 24h/24, même quand le salon est fermé.",
 			),
 			'artisan' => array(
-				'none'   => "j'avais besoin d'un pro et j'ai cherché {$nom} en ligne… aucun site. Quand les gens ont une urgence, ils appellent le premier artisan qu'ils trouvent sur Google avec des avis rassurants.",
+				'none'   => "en regardant les artisans de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Quand les gens ont une urgence, ils appellent le premier artisan qu'ils trouvent sur Google avec des avis rassurants.",
 				'social' => "je vous ai trouvé sur les réseaux, mais pas de vrai site. Un client qui a une fuite ou une panne ne cherche pas sur Facebook : il veut un site clair avec vos services et votre numéro.",
 				'real'   => "j'ai regardé le site de {$nom}. Avec une page « devis » efficace et vos avis en avant, il vous amènerait plus de chantiers.",
 				'prom'   => "Imaginez recevoir les demandes de devis directement sur votre téléphone, avant le concurrent.",
 			),
 			'sante' => array(
-				'none'   => "j'ai cherché {$nom} pour prendre rendez-vous et je n'ai trouvé aucun site. Beaucoup de patients choisissent un praticien qui a un site clair (horaires, accès, prise de RDV).",
+				'none'   => "en regardant les praticiens de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Beaucoup de patients choisissent un praticien qui a un site clair (horaires, accès, prise de RDV).",
 				'social' => "je vous ai vu en ligne, mais sans vrai site professionnel. Pour rassurer un nouveau patient, une page réseau ne remplace pas un vrai site.",
 				'real'   => "j'ai regardé votre site. Avec quelques améliorations (prise de RDV, infos pratiques, mobile), il faciliterait la vie de vos patients et la vôtre.",
 				'prom'   => "Imaginez un site qui informe vos patients et gère les rendez-vous, pendant que vous vous occupez d'eux.",
 			),
 			'general' => array(
-				'none'   => "en cherchant un {$type} par chez vous, je suis tombé sur {$nom}… et j'ai été surpris de ne trouver aucun site. Vos futurs clients aussi cherchent en ligne — et passent peut-être à côté de vous.",
+				'none'   => "en regardant les professionnels de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Vos futurs clients aussi cherchent en ligne, et passent peut-être à côté de vous.",
 				'social' => "je suis tombé sur {$nom} sur les réseaux, mais pas de vrai site. Tout votre travail repose sur une page que vous ne possédez pas vraiment, alors que beaucoup de clients vous cherchent sur Google.",
 				'real'   => "j'ai pris le temps de regarder le site de {$nom}, et je pense sincèrement qu'avec quelques améliorations il pourrait vous ramener bien plus de clients.",
 				'prom'   => "Imaginez : pendant que vous travaillez (ou que vous dormez), votre site présente votre savoir-faire, rassure les clients et reçoit des demandes tout seul.",
@@ -1480,7 +1480,7 @@ if ( ! function_exists( 'ag_prospect_message' ) ) {
 			foreach ( $props as $pr ) $msg .= "✅ " . $pr . "\n";
 			$msg .= "\nJe m'occupe de tout, de A à Z.\n\n";
 		} elseif ( '' !== $notes ) {
-			$msg .= "👀 J'ai repéré quelques points à améliorer chez vous — je m'en occupe de A à Z : refonte, *vraie réservation en ligne*, navigation claire, fiche Google.\n\n";
+			$msg .= "👀 J'ai repéré quelques points à améliorer chez vous, je m'en occupe de A à Z : refonte, *vraie réservation en ligne*, navigation claire, fiche Google.\n\n";
 		} else {
 			$msg .= "Chez *Alliance Groupe*, on crée des sites pros 📱 qui travaillent pour vous 24h/24 :\n";
 			$msg .= "✅ Refonte complète, navigation claire, *vraie réservation en ligne*\n";
@@ -1497,7 +1497,8 @@ if ( ! function_exists( 'ag_prospect_message' ) ) {
 		if ( $tg ) $msg .= "📣 Notre canal clients (offres & nouveautés) : {$tg}\n";
 		$msg .= "\n🤝 Alliance Groupe\n📩 contact@alliancegroupe-inc.com";
 		if ( ! empty( $p['id'] ) && function_exists( 'ag_prospect_unsub_url' ) ) $msg .= "\n\n🚫 Ne plus être contacté (1 clic) : " . ag_prospect_unsub_url( $p );
-		return $msg;
+		// Ce texte part dans un lien WhatsApp ou SMS encodé : le remplacement de marque fait sur la page ne le voit pas.
+		return function_exists( 'ag_marque_remplacer' ) ? ag_marque_remplacer( $msg ) : $msg;
 	}
 }
 
@@ -1976,7 +1977,7 @@ if ( ! function_exists( 'ag_prospects_render' ) ) {
 				<?php foreach ( $prospects as $p ) :
 					$digits = ag_wa_number( $p['phone'] ?? '', $p['phone_intl'] ?? '' );
 					$msg    = ag_prospect_message( $p );
-					$mailto = $p['email'] ? 'mailto:' . rawurlencode( $p['email'] ) . '?subject=' . rawurlencode( 'Votre site web — Alliance Groupe' ) . '&body=' . rawurlencode( $msg ) : '';
+					$mailto = $p['email'] ? 'mailto:' . rawurlencode( $p['email'] ) . '?subject=' . rawurlencode( 'Votre site web, ' . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) ) . '&body=' . rawurlencode( $msg ) : '';
 					$wa     = $digits ? 'https://wa.me/' . $digits . '?text=' . rawurlencode( $msg ) : '';
 					$smsnum = preg_replace( '/[^0-9+]/', '', $p['phone_intl'] ?? '' ) ?: preg_replace( '/[^0-9+]/', '', $p['phone'] ?? '' );
 					$sms    = $smsnum ? 'sms:' . $smsnum . '?body=' . rawurlencode( $msg ) : '';
@@ -3420,7 +3421,7 @@ add_action( 'wp_ajax_ag_app_audit', function () {
 	$partlnk = function_exists( 'ag_ambassadeur_parrain_link' ) ? ag_ambassadeur_parrain_link( strtolower( wp_get_current_user()->user_email ) ) : home_url( '/ambassadeurs' );
 	$msg['partenaire'] = "Bonjour, entre professionnels du web : j'ai audite le site de " . $who . " (note " . $score . "/100" . ( $crit > 0 ? ", " . $crit . " faille(s)" : "" ) . ")."
 		. " Vous creez des sites, mais la securite evolue vite — les sites de vos propres clients sont sans doute exposes eux aussi (donnees clients, RGPD, piratage)."
-		. " Plutot que de vous en occuper, confiez-nous la mise en securite : devenez partenaire Alliance Groupe et touchez " . $rate . "% sur chaque client que vous nous amenez. On s'occupe de tout, vous encaissez. On en parle ? 👉 " . $partlnk;
+		. " Plutot que de vous en occuper, confiez-nous la mise en securite : devenez partenaire " . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) . " et touchez " . $rate . "% sur chaque client que vous nous amenez. On s'occupe de tout, vous encaissez. On en parle ? 👉 " . $partlnk;
 	// SMS « rapport » : accroche + lien (l'aperçu du lien montre déjà titre + image brandée).
 	$msg['rapport'] = ( $score > 0 )
 		? "🔒 " . $who . ", votre audit de sécurité est prêt (note " . $score . "/100). Ne tardez pas : découvrez ce qu'il faut corriger avant qu'une faille ne soit exploitée 👉 " . $report

@@ -434,7 +434,7 @@ add_action( 'rest_api_init', function () {
 				if ( ! function_exists( 'ag_sms_send' ) || ! function_exists( 'ag_sms_gateway_ready' ) || ! ag_sms_gateway_ready() ) {
 					return new WP_Error( 'ag_gw', 'Passerelle SMS en pause (SIM dédiée requise). Utilise l\'email pour l\'instant.', array( 'status' => 409 ) );
 				}
-				$msg = 'Alliance Groupe — votre rapport de sécurité' . ( $cible ? ' (' . $cible . ')' : '' ) . ' : ' . $url;
+				$msg = ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) . ' : votre rapport de sécurité' . ( $cible ? ' (' . $cible . ')' : '' ) . ' : ' . $url;
 				$ok  = ag_sms_send( $phone, $msg );
 				return $ok ? array( 'ok' => true, 'msg' => 'SMS envoyé à ' . $phone ) : new WP_Error( 'ag_smsfail', 'Échec de l\'envoi SMS.', array( 'status' => 500 ) );
 			}
