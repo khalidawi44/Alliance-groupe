@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-26a</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-26a</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : panneau <b>🔐 Preuve d'accès &amp; Cartographie</b> (section ④) — note chaque porte ouverte, masquage PII automatique côté serveur, repris au refresh. CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-26b</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-26b</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -63,6 +63,15 @@
     </div>
   </div>
   <p class="sub" style="font-size:12px"><b>Sous mandat / scope autorisé uniquement.</b> Hors ligne. (Audit 100 % automatique sans rien faire → « Audit auto » dans WordPress.)</p>
+
+  <div class="panel" id="modePanel" style="border:1px solid #E6A93C">
+    <label style="display:block;font-weight:800;margin-bottom:6px">1. Que veux-tu auditer ?</label>
+    <div class="row" style="gap:10px">
+      <button class="go" id="modeClientBtn" onclick="setMode('client')" style="flex:1 1 220px">🏢 Site client (audit déjà commencé)</button>
+      <button class="go" id="modeBBBtn" onclick="setMode('bb')" style="flex:1 1 220px;background:#7a1fa2">🎯 Bug Bounty (programme)</button>
+    </div>
+    <p class="exp" id="modeHint" style="margin:8px 2px 0"></p>
+  </div>
 
   <div class="panel" id="scopePanel">
     <label style="display:flex;justify-content:space-between;align-items:center;gap:10px">
@@ -123,6 +132,16 @@
     </div>
     <a href="#" id="ag-serverauto" onclick="openServerAuto();return false;" style="display:block;text-align:center;text-decoration:none;margin-top:8px;padding:12px;border-radius:10px;font-weight:700;color:#031;background:linear-gradient(135deg,#34d399,#10b981)">🔍 Audit AUTO + devis (serveur — comme l'app, 1 clic)</a>
     <p class="sub" style="margin:6px 2px 0;font-size:12px;color:#9aa0b0">Les 3 boutons génèrent la <b>liste des commandes à exécuter toi-même</b> (mode manuel). Le bouton vert ⬆️ ouvre l'<b>audit 100 % automatique côté serveur</b> (en-têtes, versions, xmlrpc, RGPD, SEO → <b>findings + devis</b>) — le même que l'app, sans rien faire. (Un navigateur ne peut pas scanner un site tiers lui-même : l'auto passe par le serveur.)</p>
+    </div>
+    <div id="clientKaliBox" style="display:none;margin-top:10px;border-top:1px solid #2a2f3a;padding-top:10px">
+      <label style="display:block;font-weight:700;margin-bottom:4px">🚀 Lancer l'audit expert (Kali) sur cette cible</label>
+      <p class="exp" style="margin:0 0 6px">Tu as déjà fait l'audit simple de ce site ? Crée directement le job expert maxi : ta machine Kali le récupère et renvoie tout (preuve + cartographie) sur la fiche du site.</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <div><label>Client</label><input id="ckClient" placeholder="Nom du client"></div>
+        <div><label>Réf. mandat</label><input id="ckMandat" placeholder="MANDAT-2026-001 (ou AUTO-TEST-PROPRIETAIRE)"></div>
+      </div>
+      <div class="toolbar" style="margin-top:8px"><button onclick="launchExpert()">🚀 Créer le job expert Kali (maxi)</button></div>
+      <div id="ckOut" style="font-size:13px;margin-top:6px;color:#9aa0b0"></div>
     </div>
     <div id="agBBOnly" style="display:none;margin-top:4px" class="verdict ok">🎯 <b>Mode bug bounty actif</b> — les outils « site / WordPress / scanner » sont masqués (interdits sur un programme). Génère ta route avec <b>« 🎯 Route Bug Bounty (app / API) »</b> ci-dessus.</div>
   </div>
@@ -264,6 +283,7 @@
         <input id="rapToken" type="password" placeholder="optionnel si l'outil est ouvert depuis le site en admin" oninput="saveCfg()">
         <div class="toolbar" style="margin-top:8px">
           <button onclick="saveReportToWP()">💾 Enregistrer dans WordPress (+ lien de paiement)</button>
+          <button onclick="finalizeAudit()" style="background:linear-gradient(135deg,#16a34a,#059669);color:#fff;font-weight:700">✅ Finaliser : rapport client + dossier d'apprentissage</button>
         </div>
         <div id="rapSaveOut" style="font-size:13px;margin-top:6px;color:#9aa0b0"></div>
       </div>
@@ -835,6 +855,91 @@ function addProof(){
   }).catch(function(e){ if(out) out.textContent='Erreur réseau : '+e; });
 }
 try{ window.addEventListener('load', function(){ pvLoad(); setTimeout(pvLoad,1200); }); }catch(_){}
+
+/* ===== Choix du mode (site client vs bug bounty) : cache la partie bug bounty si site client ===== */
+function setMode(m){
+  m=(m==='bb')?'bb':'client';
+  try{ localStorage.setItem('ag_defi_mode', m); }catch(_){}
+  var sp=document.getElementById('scopePanel'), kali=document.getElementById('clientKaliBox');
+  var cb=document.getElementById('modeClientBtn'), bb=document.getElementById('modeBBBtn'), hint=document.getElementById('modeHint');
+  if(m==='bb'){
+    if(sp) sp.style.display=''; if(kali) kali.style.display='none';
+    if(hint) hint.innerHTML='Mode <b>Bug Bounty</b> : colle ton scope, l\'outil te guide sur l\'app / l\'API du programme.';
+    if(cb) cb.style.opacity=.55; if(bb) bb.style.opacity=1;
+  } else {
+    if(sp) sp.style.display='none'; if(kali) kali.style.display='';
+    if(hint) hint.innerHTML='Mode <b>Site client</b> : la partie Bug Bounty est masquée. Entre la cible, lance l\'audit expert Kali, puis clique <b>Finaliser</b>.';
+    if(cb) cb.style.opacity=1; if(bb) bb.style.opacity=.55;
+  }
+}
+try{ window.addEventListener('load', function(){ var m='client'; try{ m=localStorage.getItem('ag_defi_mode')||'client'; }catch(_){ } setMode(m); }); }catch(_){}
+
+/* ===== Lancer l'audit expert Kali depuis l'assistant (crée le job tout seul) ===== */
+function launchExpert(){
+  var cible=(fv('cible')||'').trim(), out=document.getElementById('ckOut');
+  if(!cible){ if(out) out.textContent='Entre d\'abord la cible en haut.'; return; }
+  var client=(fv('ckClient')||'').trim(), mandat=(fv('ckMandat')||'').trim();
+  if(!client||!mandat){ if(out) out.textContent='Client et mandat obligatoires.'; return; }
+  if(out) out.textContent='Création du job expert…';
+  agApi('ag_pt_enqueue_api','/ag/v1/pentest-enqueue','POST',{cible:cible,client:client,mandat:mandat,level:'max'}).then(function(j){
+    if(j&&j.ok){ if(out) out.innerHTML='✅ Job expert créé. Sur Kali : <code>cd ~/pentest-local &amp;&amp; ./ag-runner.sh --once</code> — le résultat (preuve + cartographie) reviendra sur la fiche.'; try{ reloadJobsSoon(); }catch(_){ } }
+    else { if(out) out.textContent='Erreur : '+((j&&j.error)||'?'); }
+  }).catch(function(e){ if(out) out.textContent='Erreur réseau : '+e; });
+}
+
+/* ===== Masquage PII côté navigateur (miroir du serveur) pour le dossier téléchargé ===== */
+function agMask(s){ s=''+(s||''); if(!s) return '';
+  s=s.replace(/\b(?:\d[ \-]?){12,18}\d\b/g,function(m){var d=m.replace(/\D/g,'');if(d.length<13||d.length>19)return m;var sum=0,alt=false;for(var i=d.length-1;i>=0;i--){var n=+d[i];if(alt){n*=2;if(n>9)n-=9;}sum+=n;alt=!alt;}return (sum%10===0)?('CARTE **** '+d.slice(-4)):m;});
+  s=s.replace(/\b([A-Z]{2}\d{2})(?:[ ]?[A-Z0-9]){10,30}\b/g,function(m,p1){return p1+' **** '+m.replace(/\s+/g,'').slice(-4);});
+  s=s.replace(/([A-Za-z0-9])[A-Za-z0-9._%+\-]*@([A-Za-z0-9])[A-Za-z0-9.\-]*(\.[A-Za-z]{2,})/g,'$1***@$2***$3');
+  s=s.replace(/(?:\+33|0)[ .\-]?[1-9](?:[ .\-]?\d{2}){4}/g,function(m){return 'TEL **** '+m.replace(/\D/g,'').slice(-2);});
+  s=s.replace(/\b(mot de passe|motdepasse|password|passwd|pwd|secret|api[_\- ]?key|token|authorization|bearer)\b\s*[:=]\s*\S+/gi,'$1: [MASQUÉ]');
+  s=s.replace(/\b[0-9a-fA-F]{32,}\b/g,function(m){return m.slice(0,6)+'…[MASQUÉ]…'+m.slice(-4);});
+  return s;
+}
+
+/* ===== Dossier d'apprentissage (HTML clair téléchargé en local, PII étoilée) ===== */
+function downloadLearningDossier(){
+  var host=(typeof pvHost==='function'?pvHost():'')||((fv('cible')||'site').replace(/^https?:\/\//,'').replace(/\/.*$/,''));
+  var F=(window.FINDINGS||[]), P=(window.PVLIST||[]);
+  var h='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Dossier d\'apprentissage — '+esc(host)+'</title>';
+  h+='<style>body{font-family:system-ui,Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#111;line-height:1.55}h1{color:#0a7a3a}h2{margin-top:28px;border-bottom:2px solid #eee;padding-bottom:4px}.f{border-left:4px solid #c0392b;background:#faf7f7;border-radius:6px;padding:10px 12px;margin:10px 0}.d{border-left-color:#d35400;background:#fff8f3}.k{font-family:monospace;background:#0d1117;color:#c9d1d9;padding:8px 10px;border-radius:6px;white-space:pre-wrap;font-size:13px;margin-top:4px}.b{display:inline-block;background:#111;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px}small{color:#666}</style></head><body>';
+  h+='<h1>Dossier d\'apprentissage — '+esc(host)+'</h1>';
+  h+='<p><small>Généré le '+esc(new Date().toLocaleString('fr-FR'))+'. Document interne pour comprendre ce qui a été trouvé. Les données personnelles de tiers sont étoilées ; le brut reste dans ton fichier local chiffré.</small></p>';
+  h+='<h2>Failles trouvées — ce que chacune veut dire</h2>';
+  if(!F.length){ h+='<p>Aucune faille collectée dans cette session.</p>'; }
+  F.forEach(function(f,i){
+    h+='<div class="f"><div><b>'+(i+1)+'. '+esc(f.name||f.type||'Faille')+'</b> '+(f.cvss?'<span class="b">'+esc(f.cvss)+'</span> ':'')+'<small>score '+esc(''+(f.score||''))+'</small></div>';
+    if(f.endpoint) h+='<div><small>Où : '+esc(f.endpoint)+'</small></div>';
+    if(f.rem) h+='<div style="margin-top:4px"><b>Comment corriger :</b> '+esc(f.rem)+'</div>';
+    if(f.proof) h+='<div style="margin-top:4px"><b>Preuve (données perso étoilées) :</b><div class="k">'+esc(agMask(f.proof))+'</div></div>';
+    h+='</div>';
+  });
+  if(P.length){
+    h+='<h2>Cartographie de l\'exposition (portes ouvertes)</h2>';
+    P.forEach(function(p){
+      h+='<div class="f d"><b>'+esc(p.finding||p.kind_label||p.kind||'')+'</b> <span class="b">'+esc(p.kind_label||p.kind||'')+'</span>'+((p.count!=null&&p.count!=='')?(' <small>'+parseInt(p.count,10)+' enreg. non lus</small>'):'')+(p.evidence?('<div class="k">'+esc(agMask(p.evidence))+'</div>'):'')+'</div>';
+    });
+  }
+  h+='<h2>Rappel déontologique</h2><p>On prouve l\'accès et la profondeur par des marqueurs et des comptages. On n\'exfiltre jamais de vraie donnée client. Le brut reste dans ton fichier local chiffré.</p></body></html>';
+  try{
+    var blob=new Blob([h],{type:'text/html;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='apprentissage-'+host.replace(/[^a-z0-9.\-]/gi,'_')+'-'+Date.now()+'.html';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(_){ } },1500);
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ===== Finaliser : rapport client (QR + paiement) + dossier d'apprentissage téléchargé ===== */
+function finalizeAudit(){
+  var out=document.getElementById('rapSaveOut');
+  try{ if((window.FINDINGS||[]).length){ buildReport('expert', true); } }catch(e){}
+  var dl=false; try{ dl=downloadLearningDossier(); }catch(e){}
+  try{ saveReportToWP(); }catch(e){ if(out) out.textContent='Erreur rapport : '+e; return; }
+  if(out){ var cur=out.textContent||''; out.innerHTML=(cur?esc(cur)+' — ':'')+(dl?'📘 Dossier d\'apprentissage téléchargé.':'⚠️ Dossier non téléchargé (autorise le téléchargement).'); }
+}
 function reloadJobs(){ var f=document.getElementById('agJobs'); if(f) f.src=agOrigin()+'/wp-admin/admin.php?page=ag-espace-audit&ts='+Date.now(); }
 var _AG_JOBS_T=null;
 function reloadJobsSoon(){ try{ clearTimeout(_AG_JOBS_T); }catch(e){} _AG_JOBS_T=setTimeout(reloadJobs, 1800); }
