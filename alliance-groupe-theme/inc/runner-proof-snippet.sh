@@ -63,7 +63,7 @@ ag_build_proof() {
 			len="$(curl -sS -I -m 15 "$base/$p" 2>/dev/null \
 				| awk -F': ' 'tolower($1)=="content-length"{print $2}' | tr -d '\r')"
 			_ag_add "Sauvegarde / fichier confidentiel exposé" "file" \
-				"$base/$p accessible (HTTP 200${len:+, $len octets}) — contenu NON téléchargé" ""
+				"$base/$p accessible (HTTP 200${len:+, $len octets}), contenu NON téléchargé" ""
 		fi
 	done
 
