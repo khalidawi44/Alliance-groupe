@@ -370,7 +370,7 @@ add_action( 'rest_api_init', function () {
 			$phone  = sanitize_text_field( (string) $req->get_param( 'phone' ) );
 			$devis  = (int) $req->get_param( 'devis' );
 			$raw0 = (string) $req->get_param( 'findings' ); $fnd0 = json_decode( $raw0, true ); $pen0 = 0;
-				if ( is_array( $fnd0 ) ) { foreach ( $fnd0 as $f0 ) { $s0 = (float) ( $f0['score'] ?? 0 ); $pen0 += ( $s0 >= 9 ? 28 : ( $s0 >= 7 ? 14 : ( $s0 >= 4 ? 6 : 2 ) ) ); } }
+				if ( is_array( $fnd0 ) ) { foreach ( $fnd0 as $f0 ) { if ( ag_rap_is_quality_finding( (string) ( $f0['name'] ?? '' ), (string) ( $f0['type'] ?? '' ) ) ) { continue; } $s0 = (float) ( $f0['score'] ?? 0 ); $pen0 += ( $s0 >= 9 ? 28 : ( $s0 >= 7 ? 14 : ( $s0 >= 4 ? 6 : 2 ) ) ); } }
 				$score0 = max( 5, min( 100, 100 - $pen0 ) );
 				$r = ag_rapport_create( $safe, $client, $cible, $devis, $email, $phone, $score0 );
 			if ( ! $r ) return new WP_Error( 'ag_fail', 'Création impossible.', array( 'status' => 500 ) );
@@ -390,6 +390,7 @@ add_action( 'rest_api_init', function () {
 				if ( is_array( $fnd ) ) {
 					foreach ( $fnd as $f ) {
 						$nm = sanitize_text_field( (string) ( $f['name'] ?? 'Faille' ) );
+						if ( ag_rap_is_quality_finding( $nm, (string) ( $f['type'] ?? '' ) ) ) { $checks[] = array( 'name' => $nm, 'status' => 'warn', 'critical' => false ); continue; } // SEO/perf = listé, mais ne baisse pas la note sécu
 						$sc = (float) ( $f['score'] ?? 0 );
 						$isc = ( $sc >= 9 );
 						if ( $isc ) { $crit++; $penal += 28; } elseif ( $sc >= 7 ) { $penal += 14; } elseif ( $sc >= 4 ) { $penal += 6; } else { $penal += 2; }
@@ -564,6 +565,7 @@ add_action( 'rest_api_init', function () {
 			if ( is_array( $fnd ) ) {
 				foreach ( $fnd as $f ) {
 					$nm = sanitize_text_field( (string) ( $f['name'] ?? 'Faille' ) );
+					if ( ag_rap_is_quality_finding( $nm, (string) ( $f['type'] ?? '' ) ) ) { $checks[] = array( 'name' => $nm, 'status' => 'warn', 'critical' => false ); continue; } // SEO/perf = listé, ne baisse pas la note sécu
 					$sc = (float) ( $f['score'] ?? 0 ); $isc = ( $sc >= 9 );
 					if ( $isc ) { $crit++; $pen += 28; } elseif ( $sc >= 7 ) { $pen += 14; } elseif ( $sc >= 4 ) { $pen += 6; } else { $pen += 2; }
 					$checks[] = array( 'name' => $nm, 'status' => 'fail', 'critical' => $isc );
@@ -946,6 +948,15 @@ if ( ! function_exists( 'ag_rap_type_of' ) ) {
 		if ( preg_match( '#upload|t[ée]l[ée]versement|fichier non filtr#u', $n ) ) { return 'upload'; }
 		if ( preg_match( '#dnssec|caa#u', $n ) ) { return 'dns'; }
 		return 'info';
+	}
+}
+
+if ( ! function_exists( 'ag_rap_is_quality_finding' ) ) {
+	/** Vrai si le point est de la QUALITÉ (SEO / performance), pas de la sécurité :
+	 *  on le liste comme « à améliorer » mais il ne fait PAS baisser la note de sécurité. */
+	function ag_rap_is_quality_finding( $name, $type = '' ) {
+		$t = function_exists( 'ag_rap_type_of' ) ? ag_rap_type_of( $name, $type ) : sanitize_key( (string) $type );
+		return ( 'seo' === $t || 'perf' === $t );
 	}
 }
 
