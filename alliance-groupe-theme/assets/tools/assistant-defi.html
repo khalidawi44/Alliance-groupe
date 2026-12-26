@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-11-20d</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-11-20d</b> (SYNC GitHub + Ctrl+Maj+R si besoin). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-26a</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-26a</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : panneau <b>🔐 Preuve d'accès &amp; Cartographie</b> (section ④) — note chaque porte ouverte, masquage PII automatique côté serveur, repris au refresh. CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -266,6 +266,31 @@
           <button onclick="saveReportToWP()">💾 Enregistrer dans WordPress (+ lien de paiement)</button>
         </div>
         <div id="rapSaveOut" style="font-size:13px;margin-top:6px;color:#9aa0b0"></div>
+      </div>
+
+      <div style="margin-top:12px;padding:12px;border:1px dashed #0a6;border-radius:9px">
+        <p class="ph" style="margin:0 0 6px"><b>🔐 Preuve d'accès &amp; Cartographie de l'exposition</b> — note chaque porte ouverte au fil de l'eau. <b>Tout est masqué côté serveur</b> (email, IBAN, carte, mot de passe, hash) : jamais de vraie donnée conservée. On prouve qu'on est rentré et jusqu'où, sans rien exfiltrer.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <div style="flex:2"><label>Faille concernée (vide = global)</label><input id="pvFinding" placeholder="ex: Injection SQL"></div>
+          <div><label>Type de porte</label>
+            <select id="pvKind">
+              <option value="marker">Marqueur neutre</option>
+              <option value="count">Comptage (sans lecture)</option>
+              <option value="sample">Échantillon masqué</option>
+              <option value="file">Fichier atteignable</option>
+              <option value="dir">Répertoire explorable</option>
+              <option value="endpoint">Point d'entrée ouvert</option>
+              <option value="witness">Enregistrement témoin</option>
+            </select>
+          </div>
+          <div><label>Nombre (optionnel)</label><input id="pvCount" type="number" min="0" placeholder="ex: 4812"></div>
+        </div>
+        <label>Ce qui s'est ouvert (preuve)</label><textarea id="pvEvidence" placeholder="Colle ici (ex: SELECT @@version -&gt; MySQL 8.0.36  /  backup.sql HTTP 200, 48 Mo). Masquage automatique."></textarea>
+        <div class="toolbar" style="margin-top:8px">
+          <button onclick="addProof()">➕ Ajouter la preuve</button>
+        </div>
+        <div id="pvOut" style="font-size:13px;margin-top:6px;color:#9aa0b0"></div>
+        <div id="pvCarto" style="margin-top:10px"></div>
       </div>
 
       <details style="margin-top:12px;padding:10px 12px;border:1px dashed #6ea8fe;border-radius:9px">
@@ -768,6 +793,48 @@ function agApi(action, restPath, method, params){
     })
     .catch(function(){ return viaRest(); });
 }
+/* ===== Preuve d'accès & cartographie (persistée localStorage + envoyée au serveur, masquée) ===== */
+var PV_KINDS={marker:'Marqueur neutre',count:'Comptage (sans lecture)',sample:'Échantillon masqué',file:'Fichier atteignable',dir:'Répertoire explorable',endpoint:"Point d'entrée ouvert",witness:'Enregistrement témoin'};
+var PV_COLORS={marker:'#0a6',count:'#0a6',sample:'#b58100',file:'#c0392b',dir:'#d35400',endpoint:'#b58100',witness:'#7d8597'};
+function pvHost(){ var c=''; try{ c=(document.getElementById('cible').value||''); }catch(_){}
+  if(!c){ try{ c=localStorage.getItem('ag_defi_cible')||''; }catch(_){ } }
+  return (c||'').replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,''); }
+function pvKey(){ return 'ag_proof_'+pvHost(); }
+var PVLIST=[];
+function pvLoad(){ PVLIST=[]; try{ var r=localStorage.getItem(pvKey()); if(r){ var a=JSON.parse(r); if(Array.isArray(a)) PVLIST=a; } }catch(_){ } pvRender(); }
+function pvSave(){ try{ localStorage.setItem(pvKey(), JSON.stringify(PVLIST)); }catch(_){ } }
+function pvRender(){ var box=document.getElementById('pvCarto'); if(!box) return;
+  if(!PVLIST.length){ box.innerHTML='<p class="exp" style="margin:4px 0">Aucune porte notée pour l\'instant.</p>'; return; }
+  var groups={}; PVLIST.forEach(function(it,ix){ var k=PV_KINDS[it.kind]?it.kind:'marker'; (groups[k]=groups[k]||[]).push({it:it,ix:ix}); });
+  var order=['file','dir','endpoint','count','sample','witness','marker'];
+  var h='<div style="border:1px solid #27304a;border-radius:8px;padding:10px"><div style="font-weight:700;margin-bottom:4px">🗺️ Cartographie de l\'exposition ('+PVLIST.length+' porte(s))</div>';
+  order.forEach(function(k){ if(!groups[k]) return; var col=PV_COLORS[k]||'#888';
+    h+='<div style="margin:6px 0"><div style="font-weight:700;color:'+col+';font-size:13px">'+PV_KINDS[k]+' ('+groups[k].length+')</div>';
+    groups[k].forEach(function(o){ var it=o.it; var meta=(it.count!=null&&it.count!=='')?(' · '+parseInt(it.count,10)+' enreg. non lus'):'';
+      h+='<div style="font-size:12px;padding:3px 0 3px 10px;border-left:3px solid '+col+';margin:3px 0"><b>'+esc(it.finding||PV_KINDS[k])+'</b>'+esc(meta)+
+         ' <a href="#" onclick="pvDel('+o.ix+');return false;" style="color:#ff8a8a;font-size:11px">retirer</a>'+
+         (it.evidence?('<div style="color:#aab;font-family:monospace;font-size:11px;white-space:pre-wrap;margin-top:2px">'+esc(it.evidence)+'</div>'):'')+'</div>';
+    });
+    h+='</div>';
+  });
+  box.innerHTML=h+'</div>';
+}
+function pvDel(ix){ if(ix<0||ix>=PVLIST.length) return; PVLIST.splice(ix,1); pvSave(); pvRender(); }
+function addProof(){
+  var host=pvHost(); var out=document.getElementById('pvOut');
+  if(!host){ if(out) out.textContent='Renseigne d\'abord la cible en haut.'; return; }
+  var finding=(fv('pvFinding')||''), kind=(document.getElementById('pvKind')||{}).value||'marker';
+  var evidence=(fv('pvEvidence')||''), count=(fv('pvCount')||'');
+  if(!evidence && !count){ if(out) out.textContent='Colle au moins une preuve (ou un nombre).'; return; }
+  if(out) out.textContent='Envoi (masquage côté serveur)…';
+  agApi('ag_pt_proof_api','/ag/v1/pentest-proof','POST',{cible:host,finding:finding,kind:kind,evidence:evidence,count:count}).then(function(j){
+    if(j&&j.ok&&j.item){ PVLIST.push(j.item); pvSave(); pvRender();
+      try{ document.getElementById('pvFinding').value=''; document.getElementById('pvEvidence').value=''; document.getElementById('pvCount').value=''; }catch(_){}
+      if(out) out.innerHTML='✅ Preuve ajoutée (masquée) et reportée dans le rapport.';
+    } else { if(out) out.textContent='Erreur : '+((j&&j.error)||'?'); }
+  }).catch(function(e){ if(out) out.textContent='Erreur réseau : '+e; });
+}
+try{ window.addEventListener('load', function(){ pvLoad(); setTimeout(pvLoad,1200); }); }catch(_){}
 function reloadJobs(){ var f=document.getElementById('agJobs'); if(f) f.src=agOrigin()+'/wp-admin/admin.php?page=ag-espace-audit&ts='+Date.now(); }
 var _AG_JOBS_T=null;
 function reloadJobsSoon(){ try{ clearTimeout(_AG_JOBS_T); }catch(e){} _AG_JOBS_T=setTimeout(reloadJobs, 1800); }
