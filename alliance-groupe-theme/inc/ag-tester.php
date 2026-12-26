@@ -920,12 +920,14 @@ if ( ! function_exists( 'ag_audit_hist_upsert' ) ) {
 		// périmé (ex. l'ancien outil à 5/100) ne plafonne plus la note du scan du jour.
 		// Les demandes client (inbound) sont conservées.
 		$chost = $h[ $id ]['host'] ?? '';
+		$cmode = $h[ $id ]['mode'] ?? 'passive';
 		if ( '' !== $chost ) {
 			$cwin = function_exists( 'ag_rap_campaign_window' ) ? ag_rap_campaign_window() : 21600;
 			$cnow = time();
 			foreach ( $h as $kk => $rec ) {
 				if ( $kk === $id ) { continue; }
 				if ( ( $rec['host'] ?? '' ) !== $chost ) { continue; }
+				if ( ( $rec['mode'] ?? 'passive' ) !== $cmode ) { continue; } // NE purge que le MEME niveau : un re-test leger ne supprime pas l'audit expert (long)
 				if ( 'inbound' === ( $rec['src'] ?? '' ) ) { continue; }
 				if ( ( $cnow - (int) ( $rec['ts'] ?? 0 ) ) > $cwin ) { unset( $h[ $kk ] ); }
 			}
@@ -1390,7 +1392,7 @@ if ( ! function_exists( 'ag_audit_prospect_page' ) ) {
 							if ( function_exists( 'ag_rap_store_findings' ) ) {
 								$rf = array();
 								foreach ( $an['findings'] as $f ) { $sv = ( 'crit' === $f['sev'] ? 9.0 : ( 'high' === $f['sev'] ? 7.0 : ( 'med' === $f['sev'] ? 5.0 : 3.0 ) ) ); $rf[] = array( 'name' => $f['label'], 'score' => $sv, 'type' => 'cve', 'rem' => ( $f['detail'] ?? '' ) ); }
-								ag_rap_store_findings( $u, wp_json_encode( $rf ), true );
+								ag_rap_store_findings( $u, wp_json_encode( $rf ), true, 'expert' );
 							}
 						}
 						$notice = 'Rapport Kali charge et relie a ' . (string) wp_parse_url( $u, PHP_URL_HOST ) . ' - cree le Rapport client sur sa fiche ci-dessous.';
