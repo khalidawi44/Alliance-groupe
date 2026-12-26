@@ -1,9 +1,15 @@
-# Preuve d'accès déontologique — contrat runner Kali
+# Preuve d'accès déontologique : contrat runner Kali
 
 Le pont WordPress (`inc/ag-pentest-bridge.php` + `inc/ag-pentest-proof.php`) sait
 maintenant recevoir, masquer, stocker et afficher une **preuve d'accès** pour
 chaque faille. Le principe : prouver qu'une faille est réelle **sans jamais
 extraire de vraie donnée client ni de coordonnée bancaire**.
+
+## Déjà intégré
+Le runner du dépôt (`pentest-bridge/ag-runner.sh`, version sans jq) **inclut déjà**
+la génération de preuve (`build_proof`) et envoie le champ `proof` à chaque rapport.
+Rien à coller : il suffit de redéployer ce `ag-runner.sh` sur la machine Kali.
+Le bloc `runner-proof-snippet.sh` (version jq) reste fourni pour un runner tiers.
 
 ## Ce que le site fait tout seul
 - À chaque job, `/wp-json/ag/v1/pentest-next` renvoie un champ `proof_policy`
