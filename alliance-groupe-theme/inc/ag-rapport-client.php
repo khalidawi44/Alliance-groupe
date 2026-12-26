@@ -927,7 +927,7 @@ if ( ! function_exists( 'ag_rap_type_of' ) ) {
 		if ( in_array( $t, $known, true ) ) { return $t; }
 		$n = mb_strtolower( (string) $name );
 		// Qualité / SEO / accessibilité (HORS sécurité) — testé en premier.
-		if ( preg_match( '#m[ée]ta.?description|open.?graph|partage social|donn[ée]es structur|schema|sitemap|robots\.txt|balise title|titre de page|viewport|r[ée]f[ée]rencement|canonical|hreflang|indexnow|attribut alt|balise alt|images? sans alt|hi[ée]rarchie des titres|balises? h[1-6]#u', $n ) ) { return 'seo'; }
+		if ( preg_match( '#m[ée]ta.?description|open.?graph|partage social|donn[ée]es structur|schema|sitemap|robots\.txt|balise title|titre de page|viewport|r[ée]f[ée]rencement|canonical|hreflang|indexnow|attribut alt|balise alt|texte alternatif|images? sans alt|hi[ée]rarchie des titres|balises? h[1-6]|titre h[1-6]|\bh[1-6]\b|favicon|attribut lang|langue de la page|lien[s]? cass|lien[s]? mort|lien[s]? bris#u', $n ) ) { return 'seo'; }
 		if ( false === strpos( $n, 'breach' ) && preg_match( '#performance|compression|\bcache\b|gzip|brotli|poids|page lourde|minif|lazy|\bcdn\b|temps de chargement#u', $n ) ) { return 'perf'; }
 		if ( preg_match( '#injection sql|\bsqli\b#u', $n ) ) { return 'sqli'; }
 		if ( preg_match( '#xxe|entit[ée] externe#u', $n ) ) { return 'xxe'; }
@@ -1082,6 +1082,25 @@ if ( ! function_exists( 'ag_rap_render_client_html' ) ) {
 		}
 		usort( $secF, function ( $a, $b ) { return ( (float) $b['score'] ) <=> ( (float) $a['score'] ); } );
 		usort( $qualF, function ( $a, $b ) { return ( (float) $b['score'] ) <=> ( (float) $a['score'] ); } );
+		// Dédoublonnage : certaines catégories sont par nature UNIQUES (il n'y a qu'un
+		// seul « en-têtes manquants », un seul « DNSSEC »…). Le scan passif ET le scan
+		// Kali peuvent chacun la remonter : on ne garde qu'UNE ligne (la plus grave),
+		// sinon le devis compte deux fois la même chose.
+		$dedup = function ( $rows ) {
+			$singleton = array( 'headers', 'dns', 'email', 'tls', 'enum', 'cookies', 'rgpd', 'cors', 'maj', 'seo', 'perf' );
+			$seen = array(); $out = array();
+			foreach ( $rows as $r ) {
+				$ty = (string) ( $r['type'] ?? '' );
+				if ( in_array( $ty, $singleton, true ) ) {
+					if ( isset( $seen[ $ty ] ) ) { continue; } // déjà gardée (la plus grave, grâce au tri)
+					$seen[ $ty ] = true;
+				}
+				$out[] = $r;
+			}
+			return $out;
+		};
+		$secF  = $dedup( $secF );
+		$qualF = $dedup( $qualF );
 		$h = '';
 		if ( $secF ) {
 			$worst = 0; foreach ( $secF as $f ) { $worst = max( $worst, (float) $f['score'] ); }
