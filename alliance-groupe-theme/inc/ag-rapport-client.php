@@ -977,6 +977,29 @@ if ( ! function_exists( 'ag_rap_type_of' ) ) {
 	}
 }
 
+if ( ! function_exists( 'ag_rap_sev_floor' ) ) {
+	/**
+	 * Gravité PLANCHER par type de faille (score /10), selon la RÉALITÉ du risque.
+	 * Sert à corriger les scores d'outil incohérents (ex. identifiant dans des fuites noté
+	 * « moyen »). On ne fait que REMONTER un score, jamais le baisser.
+	 *   >= 9 critique · >= 7 élevé · >= 4 moyen · < 4 faible.
+	 */
+	function ag_rap_sev_floor( $type ) {
+		$f = array(
+			// Critique : prise de contrôle / accès aux données.
+			'rce' => 9.5, 'sqli' => 9.0,
+			// Élevé : compromission sérieuse (identifiants fuités, accès transversal, injections lourdes).
+			'leak' => 7.5, 'lfi' => 7.5, 'ssrf' => 7.5, 'xxe' => 7.5, 'ssti' => 7.5, 'upload' => 7.5, 'idor' => 7.5, 'auth' => 7.0,
+			// Moyen : exploitable sous conditions / fuite d'info utile à l'attaquant.
+			'xss' => 5.0, 'cors' => 5.0, 'tls' => 5.0, 'enum' => 4.0, 'cookies' => 4.0, 'rgpd' => 4.0,
+			// Faible : durcissement / hygiène (pas d'exploitation directe).
+			'headers' => 3.0, 'email' => 3.0, 'dns' => 2.5, 'maj' => 2.5, 'info' => 2.0,
+		);
+		$t = function_exists( 'sanitize_key' ) ? sanitize_key( (string) $type ) : strtolower( (string) $type );
+		return isset( $f[ $t ] ) ? (float) $f[ $t ] : 0.0;
+	}
+}
+
 if ( ! function_exists( 'ag_rap_is_quality_finding' ) ) {
 	/** Vrai si le point est de la QUALITÉ (SEO / performance), pas de la sécurité :
 	 *  on le liste comme « à améliorer » mais il ne fait PAS baisser la note de sécurité. */
@@ -1102,6 +1125,12 @@ if ( ! function_exists( 'ag_rap_render_client_html' ) ) {
 			if ( 'cve' === $ty && '' === $cvss && ! preg_match( '#cve-\d{4}-\d+#i', $name ) ) {
 				$ty = 'maj';
 				if ( $score > 3 ) { $score = 3; }
+			}
+			// Gravité PLANCHER par type (réalité métier) : un identifiant trouvé dans des fuites
+			// connues ne peut pas être « moyen ». On ne fait que REMONTER le score, jamais baisser,
+			// pour que la gravité ET le prix reflètent le vrai risque (hors SEO/perf).
+			if ( ! in_array( $ty, array( 'seo', 'perf' ), true ) && function_exists( 'ag_rap_sev_floor' ) ) {
+				$score = max( $score, ag_rap_sev_floor( $ty ) );
 			}
 			$row = array( 'name' => $name, 'type' => $ty, 'score' => $score, 'rem' => (string) ( $f['rem'] ?? '' ) );
 			if ( in_array( $ty, array( 'seo', 'perf' ), true ) ) { $qualF[] = $row; } else { $secF[] = $row; }
