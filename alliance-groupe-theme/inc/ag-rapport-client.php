@@ -167,9 +167,18 @@ add_action( 'template_redirect', function () {
 		return '';
 	};
 	$lbl = array( 'rapport' => 'Rapport seul', 'correction' => 'Rapport + Correction', 'refonte' => 'Refonte complète sécurisée' );
+	// Formule « Rapport + Correction » DYNAMIQUE = total du devis de remédiation + le rapport,
+	// arrondi au dizaine sup., pour qu'elle colle TOUJOURS au total du devis. Un prix fixé à la
+	// main (meta du rapport ou option globale) reste prioritaire.
+	$corr_explicit = ( '' !== (string) get_post_meta( $id, '_ag_rap_px_correction', true ) ) || ( '' !== (string) get_option( 'ag_rap_px_correction', '' ) );
+	$corr_price = $rpx( $id, 'correction' );
+	if ( ! $corr_explicit && function_exists( 'ag_rap_remediation_total' ) ) {
+		$rem_total = ag_rap_remediation_total( $cible );
+		if ( $rem_total > 0 ) { $corr_price = (int) ( ceil( ( $rem_total + (float) $rpx( $id, 'rapport' ) ) / 10 ) * 10 ); }
+	}
 	$px = array(
 		'rapport'    => array( $lbl['rapport'],    $rpx( $id, 'rapport' ),    $rpy( $id, 'rapport', $rpx( $id, 'rapport' ), $lbl['rapport'] ),       'Le rapport complet, à vous de corriger.' ),
-		'correction' => array( $lbl['correction'], $rpx( $id, 'correction' ), $rpy( $id, 'correction', $rpx( $id, 'correction' ), $lbl['correction'] ), 'On corrige tout + re-test de vérification.' ),
+		'correction' => array( $lbl['correction'], $corr_price, $rpy( $id, 'correction', $corr_price, $lbl['correction'] ), 'On corrige tout + re-test de vérification.' ),
 		'refonte'    => array( $lbl['refonte'],    $rpx( $id, 'refonte' ),    $rpy( $id, 'refonte', $rpx( $id, 'refonte' ), $lbl['refonte'] ),       'Site reconstruit propre et durci.' ),
 	);
 	nocache_headers();
@@ -1087,6 +1096,44 @@ if ( ! function_exists( 'ag_rap_novice_info' ) ) {
 	}
 }
 
+if ( ! function_exists( 'ag_rap_remediation_total' ) ) {
+	/**
+	 * Total du devis de remédiation d'un site = somme des prix des SEULES failles de sécurité.
+	 * MÊME logique que le rendu du rapport (classement sécu/SEO + gravité plancher + dédoublonnage
+	 * des catégories uniques + barème ag_aa_prices), pour que la formule « Rapport + Correction »
+	 * colle TOUJOURS au total affiché. Si la logique du rapport change, garder les deux en phase.
+	 */
+	function ag_rap_remediation_total( $host ) {
+		if ( ! function_exists( 'ag_rap_all_findings' ) ) { return 0; }
+		$agg = ag_rap_all_findings( $host );
+		$F   = (array) ( $agg['findings'] ?? array() );
+		if ( empty( $F ) ) { return 0; }
+		$px = function_exists( 'ag_aa_prices' ) ? ag_aa_prices() : array( 'critique' => 900, 'eleve' => 500, 'moyen' => 250, 'faible' => 90 );
+		$price = function ( $s ) use ( $px ) {
+			$s = (float) $s;
+			if ( $s >= 9 ) { return (int) $px['critique']; }
+			if ( $s >= 7 ) { return (int) $px['eleve']; }
+			if ( $s >= 4 ) { return (int) $px['moyen']; }
+			return (int) $px['faible'];
+		};
+		usort( $F, function ( $a, $b ) { return ( (float) ( $b['score'] ?? 0 ) ) <=> ( (float) ( $a['score'] ?? 0 ) ); } ); // la plus grave d'abord (dédoublonnage garde le pire)
+		$singleton = array( 'headers', 'dns', 'email', 'tls', 'enum', 'cookies', 'rgpd', 'cors', 'maj' ); // catégories uniques (hors seo/perf jamais facturées)
+		$seen = array(); $tot = 0;
+		foreach ( $F as $f ) {
+			$name = (string) ( $f['name'] ?? '' );
+			$ty   = function_exists( 'ag_rap_type_of' ) ? ag_rap_type_of( $name, (string) ( $f['type'] ?? '' ) ) : (string) ( $f['type'] ?? '' );
+			if ( in_array( $ty, array( 'seo', 'perf' ), true ) ) { continue; } // qualité : jamais facturée
+			$score = (float) ( $f['score'] ?? 0 );
+			$cvss  = trim( (string) ( $f['cvss'] ?? '' ) );
+			if ( 'cve' === $ty && '' === $cvss && ! preg_match( '#cve-\d{4}-\d+#i', $name ) ) { $ty = 'maj'; if ( $score > 3 ) { $score = 3; } }
+			if ( function_exists( 'ag_rap_sev_floor' ) ) { $score = max( $score, ag_rap_sev_floor( $ty ) ); }
+			if ( in_array( $ty, $singleton, true ) ) { if ( isset( $seen[ $ty ] ) ) { continue; } $seen[ $ty ] = true; } // dédoublonnage
+			$tot += $price( $score );
+		}
+		return (int) $tot;
+	}
+}
+
 if ( ! function_exists( 'ag_rap_render_client_html' ) ) {
 	/** Rendu RICHE du rapport client (MÊME présentation que l'assistant) depuis la source unique. */
 	function ag_rap_render_client_html( $host ) {
@@ -1204,7 +1251,7 @@ if ( ! function_exists( 'ag_rap_render_client_html' ) ) {
 				$h .= '<tr style="border-bottom:1px solid #eee"><td style="padding:8px">' . $e( $f['name'] ) . '</td><td style="padding:8px;color:' . $s[1] . ';font-weight:700">' . $e( $s[0] ) . '</td><td style="padding:8px;text-align:right;white-space:nowrap">' . number_format_i18n( $p ) . ' €</td></tr>';
 			}
 			$h .= '<tr><td colspan="2" style="padding:11px 8px;text-align:right;font-weight:800">Total remédiation</td><td style="padding:11px 8px;text-align:right;font-weight:900;color:#F37A1F;white-space:nowrap">' . number_format_i18n( $tot ) . ' €</td></tr></tbody></table>';
-			$h .= '<p style="font-size:11px;color:#888;margin-top:6px">Devis indicatif, valable 30 jours. Les points SEO et performance ne sont pas facturés comme des failles. Correctifs appliqués par Alliance Groupe, re-test inclus.</p>';
+			$h .= '<p style="font-size:11px;color:#888;margin-top:6px">Devis indicatif, valable 30 jours. Les points SEO et performance ne sont pas facturés comme des failles. Ce total correspond à la formule « Rapport + Correction » ci-dessous (on corrige tout + rapport + re-test de vérification).</p>';
 		}
 		return $h;
 	}
