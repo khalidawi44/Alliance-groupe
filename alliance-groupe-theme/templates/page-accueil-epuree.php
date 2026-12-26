@@ -82,7 +82,7 @@ $ag_poster = get_stylesheet_directory_uri() . '/assets/images/cities/naples-1.jp
 <section class="stats-band" id="risque">
   <div class="container">
     <div class="section-tag">⟶ Pourquoi maintenant</div>
-    <h2 class="section-h2">La question n'est pas <em>si</em>, mais <em>quand</em>.</h2>
+    <h2 class="section-h2">Votre site n'est pas choisi. Il est <em>balayé</em> par des robots.</h2>
 
     <div class="ag-cybermap">
       <div class="ag-cybermap__frame">
@@ -93,19 +93,19 @@ $ag_poster = get_stylesheet_directory_uri() . '/assets/images/cities/naples-1.jp
 
     <div class="stats-grid">
       <div class="stat">
-        <div class="num">30 000</div>
-        <div class="label">sites web piratés chaque jour dans le monde.</div>
-        <div class="source">Source · Sucuri 2024</div>
+        <div class="num">37 %</div>
+        <div class="label">des victimes de rançongiciel connues de l'ANSSI en 2024 sont des TPE, des PME ou des ETI. C'est la première catégorie touchée.</div>
+        <div class="source">Source · ANSSI, Panorama de la cybermenace 2024</div>
       </div>
       <div class="stat">
-        <div class="num">73 %</div>
-        <div class="label">des sites ont au moins un composant tiers avec une faille connue.</div>
-        <div class="source">Source · Rapports sécurité 2024</div>
+        <div class="num">91 %</div>
+        <div class="label">des failles WordPress recensées en 2025 se trouvent dans les extensions, pas dans WordPress lui-même.</div>
+        <div class="source">Source · Patchstack 2025</div>
       </div>
       <div class="stat">
-        <div class="num">196 j</div>
-        <div class="label">avant qu'une PME détecte une intrusion sur son site.</div>
-        <div class="source">Source · IBM Cost of a Breach</div>
+        <div class="num">5 h</div>
+        <div class="label">délai médian entre la publication d'une faille WordPress et son exploitation en masse par des robots.</div>
+        <div class="source">Source · Patchstack 2025</div>
       </div>
     </div>
   </div>

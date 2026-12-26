@@ -93,7 +93,7 @@ if ( ! function_exists( 'ag_social_promo_bank' ) ) {
 	function ag_social_promo_bank() {
 		$site = home_url( '/' );
 		return apply_filters( 'ag_social_promo_bank', array(
-			"🔒 Votre site est-il vraiment sécurisé ? 30 000 sites sont piratés chaque jour. Testez le vôtre GRATUITEMENT en 2 min : " . $site . "tester-mon-site\n\n#cybersécurité #sitweb #PME #sécurité",
+			"🔒 Votre site est-il vraiment sécurisé ? 91 % des failles WordPress viennent des extensions (Patchstack 2025). Testez le vôtre GRATUITEMENT en 2 min : " . $site . "tester-mon-site\n\n#cybersécurité #sitweb #PME #sécurité",
 			"✨ Un site pro, rapide et sécurisé dès 490 €, payable en 4× sans frais. Vitrine, e-commerce, sur-mesure. Devis gratuit 👉 " . $site . "sites-express\n\n#créationsite #webdesign #entrepreneur",
 			"🛡️ Et si un ransomware frappait votre entreprise demain ? On teste votre résilience SANS toucher à vos données. " . $site . "resilience-ransomware\n\n#ransomware #sauvegarde #cybersécurité",
 			"📊 Audit SEO + sécurité OFFERT : note /100 + rapport clair de votre site. " . $site . "tester-mon-site\n\n#SEO #référencement #auditweb",
