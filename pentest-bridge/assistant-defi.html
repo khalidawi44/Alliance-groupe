@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-26b</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-26b</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-26c</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-26c</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -284,7 +284,9 @@
         <div class="toolbar" style="margin-top:8px">
           <button onclick="saveReportToWP()">💾 Enregistrer dans WordPress (+ lien de paiement)</button>
           <button onclick="finalizeAudit()" style="background:linear-gradient(135deg,#16a34a,#059669);color:#fff;font-weight:700">✅ Finaliser : rapport client + dossier d'apprentissage</button>
+          <button onclick="resetSite()" style="background:#7f1d1d;color:#fff">🔄 Réinitialiser cette fiche (repartir de zéro)</button>
         </div>
+        <p class="sub" style="margin:6px 2px 0;font-size:12px;color:#9aa0b0">🔄 <b>Re-tester remplace</b> : un nouvel audit d'un site déjà testé <b>écrase</b> l'ancien (score + failles) tout seul. Le bouton « Réinitialiser » force le vide immédiat si une vieille note (ex. 5/100 d'un ancien scan) reste collée.</p>
         <div id="rapSaveOut" style="font-size:13px;margin-top:6px;color:#9aa0b0"></div>
       </div>
 
@@ -939,6 +941,19 @@ function finalizeAudit(){
   var dl=false; try{ dl=downloadLearningDossier(); }catch(e){}
   try{ saveReportToWP(); }catch(e){ if(out) out.textContent='Erreur rapport : '+e; return; }
   if(out){ var cur=out.textContent||''; out.innerHTML=(cur?esc(cur)+' — ':'')+(dl?'📘 Dossier d\'apprentissage téléchargé.':'⚠️ Dossier non téléchargé (autorise le téléchargement).'); }
+}
+
+/* ===== Réinitialiser une fiche : vide failles + scans NON-client (re-test propre immédiat) ===== */
+function resetSite(){
+  var host=(typeof pvHost==='function'?pvHost():'')||((fv('cible')||'').replace(/^https?:\/\//,'').replace(/\/.*$/,'').replace(/^www\./,''));
+  var out=document.getElementById('rapSaveOut');
+  if(!host){ if(out) out.textContent='Entre d\'abord la cible en haut.'; return; }
+  if(!confirm('Repartir de zéro pour '+host+' ?\n\nÇa efface les anciennes failles et scans de CE site (les demandes clients « inbound » sont conservées). Le prochain audit sera la seule référence.')) return;
+  if(out) out.textContent='Réinitialisation…';
+  agApi('ag_rap_sitereset','/ag/v1/site-reset','POST',{cible:host}).then(function(j){
+    if(j&&j.ok){ try{ FINDINGS=[]; }catch(_){ } try{ var rc=document.getElementById('reportCount'); if(rc) rc.textContent=''; }catch(_){ } if(out) out.innerHTML='✅ Fiche <b>'+esc(host)+'</b> réinitialisée. Relance un audit : il sera la seule référence (plus de vieux score collé).'; try{ reloadJobsSoon(); }catch(_){ } }
+    else { if(out) out.textContent='Erreur : '+((j&&j.error)||'?'); }
+  }).catch(function(e){ if(out) out.textContent='Erreur réseau : '+e; });
 }
 function reloadJobs(){ var f=document.getElementById('agJobs'); if(f) f.src=agOrigin()+'/wp-admin/admin.php?page=ag-espace-audit&ts='+Date.now(); }
 var _AG_JOBS_T=null;

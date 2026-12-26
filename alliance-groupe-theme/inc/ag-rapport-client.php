@@ -374,7 +374,7 @@ add_action( 'rest_api_init', function () {
 				$score0 = max( 5, min( 100, 100 - $pen0 ) );
 				$r = ag_rapport_create( $safe, $client, $cible, $devis, $email, $phone, $score0 );
 			if ( ! $r ) return new WP_Error( 'ag_fail', 'Création impossible.', array( 'status' => 500 ) );
-				if ( function_exists( 'ag_rap_store_findings' ) ) { ag_rap_store_findings( $cible, (string) $req->get_param( 'findings' ) ); }
+				if ( function_exists( 'ag_rap_store_findings' ) ) { ag_rap_store_findings( $cible, (string) $req->get_param( 'findings' ), true ); }
 				// L'audit est finalisé dans l'outil → clôt automatiquement le job Kali « en attente » de cette cible.
 			$closed = '';
 			if ( $cible && function_exists( 'ag_pt_autoclose_target' ) ) {
@@ -494,6 +494,17 @@ add_action( 'rest_api_init', function () {
 		},
 	) );
 
+	register_rest_route( 'ag/v1', '/site-reset', array(
+		'methods'             => 'POST',
+		'permission_callback' => 'ag_rap_rest_authed',
+		'callback'            => function ( $req ) {
+			$cible = (string) $req->get_param( 'cible' );
+			if ( '' === trim( $cible ) ) { return array( 'ok' => false, 'error' => 'cible requise' ); }
+			if ( ! function_exists( 'ag_rap_reset_source' ) ) { return array( 'ok' => false, 'error' => 'module indisponible' ); }
+			return array( 'ok' => (bool) ag_rap_reset_source( $cible ) );
+		},
+	) );
+
 	register_rest_route( 'ag/v1', '/site-state', array(
 		'methods'             => 'GET',
 		'permission_callback' => 'ag_rap_rest_authed',
@@ -559,7 +570,7 @@ add_action( 'rest_api_init', function () {
 				}
 			}
 			// STOCK RICHE : garde le VRAI score + type/cvss/rem/proof (pas d'aplatissement) -> gravite correcte partout.
-			if ( is_array( $fnd ) && function_exists( 'ag_rap_store_findings' ) ) { ag_rap_store_findings( $host, wp_json_encode( $fnd ) ); }
+			if ( is_array( $fnd ) && function_exists( 'ag_rap_store_findings' ) ) { ag_rap_store_findings( $host, wp_json_encode( $fnd ), true ); }
 			if ( empty( $checks ) ) { return array( 'ok' => true, 'msg' => 'rien a synchroniser' ); }
 			$score = max( 5, min( 100, 100 - $pen ) );
 			$a  = array( 'url' => $url, 'score' => $score, 'critical' => $crit, 'checks' => $checks );
@@ -703,6 +714,7 @@ if ( ! function_exists( 'ag_rap_ajax_proxy' ) ) {
 			'ag_rap_sitestate'  => array( 'GET',  '/ag/v1/site-state' ),
 			'ag_rap_send'       => array( 'POST', '/ag/v1/rapport-send' ),
 			'ag_rap_finddrop'   => array( 'POST', '/ag/v1/find-drop' ),
+			'ag_rap_sitereset'  => array( 'POST', '/ag/v1/site-reset' ),
 			'ag_rap_sesssave'   => array( 'POST', '/ag/v1/session-save' ),
 			'ag_bb_brain'       => array( 'POST', '/ag/v1/bb-brain' ),
 			'ag_bb_setkey'      => array( 'POST', '/ag/v1/bb-setkey' ),
@@ -720,6 +732,7 @@ if ( ! function_exists( 'ag_rap_ajax_proxy' ) ) {
 	add_action( 'wp_ajax_ag_rap_sitestate', 'ag_rap_ajax_proxy' );
 	add_action( 'wp_ajax_ag_rap_send', 'ag_rap_ajax_proxy' );
 	add_action( 'wp_ajax_ag_rap_finddrop', 'ag_rap_ajax_proxy' );
+		add_action( 'wp_ajax_ag_rap_sitereset', 'ag_rap_ajax_proxy' );
 	add_action( 'wp_ajax_ag_rap_sesssave', 'ag_rap_ajax_proxy' );
 	add_action( 'wp_ajax_ag_bb_brain', 'ag_rap_ajax_proxy' );
 	add_action( 'wp_ajax_ag_bb_setkey', 'ag_rap_ajax_proxy' );
@@ -731,27 +744,58 @@ if ( ! function_exists( 'ag_rap_find_key' ) ) {
 		$h = preg_replace( '#^www\.#', '', strtolower( (string) ( wp_parse_url( ( 0 === stripos( (string) $host, 'http' ) ? $host : 'https://' . $host ), PHP_URL_HOST ) ?: $host ) ) );
 		return $h ? 'ag_aa_find_' . md5( $h ) : '';
 	}
-	/** Fusionne des failles (JSON de l'outil) dans le stock du site, dédup par nom, garde le pire score. */
-	function ag_rap_store_findings( $host, $json ) {
+	/** Fenêtre de « campagne » : au-delà, un nouveau scan REMPLACE les données du précédent (re-test). */
+	function ag_rap_campaign_window() { return defined( 'AG_AUDIT_CAMPAIGN_WINDOW' ) ? (int) AG_AUDIT_CAMPAIGN_WINDOW : 21600; }
+	/**
+	 * Enregistre des failles (JSON de l'outil) dans le stock du site, dédup par nom.
+	 * La NOUVELLE analyse fait foi : plus de « pire score » figé (le score peut enfin baisser).
+	 * $audit = true (scan complet : passif / Kali / finalisation) : les failles d'une CAMPAGNE
+	 *   PRÉCÉDENTE (plus vieilles que la fenêtre, ou sans horodatage = héritées de l'ancien outil)
+	 *   sont REMPLACÉES, pas cumulées. $audit = false (ajout ponctuel, ex. preuve) : on garde tout.
+	 */
+	function ag_rap_store_findings( $host, $json, $audit = false ) {
 		$key = ag_rap_find_key( $host ); if ( '' === $key ) { return; }
 		$fnd = json_decode( (string) $json, true ); if ( ! is_array( $fnd ) ) { return; }
 		$cur = get_option( $key, array() ); if ( ! is_array( $cur ) ) { $cur = array(); }
 		$GEN = 'Point de sécurité à corriger'; // libellé générique parasite (ancien bug) : on le rejette + purge l'existant
+		$now = time(); $win = ag_rap_campaign_window();
 		$by = array();
-		foreach ( $cur as $f ) { if ( ! empty( $f['name'] ) && $f['name'] !== $GEN ) { $by[ $f['name'] ] = $f; } }
+		foreach ( $cur as $f ) {
+			if ( empty( $f['name'] ) || $f['name'] === $GEN ) { continue; }
+			if ( $audit ) {
+				$fts = (int) ( $f['ts'] ?? 0 );
+				if ( 0 === $fts || ( $now - $fts ) > $win ) { continue; } // campagne précédente = périmée, on remplace
+			}
+			$by[ $f['name'] ] = $f;
+		}
 		foreach ( $fnd as $f ) {
 			$n = sanitize_text_field( (string) ( $f['name'] ?? '' ) ); if ( '' === $n || $n === $GEN ) { continue; }
-			$sc = (float) ( $f['score'] ?? 0 );
-			if ( isset( $by[ $n ] ) && (float) ( $by[ $n ]['score'] ?? 0 ) > $sc ) { $sc = (float) $by[ $n ]['score']; }
 			$by[ $n ] = array(
-				'name' => $n, 'score' => $sc,
+				'name' => $n, 'score' => (float) ( $f['score'] ?? 0 ),
 				'type' => sanitize_key( (string) ( $f['type'] ?? '' ) ),
 				'cvss' => sanitize_text_field( (string) ( $f['cvss'] ?? '' ) ),
 				'rem'  => sanitize_text_field( (string) ( $f['rem'] ?? '' ) ),
 				'proof'=> sanitize_textarea_field( (string) ( $f['proof'] ?? '' ) ),
+				'ts'   => $now,
 			);
 		}
 		update_option( $key, array_slice( array_values( $by ), 0, 60 ), false );
+	}
+	/** Réinitialise une fiche : vide le stock de failles + retire l'historique NON-client du site (re-test propre). */
+	function ag_rap_reset_source( $host ) {
+		$root = preg_replace( '#^www\.#', '', strtolower( (string) ( wp_parse_url( ( 0 === stripos( (string) $host, 'http' ) ? $host : 'https://' . $host ), PHP_URL_HOST ) ?: $host ) ) );
+		if ( '' === $root ) { return false; }
+		$key = ag_rap_find_key( $host ); if ( $key ) { delete_option( $key ); }
+		if ( function_exists( 'ag_audit_hist_get' ) && function_exists( 'ag_audit_hist_save' ) ) {
+			$h = ag_audit_hist_get(); $chg = false;
+			foreach ( $h as $id => $e ) {
+				if ( ! is_array( $e ) ) { continue; }
+				$eh = preg_replace( '#^www\.#', '', strtolower( (string) ( $e['host'] ?? wp_parse_url( (string) ( $e['url'] ?? '' ), PHP_URL_HOST ) ) ) );
+				if ( $eh === $root && 'inbound' !== ( $e['src'] ?? '' ) ) { unset( $h[ $id ] ); $chg = true; } // on garde les demandes client
+			}
+			if ( $chg ) { ag_audit_hist_save( $h ); }
+		}
+		return true;
 	}
 	function ag_rap_get_findings( $host ) {
 		$key = ag_rap_find_key( $host ); if ( '' === $key ) { return array(); }
@@ -787,11 +831,27 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 		$host = preg_replace( '#^www\\.#', '', strtolower( (string) ( wp_parse_url( ( 0 === stripos( (string) $host, 'http' ) ? $host : 'https://' . $host ), PHP_URL_HOST ) ?: $host ) ) );
 		if ( '' === $host ) { return array( 'findings' => array(), 'modes' => array(), 'score' => null, 'critical' => 0, 'rapport_url' => '' ); }
 		$GEN = 'Point de sécurité à corriger'; // libellé générique parasite (ancien bug) : on l'ignore partout
+		// RE-TEST = REMPLACE : on ne retient que la campagne la PLUS RÉCENTE. On calcule l'horodatage
+		// le plus récent (historique + stock) pour ce site, puis on ignore tout ce qui est plus vieux que
+		// la fenêtre de campagne. Un site jamais re-testé (un seul audit) garde tout (cutoff = 0).
+		$win = function_exists( 'ag_rap_campaign_window' ) ? ag_rap_campaign_window() : 21600;
+		$newest = 0;
+		if ( function_exists( 'ag_audit_hist_get' ) ) {
+			foreach ( ag_audit_hist_get() as $e ) {
+				$eh = preg_replace( '#^www\\.#', '', strtolower( (string) ( $e['host'] ?? wp_parse_url( (string) ( $e['url'] ?? '' ), PHP_URL_HOST ) ) ) );
+				if ( $eh === $host ) { $newest = max( $newest, (int) ( $e['ts'] ?? 0 ) ); }
+			}
+		}
+		if ( function_exists( 'ag_rap_get_findings' ) ) {
+			foreach ( ag_rap_get_findings( $host ) as $rf0 ) { $newest = max( $newest, (int) ( $rf0['ts'] ?? 0 ) ); }
+		}
+		$cutoff = ( $newest > 0 ) ? ( $newest - $win ) : 0;
 		$modes = array(); $labels = array(); $worst = 101; $crit = 0; $rap = '';
 		if ( function_exists( 'ag_audit_hist_get' ) ) {
 			foreach ( ag_audit_hist_get() as $e ) {
 				$eh = preg_replace( '#^www\\.#', '', strtolower( (string) ( $e['host'] ?? wp_parse_url( (string) ( $e['url'] ?? '' ), PHP_URL_HOST ) ) ) );
 				if ( $eh !== $host ) { continue; }
+				if ( $cutoff > 0 && (int) ( $e['ts'] ?? 0 ) < $cutoff && 'inbound' !== ( $e['src'] ?? '' ) ) { continue; } // campagne périmée
 				$modes[ (string) ( $e['mode'] ?? 'passive' ) ] = true;
 				$sc = (int) ( $e['score'] ?? 100 ); if ( $sc < $worst ) { $worst = $sc; }
 				$crit = max( $crit, (int) ( $e['critical'] ?? 0 ) );
@@ -826,6 +886,7 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 			$purge = array();
 			foreach ( $stock as $rf ) {
 				$nm = (string) ( $rf['name'] ?? '' ); if ( '' === $nm  || $nm === $GEN ) { continue; }
+				if ( $cutoff > 0 && (int) ( $rf['ts'] ?? 0 ) < $cutoff ) { $purge[] = $nm; continue; } // campagne périmée → retirée du stock
 				if ( ag_rap_is_false_xss( $rf ) ) { $purge[] = $nm; continue; }
 				$rich[ $nm ] = array( 'name' => $nm, 'score' => (float) ( $rf['score'] ?? 0 ), 'type' => (string) ( $rf['type'] ?? '' ), 'cvss' => (string) ( $rf['cvss'] ?? '' ), 'rem' => (string) ( $rf['rem'] ?? '' ) );
 				if ( (float) ( $rf['score'] ?? 0 ) >= 9 ) { $crit = max( $crit, 1 ); }
