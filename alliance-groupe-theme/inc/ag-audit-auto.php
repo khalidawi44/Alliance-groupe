@@ -525,7 +525,7 @@ if ( defined( 'ABSPATH' ) ) {
 			$a  = array( 'url' => $res['url'], 'score' => (int) ( $res['score'] ?? 100 ), 'critical' => $crit, 'checks' => $checks );
 			$ct = function_exists( 'ag_audit_extract_contacts' ) ? ag_audit_extract_contacts( $res['url'] ) : array();
 			if ( function_exists( 'ag_audit_hist_upsert' ) ) { ag_audit_hist_upsert( $a, $ct, 'passive' ); }
-			if ( function_exists( 'ag_rap_store_findings' ) && $rich ) { ag_rap_store_findings( $res['url'], wp_json_encode( $rich ), true ); }
+			if ( function_exists( 'ag_rap_store_findings' ) && $rich ) { ag_rap_store_findings( $res['url'], wp_json_encode( $rich ), true, 'passive' ); }
 		}
 	}
 

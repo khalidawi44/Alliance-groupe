@@ -755,29 +755,39 @@ if ( ! function_exists( 'ag_rap_find_key' ) ) {
 	 *   PRÉCÉDENTE (plus vieilles que la fenêtre, ou sans horodatage = héritées de l'ancien outil)
 	 *   sont REMPLACÉES, pas cumulées. $audit = false (ajout ponctuel, ex. preuve) : on garde tout.
 	 */
-	function ag_rap_store_findings( $host, $json, $audit = false ) {
+	function ag_rap_store_findings( $host, $json, $audit = false, $level = '' ) {
 		$key = ag_rap_find_key( $host ); if ( '' === $key ) { return; }
 		$fnd = json_decode( (string) $json, true ); if ( ! is_array( $fnd ) ) { return; }
 		$cur = get_option( $key, array() ); if ( ! is_array( $cur ) ) { $cur = array(); }
 		$GEN = 'Point de sécurité à corriger'; // libellé générique parasite (ancien bug) : on le rejette + purge l'existant
 		$now = time(); $win = ag_rap_campaign_window();
+		$lvl = sanitize_key( (string) $level ); // '' = agrégat (assistant) ; 'passive' = léger ; 'expert' = Kali ; 'deep' = approfondi
 		$by = array();
 		foreach ( $cur as $f ) {
 			if ( empty( $f['name'] ) || $f['name'] === $GEN ) { continue; }
 			if ( $audit ) {
-				$fts = (int) ( $f['ts'] ?? 0 );
-				if ( 0 === $fts || ( $now - $fts ) > $win ) { continue; } // campagne précédente = périmée, on remplace
+				$fl = isset( $f['level'] ) ? sanitize_key( (string) $f['level'] ) : '';
+				// On ne REMPLACE que les failles du MÊME niveau : un re-test léger ne doit PAS
+				// effacer l'audit expert (long à produire). L'expert ne part qu'à un nouvel expert.
+				$same = ( '' === $lvl || '' === $fl || $fl === $lvl );
+				if ( $same ) {
+					$fts = (int) ( $f['ts'] ?? 0 );
+					if ( 0 === $fts || ( $now - $fts ) > $win ) { continue; } // même niveau, campagne périmée → remplacée
+				}
 			}
 			$by[ $f['name'] ] = $f;
 		}
 		foreach ( $fnd as $f ) {
 			$n = sanitize_text_field( (string) ( $f['name'] ?? '' ) ); if ( '' === $n || $n === $GEN ) { continue; }
+			$exist = isset( $by[ $n ]['level'] ) ? sanitize_key( (string) $by[ $n ]['level'] ) : '';
+			$use_lvl = ( '' !== $lvl ) ? $lvl : $exist; // un enregistrement agrégé ('') ne doit pas effacer un tag 'expert' déjà posé
 			$by[ $n ] = array(
 				'name' => $n, 'score' => (float) ( $f['score'] ?? 0 ),
 				'type' => sanitize_key( (string) ( $f['type'] ?? '' ) ),
 				'cvss' => sanitize_text_field( (string) ( $f['cvss'] ?? '' ) ),
 				'rem'  => sanitize_text_field( (string) ( $f['rem'] ?? '' ) ),
 				'proof'=> sanitize_textarea_field( (string) ( $f['proof'] ?? '' ) ),
+				'level'=> $use_lvl,
 				'ts'   => $now,
 			);
 		}
@@ -837,24 +847,37 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 		// le plus récent (historique + stock) pour ce site, puis on ignore tout ce qui est plus vieux que
 		// la fenêtre de campagne. Un site jamais re-testé (un seul audit) garde tout (cutoff = 0).
 		$win = function_exists( 'ag_rap_campaign_window' ) ? ag_rap_campaign_window() : 21600;
-		$newest = 0;
+		// Horodatage le plus récent GLOBAL + PAR MODE (historique) et PAR NIVEAU (stock) :
+		// on périme une campagne par rapport au DERNIER scan DU MÊME niveau, pas au dernier
+		// scan tous niveaux confondus. Ainsi un re-test léger ne périme pas l'audit expert.
+		$newest = 0; $newestMode = array(); $newestLevel = array();
 		if ( function_exists( 'ag_audit_hist_get' ) ) {
 			foreach ( ag_audit_hist_get() as $e ) {
 				$eh = preg_replace( '#^www\\.#', '', strtolower( (string) ( $e['host'] ?? wp_parse_url( (string) ( $e['url'] ?? '' ), PHP_URL_HOST ) ) ) );
-				if ( $eh === $host ) { $newest = max( $newest, (int) ( $e['ts'] ?? 0 ) ); }
+				if ( $eh === $host ) {
+					$ts = (int) ( $e['ts'] ?? 0 ); $newest = max( $newest, $ts );
+					$m = (string) ( $e['mode'] ?? 'passive' );
+					$newestMode[ $m ] = max( isset( $newestMode[ $m ] ) ? $newestMode[ $m ] : 0, $ts );
+				}
 			}
 		}
 		if ( function_exists( 'ag_rap_get_findings' ) ) {
-			foreach ( ag_rap_get_findings( $host ) as $rf0 ) { $newest = max( $newest, (int) ( $rf0['ts'] ?? 0 ) ); }
+			foreach ( ag_rap_get_findings( $host ) as $rf0 ) {
+				$ts = (int) ( $rf0['ts'] ?? 0 ); $newest = max( $newest, $ts );
+				$l = isset( $rf0['level'] ) ? (string) $rf0['level'] : '';
+				$newestLevel[ $l ] = max( isset( $newestLevel[ $l ] ) ? $newestLevel[ $l ] : 0, $ts );
+			}
 		}
-		$cutoff = ( $newest > 0 ) ? ( $newest - $win ) : 0;
 		$modes = array(); $labels = array(); $worst = 101; $crit = 0; $rap = '';
 		if ( function_exists( 'ag_audit_hist_get' ) ) {
 			foreach ( ag_audit_hist_get() as $e ) {
 				$eh = preg_replace( '#^www\\.#', '', strtolower( (string) ( $e['host'] ?? wp_parse_url( (string) ( $e['url'] ?? '' ), PHP_URL_HOST ) ) ) );
 				if ( $eh !== $host ) { continue; }
-				if ( $cutoff > 0 && (int) ( $e['ts'] ?? 0 ) < $cutoff && 'inbound' !== ( $e['src'] ?? '' ) ) { continue; } // campagne périmée
-				$modes[ (string) ( $e['mode'] ?? 'passive' ) ] = true;
+				$em  = (string) ( $e['mode'] ?? 'passive' );
+				$cm  = isset( $newestMode[ $em ] ) ? (int) $newestMode[ $em ] : 0;
+				$cut = ( $cm > 0 ) ? ( $cm - $win ) : 0;
+				if ( $cut > 0 && (int) ( $e['ts'] ?? 0 ) < $cut && 'inbound' !== ( $e['src'] ?? '' ) ) { continue; } // campagne du MÊME mode, périmée
+				$modes[ $em ] = true;
 				$sc = (int) ( $e['score'] ?? 100 ); if ( $sc < $worst ) { $worst = $sc; }
 				$crit = max( $crit, (int) ( $e['critical'] ?? 0 ) );
 				if ( ! empty( $e['rapport_url'] ) ) { $rap = (string) $e['rapport_url']; }
@@ -888,7 +911,10 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 			$purge = array();
 			foreach ( $stock as $rf ) {
 				$nm = (string) ( $rf['name'] ?? '' ); if ( '' === $nm  || $nm === $GEN ) { continue; }
-				if ( $cutoff > 0 && (int) ( $rf['ts'] ?? 0 ) < $cutoff ) { $purge[] = $nm; continue; } // campagne périmée → retirée du stock
+				$rl  = isset( $rf['level'] ) ? (string) $rf['level'] : '';
+				$nl  = ( '' === $rl ) ? $newest : ( isset( $newestLevel[ $rl ] ) ? (int) $newestLevel[ $rl ] : 0 ); // sans niveau (ancien) : péremption globale ; sinon par niveau
+				$cut = ( $nl > 0 ) ? ( $nl - $win ) : 0;
+				if ( $cut > 0 && (int) ( $rf['ts'] ?? 0 ) < $cut ) { $purge[] = $nm; continue; } // campagne du MÊME niveau, périmée → retirée du stock
 				if ( ag_rap_is_false_xss( $rf ) ) { $purge[] = $nm; continue; }
 				$rich[ $nm ] = array( 'name' => $nm, 'score' => (float) ( $rf['score'] ?? 0 ), 'type' => (string) ( $rf['type'] ?? '' ), 'cvss' => (string) ( $rf['cvss'] ?? '' ), 'rem' => (string) ( $rf['rem'] ?? '' ) );
 				if ( (float) ( $rf['score'] ?? 0 ) >= 9 ) { $crit = max( $crit, 1 ); }
