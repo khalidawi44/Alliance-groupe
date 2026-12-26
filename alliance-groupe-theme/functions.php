@@ -265,6 +265,12 @@ if ( file_exists( $ag_pentest_bridge_file ) ) {
     require_once $ag_pentest_bridge_file;
 }
 
+// Preuve d'accès déontologique (masquage PII + rendu preuve) — chargé AVANT usage dans le pont.
+$ag_pentest_proof_file = get_stylesheet_directory() . '/inc/ag-pentest-proof.php';
+if ( file_exists( $ag_pentest_proof_file ) ) {
+    require_once $ag_pentest_proof_file;
+}
+
 // ── 1c5e-quater. Réseaux sociaux : publication auto Facebook Page + Instagram Pro
 $ag_social_file = get_stylesheet_directory() . '/inc/ag-social.php';
 if ( file_exists( $ag_social_file ) ) {
