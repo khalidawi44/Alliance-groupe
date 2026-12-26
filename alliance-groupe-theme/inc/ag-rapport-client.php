@@ -942,10 +942,13 @@ if ( ! function_exists( 'ag_rap_all_findings' ) ) {
 		$findings = array();
 		foreach ( $labels as $nm => $sc ) { if ( ! isset( $rich[ $nm ] ) ) { $findings[] = array( 'name' => $nm, 'score' => $sc ); } }
 		foreach ( $rich as $rf ) { $findings[] = $rf; }
+		// Note /100 CALCULÉE depuis les failles réelles (cohérente avec la gravité affichée),
+		// et non plus le minimum historique (qui laissait un vieux 3/100 plomber un site « Moyen »).
+		$score_calc = function_exists( 'ag_rap_score_calc' ) ? ag_rap_score_calc( $findings ) : ( $worst <= 100 ? (int) $worst : null );
 		return array(
 			'findings'    => $findings,
 			'modes'       => array_keys( $modes ),
-			'score'       => ( $worst <= 100 ? (int) $worst : null ),
+			'score'       => $score_calc,
 			'critical'    => (int) $crit,
 			'rapport_url' => $rap,
 		);
@@ -1093,6 +1096,36 @@ if ( ! function_exists( 'ag_rap_novice_info' ) ) {
 		$info = isset( $N[ $t ] ) ? $N[ $t ] : $N['info'];
 		$rem  = ( '' !== trim( (string) $rem_in ) ) ? (string) $rem_in : ( isset( $REM[ $t ] ) ? $REM[ $t ] : 'Corriger le point identifié selon les bonnes pratiques ; re-test après correction.' );
 		return array( 'r' => $info[0], 'i' => $info[1], 'rem' => $rem );
+	}
+}
+
+if ( ! function_exists( 'ag_rap_score_calc' ) ) {
+	/**
+	 * Note de sécurité /100 CALCULÉE depuis la liste de failles (pas un minimum historique).
+	 * Ainsi la note et la gravité affichée sont TOUJOURS cohérentes : 3 points « Moyen » ne
+	 * peuvent pas donner 3/100. Même classement que le rapport : SEO/perf ignorés (ne baissent
+	 * pas la note), gravité plancher par type, dédoublonnage des catégories uniques.
+	 * Retour : int /100, ou null si aucune faille fournie (site jamais testé).
+	 */
+	function ag_rap_score_calc( $findings ) {
+		if ( ! is_array( $findings ) || empty( $findings ) ) { return null; }
+		usort( $findings, function ( $a, $b ) { return ( (float) ( $b['score'] ?? 0 ) ) <=> ( (float) ( $a['score'] ?? 0 ) ); } );
+		$singleton = array( 'headers', 'dns', 'email', 'tls', 'enum', 'cookies', 'rgpd', 'cors', 'maj' );
+		$seen = array(); $pen = 0; $has = false;
+		foreach ( $findings as $f ) {
+			$name = (string) ( $f['name'] ?? '' );
+			$ty   = function_exists( 'ag_rap_type_of' ) ? ag_rap_type_of( $name, (string) ( $f['type'] ?? '' ) ) : (string) ( $f['type'] ?? '' );
+			if ( in_array( $ty, array( 'seo', 'perf' ), true ) ) { continue; } // SEO/perf : ne baisse PAS la note sécu
+			$score = (float) ( $f['score'] ?? 0 );
+			$cvss  = trim( (string) ( $f['cvss'] ?? '' ) );
+			if ( 'cve' === $ty && '' === $cvss && ! preg_match( '#cve-\d{4}-\d+#i', $name ) ) { $ty = 'maj'; if ( $score > 3 ) { $score = 3; } }
+			if ( function_exists( 'ag_rap_sev_floor' ) ) { $score = max( $score, ag_rap_sev_floor( $ty ) ); }
+			if ( in_array( $ty, $singleton, true ) ) { if ( isset( $seen[ $ty ] ) ) { continue; } $seen[ $ty ] = true; }
+			$has = true;
+			$pen += ( $score >= 9 ? 30 : ( $score >= 7 ? 16 : ( $score >= 4 ? 9 : 3 ) ) );
+		}
+		if ( ! $has ) { return 100; } // que du SEO/perf → sécurité pleine
+		return (int) max( 5, min( 100, 100 - $pen ) );
 	}
 }
 
