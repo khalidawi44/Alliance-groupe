@@ -312,7 +312,10 @@ if ( ! function_exists( 'ag_audit_auto' ) ) {
 		$total = 0; foreach ( $F as $f ) { $total += (int) $f['price']; }
 		$sev_rank = array( 'critique' => 4, 'eleve' => 3, 'moyen' => 2, 'faible' => 1 );
 		usort( $F, function( $a, $b ) use ( $sev_rank ) { return ( $sev_rank[ $b['sev'] ] ?? 0 ) - ( $sev_rank[ $a['sev'] ] ?? 0 ); } );
-		$score = max( 0, 100 - ( 18 * count( array_filter( $F, function( $f ) { return 'critique' === $f['sev']; } ) ) + 10 * count( array_filter( $F, function( $f ) { return 'moyen' === $f['sev'] || 'eleve' === $f['sev']; } ) ) + 4 * count( array_filter( $F, function( $f ) { return 'faible' === $f['sev']; } ) ) ) );
+		// SEO / performance = points « à améliorer » (création/refonte), PAS de la sécurité :
+		// on les garde dans la liste ($F) mais ils ne font PAS baisser la note de sécurité.
+		$Fsec = array_filter( $F, function( $f ) { return ! in_array( ( $f['key'] ?? '' ), array( 'seo', 'perf' ), true ); } );
+		$score = max( 0, 100 - ( 18 * count( array_filter( $Fsec, function( $f ) { return 'critique' === $f['sev']; } ) ) + 10 * count( array_filter( $Fsec, function( $f ) { return 'moyen' === $f['sev'] || 'eleve' === $f['sev']; } ) ) + 4 * count( array_filter( $Fsec, function( $f ) { return 'faible' === $f['sev']; } ) ) ) );
 
 		// RECON déjà connu (réutilisé par l'assistant pour pré-remplir la 1re étape, sans refaire whatweb/curl sur Kali).
 		$recon  = '== whatweb -a3 ' . $base . ' ==' . "\n";
