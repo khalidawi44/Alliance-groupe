@@ -328,3 +328,8 @@ d'étiquette pour un lecteur d'écran). Même règle : sur demande.
 ### 2026-12-24 · DESIGN · App d'administration : panneau « Aujourd'hui »
 - `inc/ag-app-admin.php` (menu admin « 🚀 Application ») affiche maintenant, au-dessus de l'app intégrée, un panneau en lecture seule : état de Hugo, envoyés du jour sur le plafond, prêts à démarcher, fiches avec e-mail, intéressés, offres à 24 h en cours ou terminées depuis moins de 3 jours (champ `offre_fin` de la fiche), et boutons vers Agent commercial, Importer des cibles, Compléter les fiches, Tunnel, Réponses, Relevé de la boîte, Rapport du soir, Appels d'offres. Rien n'est écrit, tout est lu. Le template `page-prospection-mobile.php` (121 Ko) n'a pas été touché : l'app mobile garde son contenu.
 - → CODE : le nom affiché de l'iframe reste « Application Alliance Groupe ». Le panneau n'est pas encore vérifié en ligne (le navigateur n'était pas joignable au moment du dépôt).
+
+### 2026-12-27 · DESIGN · Carte d'architecture en 3D (page statique)
+- Nouveau fichier unique `alliance-groupe-theme/assets/architecture/index.html` : carte interactive en 3D de l'architecture (sept domaines, quarante-cinq modules, rotation, source lumineuse). HTML, CSS et JS dans le même fichier, aucune dépendance, aucune donnée personnelle. Aucun fichier PHP touché, `inc/ag-modules.php` inchangé.
+- Adresse après la SYNC : `/wp-content/themes/alliance-groupe-theme/assets/architecture/`. Un lien propre du type `/architecture/` demande une redirection ou une page WordPress : à voir par CODE si Fabrice le veut.
+- À vérifier après SYNC : la page répond en 200 et le canvas s'affiche (la politique de sécurité de contenu du site ne doit pas bloquer le script en ligne, ce fichier statique ne passe pas par PHP).
