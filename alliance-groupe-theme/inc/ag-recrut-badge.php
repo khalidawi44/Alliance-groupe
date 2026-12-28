@@ -54,6 +54,12 @@ add_action( 'wp_footer', function () {
 		'templates-wordpress', 'wordpress-avocat', 'wordpress-restaurant',
 		'wordpress-artisan', 'wordpress-coach', 'wordpress-barber',
 		'wordpress-association', 'wordpress-domicile',
+		// Filon securite et conformite : pages d'arrivee des mails de prospection.
+		'audit-securite', 'securite-informatique-pme-nantes', 'resilience-ransomware',
+		'securite', 'conformite', 'audit-seo',
+		// Autres pages ou le visiteur choisit, paie ou vient de payer.
+		'creation-site-internet-nantes', 'services', 'merci-achat',
+		'mon-espace-client', 'mentions-legales',
 	) );
 	if ( function_exists( 'is_page' ) && is_page( $exclues ) ) return;
 	$url   = esc_url( ag_recrute_url() );
