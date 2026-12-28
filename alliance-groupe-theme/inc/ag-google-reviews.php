@@ -186,3 +186,52 @@ foreach ( array( 'ag-accueil-avis.php', 'ag-accueil-carrousel.php', 'ag-mobile-f
 		require_once $ag_home_mod_path;
 	}
 }
+
+/**
+ * Masque la barre fixe « Parametres concernant la confidentialite et les cookies »
+ * que Google (Funding Choices, lie a AdSense) colle en bas de chaque page
+ * (demande de Fabrice, 2026-12-28 : trop laide). Seule cette barre est visee : elle
+ * est reperee par son texte (« Gere par Google ... ID de CMP »), jamais par un nom
+ * de classe qui change. Le vrai dialogue de consentement, s'il s'ouvre, n'est pas
+ * touche, ni le bandeau de cookies du site (#ag-cookie).
+ * Reglage propre, sans code : AdSense > Confidentialite et messagerie > messages
+ * europeens, desactiver le point d'entree des parametres de confidentialite.
+ */
+function ag_masque_barre_cmp_google() {
+	if ( is_admin() ) {
+		return;
+	}
+	?>
+<script id="ag-cmp-masque">
+(function(){
+	function cible(){
+		var els=document.querySelectorAll('body *'),i,e,t,s,r,p;
+		for(i=0;i<els.length;i++){
+			e=els[i];
+			if(e.children.length>8||e.id==='ag-cookie'||e.closest('#ag-cookie'))continue;
+			t=e.textContent||'';
+			if(t.length>400||t.indexOf('ID de CMP')<0||t.indexOf('Google')<0)continue;
+			p=e;
+			while(p&&p!==document.body){
+				s=getComputedStyle(p);
+				if(s.position==='fixed'||s.position==='sticky'){
+					r=p.getBoundingClientRect();
+					if(r.height<=160)return p;
+					break;
+				}
+				p=p.parentNode;
+			}
+		}
+		return null;
+	}
+	function masquer(){var c=cible();if(c){c.style.setProperty('display','none','important');}}
+	var n=0,iv=setInterval(function(){masquer();if(++n>40)clearInterval(iv);},500);
+	if(window.MutationObserver){
+		var t=null;
+		new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;masquer();},200);}).observe(document.body,{childList:true,subtree:true});
+	}
+})();
+</script>
+	<?php
+}
+add_action( 'wp_footer', 'ag_masque_barre_cmp_google', 100 );
