@@ -11,7 +11,7 @@ function vn(x,y,s){var xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf
  var a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 function fbm(x,y,s,o){var t=0,a=.5,f=1;for(var i=0;i<o;i++){t+=a*vn(x*f,y*f,s+i*7);f*=2.03;a*=.5}return t}
 /* ---------- noeuds ---------- */
-var core={id:0,label:"Fabrice Doucet",sub:"Aegis",dom:"core",x:600,y:450,core:1,desc:"Conception, développement, sécurité et automatisation : un seul pilote.",why:"Tout part d'une seule personne qui conçoit, relie et vérifie.",how:"Je définis les règles, je pilote des assistants, je contrôle chaque mise en ligne.",svc:[],url:"https://alliancegroupe-inc.com"};
+var core={id:0,label:(window.AG_CORE&&window.AG_CORE.label)||"Fabrice Doucet",sub:(window.AG_CORE&&window.AG_CORE.sub)||"Aegis",dom:"core",x:600,y:450,core:1,desc:"Conception, développement, sécurité et automatisation : un seul pilote.",why:"Tout part d'une seule personne qui conçoit, relie et vérifie.",how:"Je définis les règles, je pilote des assistants, je contrôle chaque mise en ligne.",svc:[],url:"https://alliancegroupe-inc.com"};
 var nodes=[core],byLabel={},hubs={},cnt={},idx={};
 A.N.forEach(function(a){cnt[a[0]]=(cnt[a[0]]||0)+1});
 A.N.forEach(function(a){
@@ -266,8 +266,10 @@ function refreshTourBtn(){if(tourBtn){tourBtn.setAttribute("aria-pressed",tour?"
 /* version texte */
 (function(){var h="";Object.keys(D).forEach(function(k){h+="<h3>"+esc(D[k].n)+"</h3><ul>";nodes.filter(function(n){return n.dom===k}).forEach(function(n){h+="<li><b>"+esc(n.label)+"</b> : "+esc(n.desc)+(n.svc&&n.svc.length?" Services : "+n.svc.map(function(s){return esc(s[0])+" ("+esc(s[1])+")"}).join(", ")+".":"")+(n.url?' <a href="'+esc(n.url)+'">Voir</a>':"")+"</li>"});h+="</ul>"});document.getElementById("list").innerHTML=h})();
 /* ---------- image ---------- */
+var sf=0;
 function frame(now){
- requestAnimationFrame(frame);if(!vis||document.hidden)return;
+ if(staticMode){if(sf>5)return;sf++}
+ requestAnimationFrame(frame);if(!staticMode&&(!vis||document.hidden))return;
  var dt=Math.min(.05,(now-tPrev)/1000||0);tPrev=now;
  if(!paused&&!staticMode)T+=dt;
  var idle=(now-lastInput)>3200&&!pt.size&&!hover;
@@ -372,7 +374,7 @@ cv.addEventListener("keydown",function(e){var k=e.key,h=true;
  else if(k==="+"||k==="=")zoomAt(Z*1.25,cw/2,ch/2);else if(k==="-"||k==="_")zoomAt(Z/1.25,cw/2,ch/2);else if(k==="0")resetView();else if(k===" ")setPaused(!paused);else if(k==="Escape"){closePanel();showTip(null)}else h=false;
  if(h){e.preventDefault();lastInput=performance.now()}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&sel)closePanel()});
-size();window.addEventListener("resize",size);window.addEventListener("orientationchange",function(){setTimeout(size,200)});
+size();window.addEventListener("resize",size);window.addEventListener("resize",function(){if(staticMode&&sf>5){sf=0;requestAnimationFrame(frame)}});window.addEventListener("orientationchange",function(){setTimeout(size,200)});
 window.__ag={nodes:nodes,pos:function(n){return {x:TX+n.p.x*K,y:TY+n.p.y*K}},state:function(){return {Z:Z,sel:sel&&sel.label,tour:tour&&tour.i,on:JSON.parse(JSON.stringify(on))}}};
 requestAnimationFrame(frame);
 })();
