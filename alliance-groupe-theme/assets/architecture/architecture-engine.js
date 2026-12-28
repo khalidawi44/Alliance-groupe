@@ -50,11 +50,11 @@ var on={},hover=null,sel=null,focus=null,tour=null,pt=new Map(),gest=null,lastTa
 Object.keys(D).forEach(function(k){on[k]=true});
 function nodeOn(n){return n.core||on[n.dom]}
 function col(n){return n.core?"#ffffff":D[n.dom].c}
-function size(){var w=Math.max(280,cv.parentNode.clientWidth-20),h;
+function size(){var w=staticMode?cv.parentNode.clientWidth:Math.max(280,cv.parentNode.clientWidth-20),h;
  if(staticMode||w>=700)h=Math.min(w*H/W,Math.max(520,window.innerHeight-110));else h=Math.max(400,Math.min(window.innerHeight*.74,w*1.4));
  if(staticMode)h=w*H/W;
  cw=w;ch=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+"px";cv.style.height=h+"px";
- bs=Math.min(cw/W,ch/H)*(w<700?1.1:1);clampPan();buildCosmos()}
+ bs=Math.min(cw/W,ch/H)*(w<700&&!staticMode?1.1:1);clampPan();buildCosmos()}
 function clampPan(){var mx=cw*.55*Z,my=ch*.55*Z;OX=Math.max(-mx,Math.min(mx,OX));OY=Math.max(-my,Math.min(my,OY))}
 function upd(){K=bs*Z;TX=cw/2+OX-W/2*K;TY=ch/2+OY-H/2*K}
 function zoomAt(nz,sx,sy){nz=Math.max(ZMIN,Math.min(ZMAX,nz));var ko=bs*Z,kn=bs*nz;OX=sx-cw/2-(sx-cw/2-OX)*kn/ko;OY=sy-ch/2-(sy-ch/2-OY)*kn/ko;Z=nz;clampPan()}
