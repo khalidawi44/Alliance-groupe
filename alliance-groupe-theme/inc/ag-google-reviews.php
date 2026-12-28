@@ -122,7 +122,7 @@ function ag_google_reviews_badge() {
 	</script>
 	<?php
 }
-add_action( 'wp_footer', 'ag_google_reviews_badge', 99 );
+/* Badge « Avis clients » retire du pied de page (demande de Fabrice, 2026-12-28 : trop visible). La fonction reste, l'enquete apres achat n'en depend pas. Pour le remettre : add_action( 'wp_footer', 'ag_google_reviews_badge', 99 ); */
 
 /**
  * Enregistre chaque paiement PayPal vérifié (email + n° de transaction) dans
