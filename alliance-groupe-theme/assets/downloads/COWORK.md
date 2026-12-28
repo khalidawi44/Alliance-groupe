@@ -347,3 +347,11 @@ d'étiquette pour un lecteur d'écran). Même règle : sur demande.
 - Décor galactique en canvas : nébuleuses texturées, voie lactée, constellations, galaxie spirale, trou noir, pulsar, quasar, planètes, étoiles filantes. Aucune source de lumière visible.
 - Filtres par domaine à sélection multiple (Tout afficher, Tout masquer), nouveau domaine Sites réalisés, fiche détaillée par module (rôle, raison d'être, fonctionnement, services gratuits ou payants, liens), parcours guidé d'un client en onze étapes.
 - Défaut vu, à corriger par CODE : le sous-titre du premier écran de l'accueil contient un tiret long (« sécurisés — dès 490 € »).
+
+## 2026-12-28 · DESIGN · Carte privée, copie publique « Aegis système », badge Google retiré
+
+- Carte d'origine (`assets/architecture/`, titre « Fabrice Doucet ») : balise `noindex, nofollow, noarchive, nosnippet`, aucun lien dans le thème, absente du plan du site et du sitemap (101 pages publiques contrôlées, aucune ne la mentionne). Seuls ceux qui ont l'adresse y accèdent. Ne jamais la lier.
+- Copie publique `assets/systeme/index.html` : même moteur et mêmes données, cœur de la carte intitulé « Aegis système » (variable `window.AG_CORE` posée avant les scripts), titre de page « Aegis système : architecture en 3D », indexable.
+- Moteur : `?static=1` dessine quelques images puis arrête la boucle (aperçu sans mouvement, sans coût). Fichier touché : `assets/architecture/architecture-engine.js`, scripts en `?v=6`.
+- Accueil : nouveau module `inc/ag-accueil-systeme.php` (ajouté à la liste de `ag-modules.php`, check-modules.sh OK). Section « Aegis système » posée après les avis, aperçu en iframe paresseuse plus bouton vers la carte. Demandé par Fabrice, PHP minimal : CODE peut reprendre.
+- Badge Google « Avis clients » retiré du pied de page (`ag-google-reviews.php`, ligne `add_action` neutralisée, fonction conservée). C'est le seul élément Google visible en bas de page, avec le bandeau de cookies du site qui, lui, est conservé (consentement).
