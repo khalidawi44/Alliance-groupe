@@ -340,3 +340,10 @@ d'étiquette pour un lecteur d'écran). Même règle : sur demande.
 - Textes en taille fixe à l'écran, gardés dans la fenêtre à tout niveau de zoom, sans chevauchement. Infobulle bornée à la fenêtre.
 - Barre du haut avec retour au site, liens Audit, Templates, Miftâh, Contact. Barre basse sur mobile. Cartes "Pour aller plus loin" et pied de page avec plan du site et mentions légales.
 - Pour CODE, si souhaité : redirection propre `/architecture/` vers ce fichier.
+
+### 2026-12-28 · DESIGN · Carte d'architecture v3 : galaxie, fiches, filtres multiples, sites réalisés
+- Fichiers touchés : `assets/architecture/index.html`, plus deux nouveaux fichiers `architecture-data.js` (modules, liens, parcours) et `architecture-engine.js` (rendu). Aucun PHP.
+- Glissement au doigt dans le sens naturel (la surface suit le doigt), zoom à deux doigts conservé.
+- Décor galactique en canvas : nébuleuses texturées, voie lactée, constellations, galaxie spirale, trou noir, pulsar, quasar, planètes, étoiles filantes. Aucune source de lumière visible.
+- Filtres par domaine à sélection multiple (Tout afficher, Tout masquer), nouveau domaine Sites réalisés, fiche détaillée par module (rôle, raison d'être, fonctionnement, services gratuits ou payants, liens), parcours guidé d'un client en onze étapes.
+- Défaut vu, à corriger par CODE : le sous-titre du premier écran de l'accueil contient un tiret long (« sécurisés — dès 490 € »).
