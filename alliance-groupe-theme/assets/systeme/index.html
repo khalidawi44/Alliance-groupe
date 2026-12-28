@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aegis système : architecture en 3D</title>
+<link rel="canonical" href="https://alliancegroupe-inc.com/wp-content/themes/alliance-groupe-theme/assets/systeme/">
+<meta name="description" content="Carte interactive en 3D de l'architecture technique d'Aegis : prospection automatique, voix, vente en ligne, sites, sécurité web, sites réalisés. Chaque module est expliqué.">
+<meta property="og:title" content="Aegis système">
+<meta property="og:description" content="Un cerveau dans une galaxie : soixante modules réels, reliés entre eux et expliqués.">
+<meta name="theme-color" content="#04060f">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#04060f;color:#e9eefc;font-family:Poppins,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.5;padding-bottom:env(safe-area-inset-bottom)}
+a{color:#f2c14e}
+a:focus-visible,button:focus-visible,canvas:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:8px;background:#f2c14e;color:#070b18;padding:10px 14px;border-radius:8px;z-index:50;font-weight:600}
+.skip:focus{left:8px}
+.top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;background:rgba(4,6,15,.92);backdrop-filter:blur(8px);border-bottom:1px solid #1b2547}
+.top .back{font-weight:600;text-decoration:none;color:#070b18;background:#f2c14e;border-radius:999px;padding:0 16px;min-height:44px;display:inline-flex;align-items:center}
+.top ul{display:flex;flex-wrap:wrap;gap:2px 4px;list-style:none;margin:0 0 0 auto;padding:0}
+.top li a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;text-decoration:none;color:#cfd8f5;font-size:14px;border-radius:999px}
+.top li a:hover{background:rgba(255,255,255,.07);color:#fff}
+.crumb{max-width:1200px;margin:10px auto 0;padding:0 16px;font-size:13px;color:#8f9cc4}
+.crumb a{color:#b9c6ee}
+header.hd{padding:10px 20px 6px;text-align:center}
+h1{margin:0;font-size:clamp(21px,4.6vw,32px);letter-spacing:-.3px;line-height:1.2}
+h1 span{color:#f2c14e}
+.sub{margin:8px auto 0;max-width:780px;color:#b4c0e2;font-size:clamp(13.5px,2vw,15.5px)}
+.help{margin:10px auto 0;max-width:700px;font-size:13.5px;color:#9fb0dc;background:rgba(255,255,255,.04);border:1px solid #1e2a55;border-radius:12px;padding:0 14px;text-align:left}
+.help summary::before{content:"\25B8  "}.help[open] summary::before{content:"\25BE  "}
+.help summary{margin:0;color:#cfd8f5;font-size:13.5px}.help p{margin:0 0 10px}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 16px 4px;max-width:1150px;margin:0 auto}
+.chip{border:1px solid var(--c);color:#e9eefc;background:rgba(255,255,255,.03);border-radius:999px;padding:0 14px;min-height:44px;font-size:13.5px;cursor:pointer;display:flex;gap:8px;align-items:center;font-family:inherit;white-space:nowrap}
+.chip i{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.chip[aria-pressed=true]{background:rgba(255,255,255,.13)}
+.chip[aria-pressed=false]:not(.go){opacity:.45}
+.chip[aria-pressed=false]:not(.go) i{box-shadow:none;background:transparent;border:2px solid var(--c)}
+.chip.all{--c:#9fb0dc}
+.chip.go{--c:#f2c14e;color:#070b18;background:#f2c14e;font-weight:600}
+.chip.go[aria-pressed=true]{background:#fff;color:#070b18}
+.stage{position:relative;max-width:1200px;margin:6px auto 0;padding:0 10px}
+canvas{display:block;border-radius:14px;touch-action:none;cursor:grab;background:#04060f}
+canvas:active{cursor:grabbing}
+.ctl{position:absolute;left:20px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:4}
+.ctl button{width:44px;height:44px;border-radius:50%;border:1px solid #3a4a8a;background:rgba(6,10,26,.85);color:#fff;font-size:21px;line-height:1;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center}
+.ctl button:hover{background:#1a2650}
+.ctl button[aria-pressed=true]{background:#f2c14e;color:#070b18}
+#tip{position:absolute;pointer-events:none;background:rgba(6,10,26,.97);border:1px solid var(--c,#555);border-radius:10px;padding:10px 13px;max-width:260px;font-size:13px;line-height:1.4;opacity:0;transition:opacity .15s;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:3}
+#tip b{display:block;color:var(--c,#fff);margin-bottom:2px;font-size:13.5px}
+.empty{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(6,10,26,.9);border:1px solid #2a3870;border-radius:12px;padding:12px 16px;font-size:14px;text-align:center;display:none;z-index:3}
+.panel{position:absolute;z-index:6;right:20px;top:12px;width:350px;max-width:calc(100% - 40px);max-height:calc(100% - 24px);overflow:auto;background:rgba(6,10,26,.96);border:1px solid var(--c,#3a4a8a);border-radius:16px;padding:16px 16px 14px;box-shadow:0 16px 50px rgba(0,0,0,.6);display:none;font-size:14px;overscroll-behavior:contain}
+.panel.open{display:block}
+.panel h2{margin:0 36px 4px 0;font-size:18px;line-height:1.25;color:var(--c,#fff)}
+.panel .dom{font-size:12px;color:#b4c0e2;margin-bottom:8px}
+.panel h3{margin:12px 0 3px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#8f9cc4;font-weight:600}
+.panel p{margin:0;color:#dfe6fb}
+.x{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;border:1px solid #3a4a8a;background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.svc{display:flex;flex-wrap:wrap;gap:6px}
+.svc span{border-radius:999px;padding:3px 10px;font-size:12.5px;border:1px solid}
+.svc .free{border-color:#46d39a;color:#46d39a}.svc .paid{border-color:#f2a03d;color:#f2a03d}.svc .own{border-color:#7b88b8;color:#b4c0e2}
+.rel{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.rel button{width:100%;text-align:left;background:rgba(255,255,255,.04);border:1px solid #243061;border-radius:10px;color:#e9eefc;padding:6px 10px;min-height:44px;font-family:inherit;font-size:13px;cursor:pointer}
+.rel button:hover{border-color:#f2c14e}
+.rel b{display:flex;align-items:center;gap:7px;font-size:13.5px}
+.rel b i{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.rel span{display:block;color:#aeb9dc;font-size:12.5px;margin-left:16px}
+.see{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;background:#f2c14e;color:#070b18;font-weight:600;text-decoration:none;border-radius:999px;padding:0 16px}
+.tour{margin-top:12px;border-top:1px solid #243061;padding-top:10px}
+.tour .row{display:flex;gap:8px;margin-top:8px}
+.tour button{flex:1;min-height:44px;border-radius:999px;border:1px solid #f2c14e;background:transparent;color:#f2c14e;font-family:inherit;font-size:13.5px;cursor:pointer}
+.tour button.p{background:#f2c14e;color:#070b18;font-weight:600}
+.more{max-width:1000px;margin:26px auto 0;padding:0 16px}
+.more h2{font-size:18px;margin:0 0 10px;text-align:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.cards a{display:block;text-decoration:none;color:#e9eefc;background:rgba(255,255,255,.04);border:1px solid #243061;border-radius:14px;padding:14px 16px;min-height:44px}
+.cards a:hover{border-color:#f2c14e;background:rgba(242,193,78,.07)}
+.cards b{display:block;color:#f2c14e;margin-bottom:2px}
+.cards span{font-size:13.5px;color:#b4c0e2}
+details.txt{max-width:900px;margin:22px auto;padding:0 20px;color:#c3cdea;font-size:14px}
+summary{cursor:pointer;color:#f2c14e;min-height:44px;display:flex;align-items:center}
+details.txt h3{margin:14px 0 4px;font-size:15px}
+details.txt ul{margin:0;padding-left:18px}
+footer{max-width:1000px;margin:0 auto;padding:18px 16px 96px;text-align:center;color:#8f9cc4;font-size:13.5px}
+footer a{color:#cfd8f5;margin:0 8px;display:inline-block;min-height:32px}
+.bar{display:none}
+@media (max-width:700px){
+ .top ul{display:none}
+ .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(4,6,15,.95);border-top:1px solid #1b2547}
+ .bar a{flex:1;text-align:center;text-decoration:none;font-weight:600;min-height:46px;display:flex;align-items:center;justify-content:center;border-radius:999px;font-size:14px}
+ .bar a.p{background:#f2c14e;color:#070b18}.bar a.s{border:1px solid #f2c14e;color:#f2c14e}
+ .legend{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 12px 4px;-webkit-overflow-scrolling:touch}
+ .chip{flex:0 0 auto;scroll-snap-align:start}
+ .sub,.crumb{display:none}
+ header.hd{padding:8px 16px 0}
+ .panel{left:14px;right:14px;top:auto;bottom:10px;width:auto;max-width:none;max-height:46%;font-size:13.5px;padding:12px 12px 10px}
+ .panel h2{font-size:16px}
+}
+body.static .top,body.static .crumb,body.static header.hd,body.static .legend,body.static .ctl,body.static .more,body.static details,body.static footer,body.static .bar,body.static .panel{display:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head>
+<body>
+<a class="skip" href="#carte">Aller à la carte</a>
+<nav class="top" aria-label="Navigation du site">
+ <a class="back" href="https://alliancegroupe-inc.com">&larr; Retour au site</a>
+ <ul>
+  <li><a href="https://alliancegroupe-inc.com/realisations/">Réalisations</a></li>
+  <li><a href="https://alliancegroupe-inc.com/audit-securite/">Audit de sécurité</a></li>
+  <li><a href="https://alliancegroupe-inc.com/templates-wordpress/">Templates</a></li>
+  <li><a href="https://alliancegroupe-inc.com/contact/">Contact</a></li>
+ </ul>
+</nav>
+<div class="crumb"><a href="https://alliancegroupe-inc.com">Accueil</a> &rsaquo; Aegis système</div>
+<main id="main">
+<header class="hd">
+<h1>Un cerveau dans une galaxie : <span>toute l'architecture d'Aegis</span></h1>
+<p class="sub">Prospection, voix, vente, sites, sécurité, pilotage par assistants IA. Chaque point est un module réel. Touchez-en un pour savoir à quoi il sert, pourquoi il existe et avec quoi il travaille.</p>
+<details class="help" id="aide"><summary>Comment utiliser la carte</summary><p><b>Un doigt</b> : faire tourner, comme une boule que l'on pousse. <b>Deux doigts</b> : zoomer et déplacer. <b>Touchez un point</b> pour lire sa fiche. Les boutons de couleur affichent ou masquent un domaine. Le bouton jaune déroule le parcours d'un client, étape par étape. Pour faire défiler la page, glissez en dehors de la carte.</p></details>
+</header>
+<div class="legend" id="legend" role="group" aria-label="Choisir les domaines à afficher"></div>
+<div class="stage" id="carte"><canvas id="c" tabindex="0" role="img" aria-describedby="aide" aria-label="Carte en forme de cerveau reliant les modules de l'architecture, dans un décor de galaxie. La liste complète des modules se trouve sous la carte."></canvas>
+<div class="ctl" role="group" aria-label="Commandes de la carte">
+ <button type="button" id="zin" aria-label="Zoomer">+</button>
+ <button type="button" id="zout" aria-label="Dézoomer">&minus;</button>
+ <button type="button" id="zrst" aria-label="Recentrer la vue">&#8858;</button>
+ <button type="button" id="pause" aria-pressed="false" aria-label="Mettre l'animation en pause">&#10074;&#10074;</button>
+</div>
+<div id="tip" role="status"></div>
+<div class="empty" id="empty">Aucun domaine affiché. Choisissez-en un, ou « Tout afficher ».</div>
+<aside class="panel" id="panel" aria-live="polite" aria-label="Fiche du module"></aside></div>
+<section class="more" aria-labelledby="suite"><h2 id="suite">Pour aller plus loin</h2>
+<div class="cards">
+ <a href="https://alliancegroupe-inc.com/realisations/"><b>Réalisations</b><span>Gwen Services, L.A Environnement, Anna Photo et plus.</span></a>
+ <a href="https://alliancegroupe-inc.com/audit-securite/"><b>Audit de sécurité</b><span>Ma méthode et mon offre de diagnostic.</span></a>
+ <a href="https://alliancegroupe-inc.com/templates-wordpress/"><b>Templates WordPress</b><span>Sept thèmes par métier, prêts à installer.</span></a>
+ <a href="https://alliancegroupe-inc.com/contact/"><b>Me contacter</b><span>Une question, une démonstration en direct.</span></a>
+</div></section>
+<details class="txt"><summary>Version texte de la carte</summary><div id="list"></div></details>
+</main>
+<footer><a href="https://alliancegroupe-inc.com">Retour au site</a><a href="https://alliancegroupe-inc.com/plan-du-site/">Plan du site</a><a href="https://alliancegroupe-inc.com/mentions-legales/">Mentions légales</a><a href="#main">Haut de page</a><p>Aegis, Nantes</p></footer>
+<div class="bar"><a class="p" href="https://alliancegroupe-inc.com">&larr; Retour au site</a><a class="s" href="https://alliancegroupe-inc.com/contact/">Me contacter</a></div>
+<script>window.AG_CORE={label:"Aegis système",sub:"Architecture en 3D"};</script>
+<script src="../architecture/architecture-data.js?v=6"></script>
+<script src="../architecture/architecture-engine.js?v=6"></script>
+</body></html>
