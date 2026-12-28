@@ -333,3 +333,10 @@ d'étiquette pour un lecteur d'écran). Même règle : sur demande.
 - Nouveau fichier unique `alliance-groupe-theme/assets/architecture/index.html` : carte interactive en 3D de l'architecture (sept domaines, quarante-cinq modules, rotation, source lumineuse). HTML, CSS et JS dans le même fichier, aucune dépendance, aucune donnée personnelle. Aucun fichier PHP touché, `inc/ag-modules.php` inchangé.
 - Adresse après la SYNC : `/wp-content/themes/alliance-groupe-theme/assets/architecture/`. Un lien propre du type `/architecture/` demande une redirection ou une page WordPress : à voir par CODE si Fabrice le veut.
 - À vérifier après SYNC : la page répond en 200 et le canvas s'affiche (la politique de sécurité de contenu du site ne doit pas bloquer le script en ligne, ce fichier statique ne passe pas par PHP).
+
+### 2026-12-28 · DESIGN · Carte d'architecture : zoom, texte adaptatif, navigation
+- Fichier touché : `assets/architecture/index.html` seulement (aucun PHP).
+- Zoom à deux doigts (et molette avec Ctrl, boutons + et -, double toucher, touches clavier), recentrage, pause. Un doigt fait tourner, glisser hors de la carte fait défiler la page.
+- Textes en taille fixe à l'écran, gardés dans la fenêtre à tout niveau de zoom, sans chevauchement. Infobulle bornée à la fenêtre.
+- Barre du haut avec retour au site, liens Audit, Templates, Miftâh, Contact. Barre basse sur mobile. Cartes "Pour aller plus loin" et pied de page avec plan du site et mentions légales.
+- Pour CODE, si souhaité : redirection propre `/architecture/` vers ce fichier.
