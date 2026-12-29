@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29g</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29g</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29h</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29h</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -91,7 +91,7 @@ Pas besoin de scope : certains programmes n'ont pas de scope mais seulement des 
     </div>
     <div id="scopeSummary" class="exp"></div>
     <div class="row" style="margin-top:10px">
-      <button class="go" onclick="startCampaign()">▶️ Campagne guidée (site / WordPress)</button>
+      <button class="go" id="btnCampagne" onclick="startCampaign()">▶️ Campagne guidée (site / WordPress)</button>
       <button class="go" style="background:#7a1fa2" onclick="genBugBounty()">🎯 Route Bug Bounty (app / API)</button>
     </div>
     <p class="exp" style="margin-top:6px"><b>Pas besoin de scope pour démarrer</b> : ce bouton coche tous les tests, génère la route complète et te guide étape par étape jusqu'au rapport (tu colles chaque sortie, l'exécution reste sur Kali). Le scope ci-dessus est <b>optionnel</b> — utile seulement sur un vrai programme bug bounty (il restreint aux tests autorisés + throttle). <br>➡️ Pour un audit <b>100 % automatique sans rien faire</b> (passif), c'est côté WordPress : page <b>« 🔍 Audit de sécurité »</b> (ou l'app).</p>
@@ -303,6 +303,7 @@ console.log(&#x27;Rapports collectes : &#x27;+L.length+&#x27; (&#x27;+pages+&#x2
     </div>
     <div id="result" class="hidden"><div class="panel" id="resultbox"></div></div>
 
+    <div id="clientReportZone">
     <h2>④ Rapport présentable <span style="font-size:12px;color:#9aa0b0">(marque Alliance Groupe — 2 versions)</span> <span id="reportCount" style="font-size:11px;color:#9aa0b0"></span></h2>
     <div class="panel">
       <div class="toolbar">
@@ -380,6 +381,7 @@ console.log(&#x27;Rapports collectes : &#x27;+L.length+&#x27; (&#x27;+pages+&#x2
 
       <div id="presentReport" style="background:#fff;color:#141414;border-radius:10px;overflow:hidden;min-height:40px"></div>
     </div>
+    </div><!-- /clientReportZone -->
   </div>
 
   <footer>Alliance Groupe — usage sous mandat / scope autorisé uniquement. Non destructif. 100% hors ligne.</footer>
@@ -628,8 +630,8 @@ function clearScope(){
 	SCOPE=null; try{ localStorage.removeItem('ag_scope'); }catch(e){}
 	document.getElementById('scopeSummary').innerHTML='';
 	var b=document.getElementById('scopeBadge'); b.textContent='aucune règle chargée'; b.style.color='#9aa0b0';
-	// On réaffiche les outils génériques (hors bug bounty).
-	try{ var gt=document.getElementById('agGenericTools'); if(gt) gt.style.display=''; var bo=document.getElementById('agBBOnly'); if(bo) bo.style.display='none'; }catch(e){}
+	// On ré-applique l'affichage du mode courant (en bug bounty, les outils client restent masqués).
+	try{ setMode(AG_MODE); }catch(e){}
 }
 
 function gen(){
@@ -1027,18 +1029,25 @@ try{ window.addEventListener('load', function(){ pvLoad(); setTimeout(pvLoad,120
 function setMode(m){
   m=(m==='bb')?'bb':'client';
   try{ localStorage.setItem('ag_defi_mode', m); }catch(_){}
-  var sp=document.getElementById('scopePanel'), kali=document.getElementById('clientKaliBox');
+  AG_MODE=m;
+  var show=function(id,on){ var e=document.getElementById(id); if(e) e.style.display=on?'':'none'; };
   var cb=document.getElementById('modeClientBtn'), bb=document.getElementById('modeBBBtn'), hint=document.getElementById('modeHint');
-  if(m==='bb'){
-    if(sp) sp.style.display=''; if(kali) kali.style.display='none';
-    if(hint) hint.innerHTML='Mode <b>Bug Bounty</b> : colle ton scope, l\'outil te guide sur l\'app / l\'API du programme.';
-    if(cb) cb.style.opacity=.55; if(bb) bb.style.opacity=1;
-  } else {
-    if(sp) sp.style.display='none'; if(kali) kali.style.display='';
-    if(hint) hint.innerHTML='Mode <b>Site client</b> : la partie Bug Bounty est masquée. Entre la cible, lance l\'audit expert Kali, puis clique <b>Finaliser</b>.';
-    if(cb) cb.style.opacity=1; if(bb) bb.style.opacity=.55;
-  }
+  var isBB=(m==='bb');
+  // BUG BOUNTY : on ne montre QUE le bug bounty (règles, cibles, recon, route, manques, IA).
+  show('scopePanel', isBB);            // panneau bug bounty (règles + manques + IA)
+  show('btnCampagne', !isBB);          // « Campagne guidée site » = client uniquement
+  show('agBBOnly', isBB);              // note « mode bug bounty actif »
+  // SITE CLIENT : audit + rapport payant + Espace Audit. Masqué en bug bounty.
+  show('agGenericTools', !isBB);       // outils site / WordPress / scanner
+  show('clientKaliBox', !isBB);        // lancer l'audit expert Kali (mandat client)
+  show('jobsPanel', !isBB);            // Espace Audit = fiches CLIENTS (historique, demandes clients)
+  show('clientReportZone', !isBB);     // ④ rapport présentable + devis + enregistrement WP + finaliser + preuve
+  if(cb){ cb.style.opacity=isBB?.55:1; } if(bb){ bb.style.opacity=isBB?1:.55; }
+  if(hint) hint.innerHTML=isBB
+    ? 'Mode <b>Bug Bounty</b> : colle les <b>règles du programme</b>, clique une <b>cible</b> (ou lance la recon), suis la <b>route</b>. Rien de « client » ici.'
+    : 'Mode <b>Site client</b> : entre la cible, lance l\'<b>audit expert Kali</b>, puis <b>Finaliser</b> = rapport client payant. Le bug bounty est masqué.';
 }
+var AG_MODE='client';
 try{ window.addEventListener('load', function(){ var m='client'; try{ m=localStorage.getItem('ag_defi_mode')||'client'; }catch(_){ } setMode(m); }); }catch(_){}
 
 /* ===== Lancer l'audit expert Kali depuis l'assistant (crée le job tout seul) ===== */
