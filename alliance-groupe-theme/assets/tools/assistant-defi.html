@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29d</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29d</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29e</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29e</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -103,15 +103,31 @@ Pas besoin de scope : certains programmes n'ont pas de scope mais seulement des 
         <p class="exp" style="margin:6px 0">Tu n'as pas à copier les 35 pages à la main. 1) Clique <b>« 📋 Copier le collecteur »</b>. 2) Sur l'onglet <b>Hacktivity</b> du programme, ouvre la console (<b>F12</b> → onglet <b>Console</b>), colle (Ctrl+V) et <b>Entrée</b>. Il parcourt toutes les pages tout seul et <b>copie tous les types de failles</b>. 3) Reviens ici, colle (Ctrl+V) dans la zone ci-dessous, puis <b>« Trouver les manques »</b>.</p>
         <button class="go" style="background:#22304a;color:#cfe" onclick="bbCopyCollector(this)">📋 Copier le collecteur</button>
         <textarea id="bbCollector" readonly style="position:absolute;left:-9999px;top:-9999px" aria-hidden="true">(async()=&gt;{
-const DELAI=1500, MAX=80, L=[];
-function rec(){(((document.body||{}).innerText||&#x27;&#x27;).match(/[^\n]*\(CWE-\d+\)/g)||[]).forEach(function(x){x=x.trim();if(x)L.push(x);});}
-function suiv(){return [].slice.call(document.querySelectorAll(&#x27;a,button&#x27;)).find(function(e){var x=(e.getAttribute(&#x27;aria-label&#x27;)||&#x27;&#x27;)+&#x27; &#x27;+(e.textContent||&#x27;&#x27;);return /suivant|next|›|»/i.test(x)&amp;&amp;!e.disabled&amp;&amp;e.offsetParent!==null;});}
+const DELAI=1800, MAX=120, L=[];
+function rec(){(((document.body||{}).innerText||&#x27;&#x27;).match(/[^\n]*\(CWE-\d+\)/gi)||[]).forEach(function(x){x=x.trim();if(x)L.push(x);});}
+function sig(){return ((((document.body||{}).innerText||&#x27;&#x27;).match(/\(CWE-\d+\)[\s\S]{0,40}/gi))||[]).join(&#x27;#&#x27;);}
+function suiv(){return [].slice.call(document.querySelectorAll(&#x27;a,button,[role=button]&#x27;)).find(function(e){
+  if(e.disabled)return false;
+  if((e.getAttribute(&#x27;aria-disabled&#x27;)||&#x27;&#x27;)===&#x27;true&#x27;)return false;
+  if(/disabled/i.test(e.className||&#x27;&#x27;))return false;
+  if(e.offsetParent===null)return false;
+  var x=((e.getAttribute(&#x27;aria-label&#x27;)||&#x27;&#x27;)+&#x27; &#x27;+(e.title||&#x27;&#x27;)+&#x27; &#x27;+(e.textContent||&#x27;&#x27;)).toLowerCase();
+  return /suivant|next|chevron_right|navigate_next|›|»/.test(x);
+});}
 function copie(t){try{navigator.clipboard.writeText(t);return;}catch(e){}var a=document.createElement(&#x27;textarea&#x27;);a.value=t;document.body.appendChild(a);a.select();try{document.execCommand(&#x27;copy&#x27;);}catch(e){}a.remove();}
-for(var i=0;i&lt;MAX;i++){rec();var b=suiv();if(!b)break;var av=location.href+&#x27;|&#x27;+((document.body||{}).innerText||&#x27;&#x27;).slice(0,300);b.click();await new Promise(function(r){setTimeout(r,DELAI);});var ap=location.href+&#x27;|&#x27;+((document.body||{}).innerText||&#x27;&#x27;).slice(0,300);if(av===ap)break;}
+var vu=&#x27;&#x27;;
+for(var i=0;i&lt;MAX;i++){
+  var sg=sig();
+  if(sg &amp;&amp; sg===vu){break;}
+  if(sg){vu=sg;rec();}
+  var b=suiv(); if(!b)break;
+  b.click();
+  await new Promise(function(r){setTimeout(r,DELAI);});
+}
 var s=L.join(String.fromCharCode(10));
 copie(s);
-console.log(&#x27;Rapports collectes : &#x27;+L.length);console.log(s);
-alert(L.length+&#x27; rapports collectes et copies dans le presse-papier.\nReviens sur l assistant, colle (Ctrl+V) dans la zone Analyse des manques, puis clique Trouver les manques.&#x27;);
+console.log(&#x27;Rapports collectes : &#x27;+L.length+&#x27; sur &#x27;+(i+1)+&#x27; page(s)&#x27;);console.log(s);
+alert(L.length+&#x27; rapports collectes et copies dans le presse-papier (&#x27;+(i+1)+&#x27; pages).\nReviens sur l assistant, colle (Ctrl+V) dans la zone Analyse des manques, puis clique Trouver les manques.&#x27;);
 })();</textarea>
       </details>
       <textarea id="bbHacktivity" placeholder="Colle ici la sortie du collecteur (ou les rapports un par ligne), ex :&#10;Divulgation d'informations (CWE-200)&#10;Contrôle d'accès incorrect (CWE-284)&#10;Script intersite (XSS) (CWE-79)&#10;…"></textarea>
