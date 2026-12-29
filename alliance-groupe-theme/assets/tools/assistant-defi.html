@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29b</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29b</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29c</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29c</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -552,7 +552,11 @@ function loadScope(silent){
 	var hasScope=(s.in_scope&&s.in_scope.length)||(s.out_scope&&s.out_scope.length);
 	var b=document.getElementById('scopeBadge'); b.textContent='✅ '+(s.programme||'programme')+' — mode encadré actif'; b.style.color='#22c55e';
 	var L=[];
-	if(s.in_scope&&s.in_scope.length) L.push('🎯 <b>Cibles autorisées :</b> '+esc(s.in_scope.join(', ')));
+	if(s.in_scope&&s.in_scope.length){
+		var chips=s.in_scope.map(function(h){ var hh=(''+h).replace(/^\*\./,''); return '<button type="button" onclick="bbPick(\''+esc(hh)+'\')" title="Générer la route pour '+esc(hh)+'" style="margin:2px 4px 2px 0;padding:3px 9px;border:1px solid #2f6b45;border-radius:14px;background:#10261a;color:#9fe9b4;cursor:pointer;font-size:12px">🎯 '+esc(hh)+'</button>'; }).join('');
+		L.push('<b>Cibles autorisées</b> — <span style="color:#9fe9b4">clique une cible, la route se génère avec VPN / User-Agent / débit déjà réglés</span> :<br>'+chips
+			+'<br><button type="button" onclick="bbReconAll()" style="margin-top:5px;padding:6px 11px;border:0;border-radius:7px;background:#7a1fa2;color:#fff;cursor:pointer;font-weight:700">🚀 Préparer la reconnaissance de TOUT le scope (1 commande)</button>');
+	}
 	else L.push('🎯 <b>Cibles :</b> <span style="color:#e6a93c">aucune cible précise détectée — pas de filtre de domaine, respecte les règles ci-dessous à la main.</span>');
 	if(s.out_scope&&s.out_scope.length) L.push('⛔ <b>Hors périmètre :</b> '+esc(s.out_scope.join(', ')));
 	if(s.tests_autorises&&s.tests_autorises.length) L.push('✅ <b>Tests autorisés :</b> '+esc(s.tests_autorises.join(', ')));
@@ -677,6 +681,34 @@ function BBAPP(U,T,UA){
  {t:"⑦ Auth / JWT — inspection du jeton", c:`# Colle ton JWT (3 parties séparées par des points) à la place de XXX\nprintf '%s' 'XXX' | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null; echo`, e:"Regarde <code>alg</code>, <code>exp</code>, les rôles. Teste ensuite dans Burp : <code>alg:none</code>, jeton non expiré après déconnexion, rôle modifié. Un contournement = <b>Auth cassée</b> (qualifiant)."},
  {t:"⑧ SSRF — GABARIT (fonction qui va chercher une URL)", c:`# SSRF : sur une fonctionnalité qui récupère une URL (photo de profil par lien, import, webhook).\n# Remplace les 2 variables du haut, le reste est prêt.\nUA='${FULLUA}'\nCOLLAB='https://TON-ID.oastify.com'   # <- ton URL Burp Collaborator\nURL='${EDGE}/API_QUI_PREND_UNE_URL?image_url='   # <- l'endpoint + le paramètre d'URL trouvé à l'étape ③\ncurl -s -o /dev/null -w "%{http_code}\\n" -A "$UA" "\${URL}\${COLLAB}"`, e:"Un ping reçu sur ton Collaborator = <b>SSRF</b>. Note l'impact (accès réseau interne, métadonnées cloud). Colle la preuve → ② Générer le rapport, type SSRF."}
 ];}
+/* Un clic sur une pastille de cible : remplit le champ et génère la route (0 saisie). */
+function bbPick(h){
+  var el=document.getElementById('cible'); if(el){ el.value=h; try{localStorage.setItem('ag_defi_cible',h);}catch(e){} }
+  genBugBounty();
+}
+/* Prépare la reconnaissance de TOUT le scope en UNE commande : énumère les sous-domaines des
+   wildcards + sonde les hôtes précis, avec User-Agent imposé + débit du programme DÉJÀ inclus.
+   Recon de découverte (pas de scan de vulnérabilités), pour ne rien configurer à la main. */
+function bbReconAll(){
+  if(!SCOPE||!SCOPE.in_scope||!SCOPE.in_scope.length){ alert('Charge d\'abord les règles du programme (avec des cibles autorisées).'); return; }
+  var UA=(SCOPE.user_agent)?SCOPE.user_agent:'BBC-AG-<ton-pseudo>';
+  var rps=parseInt(SCOPE.rate_limit_rps,10)||3; if(rps<1) rps=3;
+  var roots=[], hosts=[];
+  SCOPE.in_scope.forEach(function(h){ h=(''+h).trim(); if(!h) return; if(h.indexOf('*.')===0) roots.push(h.slice(2)); else hosts.push(h); });
+  var L=[];
+  if(SCOPE.vpn_required) L.push('# 🔒 Connecte-toi au VPN du programme AVANT de lancer (obligatoire).');
+  L.push('UA="'+UA+'"');
+  if(roots.length) L.push('subfinder -silent '+roots.map(function(r){return '-d '+r;}).join(' ')+' | httpx -silent -H "User-Agent: $UA" -rl '+rps+' -mc 200,301,302,401,403 -title -tech-detect -o live_sousdomaines.txt');
+  if(hosts.length) L.push('printf \'%s\\n\' '+hosts.map(function(h){return "'"+h+"'";}).join(' ')+' | httpx -silent -H "User-Agent: $UA" -rl '+rps+' -mc 200,301,302,401,403 -title -tech-detect -o live_hotes.txt');
+  L.push('cat live_*.txt 2>/dev/null | sort -u');
+  var cmd=L.join('\n');
+  var warnUA=(UA.indexOf('<ton-pseudo>')>=0)?'<div class="verdict warn" style="margin:0 0 8px">⚠️ Le programme impose peut-être un format de User-Agent précis : remplace <code>&lt;ton-pseudo&gt;</code> par ton identifiant chercheur.</div>':'';
+  var html=warnUA+'<div class="verdict ok" style="margin:0 0 10px">🚀 <b>Reconnaissance de tout le scope</b> — User-Agent imposé et débit ('+rps+'/s) <b>déjà inclus</b>.'+(SCOPE.vpn_required?' 🔒 <b>VPN du programme obligatoire</b> avant de lancer.':'')+' Recon de découverte d\'hôtes (pas de scan de vulnérabilités). Résultat → <code>live_*.txt</code>, puis clique la pastille d\'un hôte vivant pour sa route complète.</div>';
+  html+='<div class="step"><h3>🚀 Recon globale du scope (1 commande)</h3><pre><button class="copy" onclick="cp(\'recall\',this)">📋 Copier</button><code id="recall">'+esc(cmd)+'</code></pre><div class="exp">Colle ici la sortie si tu veux que je repère les hôtes les plus intéressants.<textarea class="res" id="res_recall" placeholder="Colle la liste des hôtes vivants…" style="margin-top:6px"></textarea><button class="mini" onclick="analyzeStep(\'recall\')">▶ Repérer les hôtes intéressants</button><div class="verdict" id="verd_recall"></div></div></div>';
+  document.getElementById('steps').innerHTML=html;
+  document.getElementById('out').classList.remove('hidden');
+  document.getElementById('out').scrollIntoView({behavior:'smooth'});
+}
 function genBugBounty(){
   var c=clean(document.getElementById('cible').value); if(!c.host){alert("Entre une cible du scope (ex: www.blablacar.fr).");return;}
   LASTGEN=genBugBounty;
