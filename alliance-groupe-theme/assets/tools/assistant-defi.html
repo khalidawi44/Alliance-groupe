@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29a</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29a</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29b</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29b</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -464,6 +464,19 @@ function matchPat(host,pat){
 	pat=pat.replace(/^https?:\/\//,'').replace(/\/.*$/,'');
 	return host===pat || host.endsWith('.'+pat);
 }
+/* Porte de scope unique : bloque net si le scope est EXPLICITE (JSON), mais AVERTIT seulement
+   (confirmation) si les règles ont été lues automatiquement (heuristique faillible) — pour ne
+   jamais empêcher à tort de tester une cible pourtant autorisée que le parseur aurait ratée. */
+function scopeGate(T){
+	if(!SCOPE) return true;
+	var hs=hostInScope(T);
+	if(hs.ok) return true;
+	if(SCOPE._parsed){
+		return confirm('⚠️ « '+T+' » n\'apparaît pas dans les cibles détectées automatiquement ('+hs.reason+').\n\nLes règles ont été lues par l\'outil : la liste peut être incomplète. Vérifie toi-même, sur la page du programme « '+(SCOPE.programme||'chargé')+' », que cette cible est bien autorisée.\n\nContinuer quand même ?');
+	}
+	alert('⛔ Cible HORS SCOPE : '+hs.reason+'.\nLe scope « '+(SCOPE.programme||'chargé')+' » n\'autorise pas '+T+'. Rien n\'est généré.');
+	return false;
+}
 function hostInScope(host){
 	if(!SCOPE) return {ok:true};
 	if((SCOPE.out_scope||[]).some(function(p){return matchPat(host,p);})) return {ok:false,reason:'domaine explicitement HORS scope (out_scope)'};
@@ -533,7 +546,7 @@ function loadScope(silent){
 	var s=null;
 	// Essaie JSON (experts) ; sinon comprend le texte des règles.
 	if(raw.charAt(0)==='{'){ try{ s=JSON.parse(raw); }catch(e){ s=null; } }
-	if(!s){ s=parseRules(raw); }
+	if(!s){ s=parseRules(raw); s._parsed=true; }
 	SCOPE=s;
 	try{ localStorage.setItem('ag_scope', raw); }catch(e){}
 	var hasScope=(s.in_scope&&s.in_scope.length)||(s.out_scope&&s.out_scope.length);
@@ -574,7 +587,7 @@ function gen(){
   AGT={U:U,T:T,P:P};
   try{localStorage.setItem('ag_defi_cible',T);}catch(e){}
   // Filtre de scope : refuse une cible hors du mandat/programme chargé
-  if(SCOPE){ var hs=hostInScope(T); if(!hs.ok){ alert('⛔ Cible HORS SCOPE : '+hs.reason+'.\nLe scope « '+(SCOPE.programme||'chargé')+' » n\'autorise pas '+T+'. Rien n\'est généré.'); return; } }
+  if(SCOPE && !scopeGate(T)) return;
   var pb=PB(U,T,P), order=['recon','disco','infra','rce','sqli','lfi','xss','idor','ssrf','upload','xxe','ssti','auth','leak'];
   var html='', i=0, skipped=[]; PLAN=[];
   if(SCOPE){ html+='<div class="verdict ok" style="margin:0 0 10px">🎯 Mode encadré : <b>'+esc(SCOPE.programme||'scope')+'</b> — cible '+esc(T)+' in-scope. Tests hors scope / non-qualifying sautés automatiquement.</div>'; }
@@ -623,7 +636,7 @@ function genWordPress(){
   var T=c.host, U='https://'+T, P=(document.getElementById('param').value.trim()||'id');
   AGT={U:U,T:T,P:P};
   try{localStorage.setItem('ag_defi_cible',T);}catch(e){}
-  if(SCOPE){ var hs=hostInScope(T); if(!hs.ok){ alert('⛔ Cible HORS SCOPE : '+hs.reason+'.'); return; } }
+  if(SCOPE && !scopeGate(T)) return;
   CATS.forEach(function(cat){ sel[cat.k]=(['recon','disco','auth','leak'].indexOf(cat.k)>-1); }); renderCats(); saveSel();
   var steps=WPB(U), i=0; PLAN=[];
   var html='<div class="verdict ok" style="margin:0 0 10px">🧩 <b>Audit WordPress</b> — cible racine : <b>'+esc(U)+'</b>. (Si le site redirige vers www, remets www en cible puis relance.)</div><div class="ph">🧩 Audit WordPress complet</div>';
@@ -670,7 +683,7 @@ function genBugBounty(){
   AG_REACHABLE=false; AG_WP_OFFERED=false;
   var T=c.host, U=(/^\d+\.\d+\.\d+\.\d+$/.test(T)?('http://'+T):('https://'+T)), P=(document.getElementById('param').value.trim()||'id');
   AGT={U:U,T:T,P:P}; try{localStorage.setItem('ag_defi_cible',T);}catch(e){}
-  if(SCOPE){ var hs=hostInScope(T); if(!hs.ok){ alert('⛔ Cible HORS SCOPE : '+hs.reason+'.'); return; } }
+  if(SCOPE && !scopeGate(T)) return;
   // Démarrage PROPRE pour une nouvelle cible bug bounty : on repart de zéro (pas de faille héritée d'un autre site).
   FINDINGS=[]; var _rc=document.getElementById('reportCount'); if(_rc) _rc.textContent='';
   var UA=(SCOPE&&SCOPE.user_agent)?SCOPE.user_agent:'BBC-YWH-Buggounty-<ton-pseudo>';
@@ -1124,7 +1137,7 @@ function genAuto(){
   AG_REACHABLE=false; AG_WP_OFFERED=false;
   var T=c.host, U=(/^\d+\.\d+\.\d+\.\d+$/.test(T)?('http://'+T):('https://'+T)), P=(document.getElementById('param').value.trim()||'id');
   AGT={U:U,T:T,P:P}; try{localStorage.setItem('ag_defi_cible',T);}catch(e){}
-  if(SCOPE){ var hs=hostInScope(T); if(!hs.ok){ alert('⛔ Cible HORS SCOPE : '+hs.reason+'.'); return; } }
+  if(SCOPE && !scopeGate(T)) return;
   CATS.forEach(function(cat){ sel[cat.k]=(['recon','disco','auth','leak'].indexOf(cat.k)>-1); }); renderCats(); saveSel();
   var steps=UNIV(U,T), i=0; PLAN=[];
   var html='<div class="verdict ok" style="margin:0 0 10px">🔍 <b>Audit auto</b> — marche sur <b>n\'importe quel site</b> (WordPress, Joomla, Shopify, PrestaShop, sur-mesure, IP…). Cible : <b>'+esc(U)+'</b>. L\'étape 1 détecte le socle → colle sa sortie → Analyser et l\'assistant adapte la suite.</div><div class="ph">🔍 Audit universel</div>';
