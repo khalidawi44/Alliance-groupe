@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-26c</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-26c</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29a</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29a</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -75,14 +75,19 @@
 
   <div class="panel" id="scopePanel">
     <label style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-      <span>🎯 Scope du mandat / bug bounty <span style="font-weight:400;color:#9aa0b0">(active le mode encadré)</span></span>
-      <span id="scopeBadge" style="font-weight:700;font-size:11px;color:#9aa0b0">aucun scope chargé</span>
+      <span>🎯 Règles du programme <span style="font-weight:400;color:#9aa0b0">(scope ET/OU règles — active le mode encadré)</span></span>
+      <span id="scopeBadge" style="font-weight:700;font-size:11px;color:#9aa0b0">aucune règle chargée</span>
     </label>
-    <textarea id="scopeJson" placeholder='Colle le scope au format JSON, ex :
-{"programme":"Client X","user_agent":"BBC-YWH-Buggounty-TonPseudo","in_scope":["*.exemple.fr"],"out_scope":["blog.exemple.fr"],"tests_autorises":["recon","sqli","xss","idor"],"non_qualifying":["account enumeration","rate limiting","self-xss"],"rate_limit_rps":3}'></textarea>
+    <textarea id="scopeJson" placeholder="Colle ICI les RÈGLES du programme (copie la page du programme, en français ou anglais). L'outil comprend tout seul :
+- les cibles autorisées (domaines, sous-domaines *.exemple.fr, ou adresses IP précises)
+- ce qui est HORS périmètre (out of scope)
+- les interdits (DoS, scan automatisé, brute force, phishing, physique...)
+- les exigences (VPN obligatoire, User-Agent imposé, débit max X req/s)
+
+Pas besoin de scope : certains programmes n'ont pas de scope mais seulement des règles (ex. VPN + adresses précises) → colle quand même les règles, l'outil s'adapte. (JSON accepté aussi pour les experts.)"></textarea>
     <div class="row">
-      <button class="go" style="background:#22304a;color:#cfe" onclick="loadScope(false)">🎯 Charger le scope</button>
-      <button class="go" style="background:#22304a;color:#cfe" onclick="clearScope()">Effacer le scope</button>
+      <button class="go" style="background:#22304a;color:#cfe" onclick="loadScope(false)">🎯 Comprendre les règles</button>
+      <button class="go" style="background:#22304a;color:#cfe" onclick="clearScope()">Effacer</button>
     </div>
     <div id="scopeSummary" class="exp"></div>
     <div class="row" style="margin-top:10px">
@@ -484,28 +489,78 @@ function scopeThrottle(cmd){
 	cmd=cmd.replace(/--throttle\s+\d+/g,'--throttle '+Math.round(1000/rps));
 	return cmd;
 }
+/* Comprend des RÈGLES de programme en texte libre (FR/EN) : extrait cibles, hors-scope,
+   interdits et exigences. Gère les 2 cas : vrai scope (domaines/IP) OU pas de scope mais
+   des règles (VPN, adresses précises, interdits). Heuristique = aide, pas garantie. */
+function parseRules(text){
+	var t=(text||''); var low=t.toLowerCase();
+	function grab(re,s){ var m,o=[]; re.lastIndex=0; while((m=re.exec(s))!==null){ o.push(m[0]); } return o; }
+	var domRe=/(?:\*\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}/gi;
+	var ipRe=/\b\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?\b/g;
+	// Sépare la zone HORS-scope de la zone in-scope.
+	var inTxt=t, outTxt='';
+	var oi=low.search(/out[\s-]?of[\s-]?scope|hors[\s-]?(?:scope|p[ée]rim[èe]tre)|non concern|exclu|not in scope/);
+	if(oi>-1){ inTxt=t.slice(0,oi); outTxt=t.slice(oi); }
+	var im=inTxt.toLowerCase().search(/in[\s-]?scope|p[ée]rim[èe]tre|assets?|cibles?|targets?|domaines?|scope\b|adresses?/);
+	var inScopeTxt= im>-1 ? inTxt.slice(im) : inTxt;
+	var junk=/(yeswehack|hackerone|intigriti|bugcrowd|openbugbounty|example\.(com|org|fr)|exemple\.fr|gmail\.com|github\.com|twitter\.com|linkedin\.com)/i;
+	function uniq(a){ var s={},o=[]; a.forEach(function(x){ x=(''+x).toLowerCase().replace(/[.,;:)\]]+$/,''); if(!x||junk.test(x)||s[x])return; s[x]=1; o.push(x); }); return o; }
+	var ins=uniq(grab(domRe,inScopeTxt).concat(grab(ipRe,inScopeTxt)));
+	var outs=uniq(grab(domRe,outTxt).concat(grab(ipRe,outTxt)));
+	ins=ins.filter(function(x){ return outs.indexOf(x)<0; });
+	var NQ=[]; function add(c,l){ if(c) NQ.push(l); }
+	add(/d[ée]ni de service|denial of service|\bdos\b|\bddos\b/.test(low),'DoS / DDoS');
+	add(/brute[\s-]?force/.test(low),'brute force');
+	add(/pas de scan|no automated|automat(ed|is[ée]e?s?)[^.\n]{0,25}scan|scan[^.\n]{0,25}(interdit|non autoris|forbidden|not allowed)|scanners?[^.\n]{0,25}(interdit|non|forbidden)/.test(low),'scan automatisé');
+	add(/social engineering|ing[ée]nierie sociale|phishing|hame[çc]onnage/.test(low),'social engineering / phishing');
+	add(/physical|physique/.test(low),'intrusion physique');
+	add(/\bspam\b|envoi de masse|mass mail/.test(low),'spam / envoi de masse');
+	add(/self[\s-]?xss/.test(low),'self-XSS');
+	add(/rate[\s-]?limit|limitation de d[ée]bit/.test(low),'rate limiting (souvent non-qualifying)');
+	var vpn=/\bvpn\b/.test(low);
+	var uaReq=/user[\s-]?agent|en-t[êe]te.{0,15}agent/.test(low);
+	var uaM=t.match(/user[\s-]?agent[^\n:=]*[:=]\s*([^\n]+)/i); var ua=uaM?uaM[1].trim().replace(/["']/g,'').slice(0,80):'';
+	var rlM=low.match(/(\d{1,3})\s*(?:req(?:uests?|u[êe]tes?)?|r)\s*\/?\s*(?:s|sec|seconde)\b/); var rps=rlM?parseInt(rlM[1],10):0;
+	var pnM=t.match(/programme?\s*[:=]\s*([^\n]+)/i)||t.match(/program\s*[:=]\s*([^\n]+)/i);
+	var prog=pnM?pnM[1].trim().slice(0,60):'';
+	return { programme: prog||'Programme', in_scope: ins, out_scope: outs, non_qualifying: NQ,
+		rate_limit_rps: rps||0, user_agent: ua, user_agent_required: uaReq, vpn_required: vpn,
+		rules_text: t.trim().slice(0,4000) };
+}
 function loadScope(silent){
 	var raw=(document.getElementById('scopeJson').value||'').trim();
-	if(!raw){ if(!silent) alert('Colle le scope (JSON) d\'abord.'); return; }
-	var s; try{ s=JSON.parse(raw); }catch(e){ document.getElementById('scopeSummary').innerHTML='<span class="bad">JSON invalide : '+esc(e.message)+'</span>'; return; }
+	if(!raw){ if(!silent) alert('Colle d\'abord les règles du programme (ou le scope).'); return; }
+	var s=null;
+	// Essaie JSON (experts) ; sinon comprend le texte des règles.
+	if(raw.charAt(0)==='{'){ try{ s=JSON.parse(raw); }catch(e){ s=null; } }
+	if(!s){ s=parseRules(raw); }
 	SCOPE=s;
 	try{ localStorage.setItem('ag_scope', raw); }catch(e){}
-	var b=document.getElementById('scopeBadge'); b.textContent='✅ '+(s.programme||'scope')+' — mode encadré actif'; b.style.color='#22c55e';
+	var hasScope=(s.in_scope&&s.in_scope.length)||(s.out_scope&&s.out_scope.length);
+	var b=document.getElementById('scopeBadge'); b.textContent='✅ '+(s.programme||'programme')+' — mode encadré actif'; b.style.color='#22c55e';
 	var L=[];
-	if(s.in_scope&&s.in_scope.length) L.push('<b>In-scope :</b> '+esc(s.in_scope.join(', ')));
-	if(s.out_scope&&s.out_scope.length) L.push('<b>Hors scope :</b> '+esc(s.out_scope.join(', ')));
-	if(s.tests_autorises&&s.tests_autorises.length) L.push('<b>Tests autorisés :</b> '+esc(s.tests_autorises.join(', ')));
-	if(s.non_qualifying&&s.non_qualifying.length) L.push('<b>Non-qualifying (sautés) :</b> '+esc(s.non_qualifying.join(', ')));
-	if(s.rate_limit_rps) L.push('<b>Débit max :</b> '+esc(''+s.rate_limit_rps)+' req/s (throttle auto)');
-	document.getElementById('scopeSummary').innerHTML=L.join('<br>')+'<br><span style="color:#9aa0b0">L\'assistant refusera les cibles hors scope et sautera les tests non-qualifying. Aide, pas garantie : reste responsable du respect du mandat.</span>';
+	if(s.in_scope&&s.in_scope.length) L.push('🎯 <b>Cibles autorisées :</b> '+esc(s.in_scope.join(', ')));
+	else L.push('🎯 <b>Cibles :</b> <span style="color:#e6a93c">aucune cible précise détectée — pas de filtre de domaine, respecte les règles ci-dessous à la main.</span>');
+	if(s.out_scope&&s.out_scope.length) L.push('⛔ <b>Hors périmètre :</b> '+esc(s.out_scope.join(', ')));
+	if(s.tests_autorises&&s.tests_autorises.length) L.push('✅ <b>Tests autorisés :</b> '+esc(s.tests_autorises.join(', ')));
+	if(s.non_qualifying&&s.non_qualifying.length) L.push('🚫 <b>Interdits / non-qualifying (sautés) :</b> '+esc(s.non_qualifying.join(', ')));
+	if(s.rate_limit_rps) L.push('🐢 <b>Débit max :</b> '+esc(''+s.rate_limit_rps)+' req/s (appliqué automatiquement aux commandes)');
+	if(s.vpn_required) L.push('🔒 <b style="color:#e6a93c">VPN du programme OBLIGATOIRE</b> — connecte-toi au VPN fourni AVANT tout test, sinon tes requêtes sont hors cadre.');
+	if(s.user_agent_required||s.user_agent) L.push('🪪 <b>User-Agent imposé'+(s.user_agent?' :</b> <code>'+esc(s.user_agent)+'</code>':'</b> — vérifie le format exigé par le programme et ajoute-le à tes requêtes.'));
+	var note=hasScope
+		? 'L\'assistant refuse les cibles hors périmètre et saute les tests interdits. '
+		: 'Pas de scope technique sur ce programme : aucun filtre de domaine. ';
+	document.getElementById('scopeSummary').innerHTML=L.join('<br>')
+		+'<div style="margin-top:8px;border:1px solid #2a2f3a;border-radius:6px;padding:8px;background:#161a24"><div style="font-size:11px;color:#9aa0b0;margin-bottom:4px">📋 Règles collées (à respecter, référence) :</div><div style="white-space:pre-wrap;font-size:11px;color:#cbd5e1;max-height:140px;overflow:auto">'+esc(s.rules_text||raw)+'</div></div>'
+		+'<div style="margin-top:6px;color:#9aa0b0">'+note+'Aide à la lecture, <b>pas une garantie</b> : tu restes responsable du respect des règles du programme.</div>';
 	// MODE BUG BOUNTY : on masque les outils « site/WordPress/scanner » (interdits sur un programme) pour ne laisser que la Route Bug Bounty.
 	try{ var gt=document.getElementById('agGenericTools'); if(gt) gt.style.display='none'; var bo=document.getElementById('agBBOnly'); if(bo) bo.style.display='block'; }catch(e){}
-	if(!silent) alert('Scope chargé. Mode bug bounty actif pour « '+(s.programme||'ce programme')+' » — outils scanner masqués, utilise « 🎯 Route Bug Bounty ».');
+	if(!silent) alert('Règles comprises — mode bug bounty actif pour « '+(s.programme||'ce programme')+' ».'+(s.vpn_required?'\n\n🔒 VPN du programme OBLIGATOIRE : connecte-toi avant de tester.':'')+'\nUtilise « 🎯 Route Bug Bounty ».');
 }
 function clearScope(){
 	SCOPE=null; try{ localStorage.removeItem('ag_scope'); }catch(e){}
 	document.getElementById('scopeSummary').innerHTML='';
-	var b=document.getElementById('scopeBadge'); b.textContent='aucun scope chargé'; b.style.color='#9aa0b0';
+	var b=document.getElementById('scopeBadge'); b.textContent='aucune règle chargée'; b.style.color='#9aa0b0';
 	// On réaffiche les outils génériques (hors bug bounty).
 	try{ var gt=document.getElementById('agGenericTools'); if(gt) gt.style.display=''; var bo=document.getElementById('agBBOnly'); if(bo) bo.style.display='none'; }catch(e){}
 }
