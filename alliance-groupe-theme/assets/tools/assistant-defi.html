@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29i</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29i</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29j</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29j</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Pastilles de cibles colorées</b> (⚪ pas faite · 🟠 commencée · 🟢 terminée) + bouton « Marquer cette cible comme terminée ». <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -605,8 +605,9 @@ function loadScope(silent){
 	var b=document.getElementById('scopeBadge'); b.textContent='✅ '+(s.programme||'programme')+' — mode encadré actif'; b.style.color='#22c55e';
 	var L=[];
 	if(s.in_scope&&s.in_scope.length){
-		var chips=s.in_scope.map(function(h){ var hh=(''+h).replace(/^\*\./,''); return '<button type="button" onclick="bbPick(\''+esc(hh)+'\')" title="Générer la route pour '+esc(hh)+'" style="margin:2px 4px 2px 0;padding:3px 9px;border:1px solid #2f6b45;border-radius:14px;background:#10261a;color:#9fe9b4;cursor:pointer;font-size:12px">🎯 '+esc(hh)+'</button>'; }).join('');
-		L.push('<b>Cibles autorisées</b> — <span style="color:#9fe9b4">clique une cible, la route se génère avec VPN / User-Agent / débit déjà réglés</span> :<br>'+chips
+		L.push('<b>Cibles autorisées</b> ('+s.in_scope.length+') — <span style="color:#9fe9b4">clique une cible, la route se génère avec VPN / User-Agent / débit déjà réglés</span>.'
+			+'<br><span style="font-size:11px;color:#9aa0b0">Avancement : <b style="color:#cbd5e1">⚪ pas faite</b> · <b style="color:#f3c17a">🟠 commencée</b> · <b style="color:#9fe9b4">🟢 terminée</b></span>'
+			+'<br><span id="bbTargets"></span>'
 			+'<br><button type="button" onclick="bbReconAll()" style="margin-top:5px;padding:6px 11px;border:0;border-radius:7px;background:#7a1fa2;color:#fff;cursor:pointer;font-weight:700">🚀 Préparer la reconnaissance de TOUT le scope (1 commande)</button>');
 	}
 	else L.push('🎯 <b>Cibles :</b> <span style="color:#e6a93c">aucune cible précise détectée — pas de filtre de domaine, respecte les règles ci-dessous à la main.</span>');
@@ -622,6 +623,7 @@ function loadScope(silent){
 	document.getElementById('scopeSummary').innerHTML=L.join('<br>')
 		+'<div style="margin-top:8px;border:1px solid #2a2f3a;border-radius:6px;padding:8px;background:#161a24"><div style="font-size:11px;color:#9aa0b0;margin-bottom:4px">📋 Règles collées (à respecter, référence) :</div><div style="white-space:pre-wrap;font-size:11px;color:#cbd5e1;max-height:140px;overflow:auto">'+esc(s.rules_text||raw)+'</div></div>'
 		+'<div style="margin-top:6px;color:#9aa0b0">'+note+'Aide à la lecture, <b>pas une garantie</b> : tu restes responsable du respect des règles du programme.</div>';
+	try{ bbRenderChips(); }catch(e){}
 	// MODE BUG BOUNTY : on masque les outils « site/WordPress/scanner » (interdits sur un programme) pour ne laisser que la Route Bug Bounty.
 	try{ var gt=document.getElementById('agGenericTools'); if(gt) gt.style.display='none'; var bo=document.getElementById('agBBOnly'); if(bo) bo.style.display='block'; }catch(e){}
 	if(!silent) alert('Règles comprises — mode bug bounty actif pour « '+(s.programme||'ce programme')+' ».'+(s.vpn_required?'\n\n🔒 VPN du programme OBLIGATOIRE : connecte-toi avant de tester.':'')+'\nUtilise « 🎯 Route Bug Bounty ».');
@@ -632,6 +634,52 @@ function clearScope(){
 	var b=document.getElementById('scopeBadge'); b.textContent='aucune règle chargée'; b.style.color='#9aa0b0';
 	// On ré-applique l'affichage du mode courant (en bug bounty, les outils client restent masqués).
 	try{ setMode(AG_MODE); }catch(e){}
+}
+
+/* ===== ÉTAT D'AVANCEMENT PAR CIBLE (pastilles colorées) =====
+   ⚪ pas faite · 🟠 commencée (pas finie) · 🟢 terminée.
+   La couleur se lit depuis l'état sauvé de chaque cible (ag_state_<racine>). */
+function bbRoot(h){ return (''+h).toLowerCase().replace(/^\*\./,'').replace(/^www\./,''); }
+function bbTargetStatus(h){
+	var raw=null; try{ raw=localStorage.getItem('ag_state_'+bbRoot(h)); }catch(e){}
+	if(!raw) return 'todo';
+	var o=null; try{ o=JSON.parse(raw); }catch(e){ return 'todo'; }
+	if(!o) return 'todo';
+	if(o.done) return 'done';
+	var started=false;
+	if(o.steps){ for(var k in o.steps){ if(o.steps[k] && (''+o.steps[k]).trim()){ started=true; break; } } }
+	if(!started && o.sig && o.sig.length){ for(var i=0;i<o.sig.length;i++){ if(o.sig[i] && (''+o.sig[i].text).trim()){ started=true; break; } } }
+	if(!started && o.findings && o.findings.length) started=true;
+	return started?'wip':'todo';
+}
+/* Marque / démarque la cible courante comme TERMINÉE, puis rafraîchit les pastilles. */
+function bbMarkDone(){
+	var root=(typeof agStateRoot==='function')?agStateRoot():'';
+	if(!root){ alert('Génère d\'abord la route d\'une cible.'); return; }
+	var o={}; try{ o=JSON.parse(localStorage.getItem('ag_state_'+root)||'{}'); }catch(e){}
+	o.done=!o.done; o.ts=Date.now();
+	try{ localStorage.setItem('ag_state_'+root, JSON.stringify(o)); }catch(e){}
+	try{ bbRenderChips(); }catch(e){}
+	var btn=document.getElementById('bbDoneBtn'); if(btn) bbSyncDoneBtn();
+	try{ persistState(); }catch(e){}
+}
+function bbSyncDoneBtn(){
+	var btn=document.getElementById('bbDoneBtn'); if(!btn) return;
+	var root=(typeof agStateRoot==='function')?agStateRoot():''; var done=false;
+	try{ var o=JSON.parse(localStorage.getItem('ag_state_'+root)||'{}'); done=!!(o&&o.done); }catch(e){}
+	btn.textContent=done?'✅ Cible terminée (cliquer pour rouvrir)':'✅ Marquer cette cible comme TERMINÉE';
+	btn.style.background=done?'#16a34a':'#334155';
+}
+/* (Re)dessine les pastilles de cibles avec leur couleur d'avancement. */
+function bbRenderChips(){
+	var box=document.getElementById('bbTargets'); if(!box || !SCOPE || !SCOPE.in_scope) return;
+	var sty={ todo:{b:'#3a4150',bg:'#12151d',c:'#cbd5e1',i:'⚪'},
+	          wip :{b:'#b4701f',bg:'#241a0e',c:'#f3c17a',i:'🟠'},
+	          done:{b:'#2f6b45',bg:'#10261a',c:'#9fe9b4',i:'🟢'} };
+	var html=SCOPE.in_scope.map(function(h){ var hh=(''+h).replace(/^\*\./,''); var st=bbTargetStatus(hh); var s=sty[st]||sty.todo;
+		return '<button type="button" onclick="bbPick(\''+esc(hh)+'\')" title="'+(st==='done'?'Terminée':(st==='wip'?'Commencée, pas finie':'Pas encore faite'))+' — clique pour (re)prendre la route" style="margin:2px 4px 2px 0;padding:3px 9px;border:1px solid '+s.b+';border-radius:14px;background:'+s.bg+';color:'+s.c+';cursor:pointer;font-size:12px">'+s.i+' '+esc(hh)+'</button>';
+	}).join('');
+	box.innerHTML=html;
 }
 
 function gen(){
@@ -786,7 +834,9 @@ function genBugBounty(){
   var UA=(SCOPE&&SCOPE.user_agent)?SCOPE.user_agent:'BBC-YWH-Buggounty-<ton-pseudo>';
   var steps=BBAPP(U,T,UA), i=0; PLAN=[];
   var warn=(UA.indexOf('<ton-pseudo>')>=0)?'<div class="verdict warn" style="margin:0 0 10px">⚠️ Ajoute <b>"user_agent"</b> dans ton scope (ex: <code>"user_agent":"BBC-YWH-Buggounty-Hakaliance"</code>) pour que les commandes portent l\'en-tête imposé par le programme.</div>':'';
-  var html=warn+'<div class="verdict ok" style="margin:0 0 10px">🎯 <b>Route Bug Bounty</b> (app / API moderne) sur <b>'+esc(U)+'</b>. Commandes NON destructives, User-Agent <code>'+esc(UA)+'</code>, rythme lent. <b>Pas de scanner automatisé</b> (interdit par le programme). La route teste <b>TOUT</b>, rangé du plus payant au moins payant. Les badges <b>🟢 LIBRE</b> (lance d\'abord « 🔎 Trouver les manques ») = failles que personne n\'a encore trouvées sur ce programme : <b>vise celles-là en priorité</b>. Chaque étape : commande prête → tu colles la sortie → <b>Analyser</b> consigne la réponse au rapport (et ouvre la suite si une faille sort).</div><div class="ph">🎯 Chasse Bug Bounty (tout testé, par priorité)</div>';
+  var html=warn+'<div class="verdict ok" style="margin:0 0 10px">🎯 <b>Route Bug Bounty</b> (app / API moderne) sur <b>'+esc(U)+'</b>. Commandes NON destructives, User-Agent <code>'+esc(UA)+'</code>, rythme lent. <b>Pas de scanner automatisé</b> (interdit par le programme). La route teste <b>TOUT</b>, rangé du plus payant au moins payant. Les badges <b>🟢 LIBRE</b> (lance d\'abord « 🔎 Trouver les manques ») = failles que personne n\'a encore trouvées sur ce programme : <b>vise celles-là en priorité</b>. Chaque étape : commande prête → tu colles la sortie → <b>Analyser</b> consigne la réponse au rapport (et ouvre la suite si une faille sort).</div>'+
+    '<div style="margin:0 0 10px"><button id="bbDoneBtn" class="mini" onclick="bbMarkDone()" style="background:#334155;color:#fff;border:0;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:700">✅ Marquer cette cible comme TERMINÉE</button> <span style="font-size:11px;color:#9aa0b0">la pastille de cette cible passera au vert dans la liste du scope</span></div>'+
+    '<div class="ph">🎯 Chasse Bug Bounty (tout testé, par priorité)</div>';
   steps.forEach(function(s){ var id='b'+(i++); var cmd=scopeThrottle(s.c); PLAN.push({phase:'Bug Bounty',titre:s.t,cmd:cmd});
     html+='<div class="step"><h3>'+esc(s.t)+'</h3><pre><button class="copy" onclick="cp(\''+id+'\',this)">📋 Copier</button><code id="'+id+'">'+esc(cmd)+'</code></pre><div class="exp">'+s.e+'</div>'+
       '<div class="analyse"><textarea class="res" id="res_'+id+'" placeholder="Colle ici la sortie de cette commande…"></textarea>'+
@@ -802,6 +852,8 @@ function genBugBounty(){
   document.getElementById('out').classList.remove('hidden');
   updateProgress();
   try{ bbColorRoute(); }catch(e){} // colore les étapes selon l'analyse des manques, si déjà faite
+  try{ bbSyncDoneBtn(); }catch(e){} // libellé du bouton « terminée » selon l'état sauvé
+  try{ bbRenderChips(); }catch(e){} // met à jour la couleur d'avancement des pastilles
   document.getElementById('out').scrollIntoView({behavior:'smooth'});
 }
 /* ===== ANALYSE DES MANQUES : range les rapports déjà trouvés (Hacktivity) par type
@@ -1914,7 +1966,9 @@ function persistState(){
         else if((''+el.value).length){ form[el.id]=el.value.slice(0,20000); }
       }
     }catch(e){}
-    localStorage.setItem('ag_state_'+root, JSON.stringify({findings:FINDINGS, steps:steps, verdicts:verdicts, sig:sig, form:form, cible:(window.AGT&&AGT.T)||root, gen:(window.LASTGEN&&LASTGEN.name)||'', ts:Date.now()}));
+    var _done=false; try{ var _pv=JSON.parse(localStorage.getItem('ag_state_'+root)||'null'); if(_pv&&_pv.done) _done=true; }catch(_){}
+    localStorage.setItem('ag_state_'+root, JSON.stringify({findings:FINDINGS, steps:steps, verdicts:verdicts, sig:sig, form:form, done:_done, cible:(window.AGT&&AGT.T)||root, gen:(window.LASTGEN&&LASTGEN.name)||'', ts:Date.now()}));
+    try{ if(window.bbRenderChips) bbRenderChips(); }catch(_){}
   }catch(e){}
   try{ syncSoon(); }catch(e){}
 }
