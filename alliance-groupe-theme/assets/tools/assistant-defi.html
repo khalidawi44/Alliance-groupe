@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29k</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29k</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Étape VPN exhaustive sur Kali</b> (quoi ouvrir, commande exacte OpenVPN/WireGuard, vérif tunnel + IP, bon compte de test) ajoutée en tête de route quand le programme impose un VPN. <b>Pastilles de cibles colorées</b> (⚪ pas faite · 🟠 commencée · 🟢 terminée) + bouton « Marquer cette cible comme terminée ». <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29l</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29l</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Étape VPN exhaustive sur Kali</b> (chemin par défaut ~/Downloads/client.ovpn, auth YesWeHack = login/mot de passe du compte ; nom de programme nettoyé) (quoi ouvrir, commande exacte OpenVPN/WireGuard, vérif tunnel + IP, bon compte de test) ajoutée en tête de route quand le programme impose un VPN. <b>Pastilles de cibles colorées</b> (⚪ pas faite · 🟠 commencée · 🟢 terminée) + bouton « Marquer cette cible comme terminée ». <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -587,7 +587,10 @@ function parseRules(text){
 	var uaM=t.match(/user[\s-]?agent[^\n:=]*[:=]\s*([^\n]+)/i); var ua=uaM?uaM[1].trim().replace(/["']/g,'').slice(0,80):'';
 	var rlM=low.match(/(\d{1,3})\s*(?:req(?:uests?|u[êe]tes?)?|r)\s*\/?\s*(?:s|sec|seconde)\b/); var rps=rlM?parseInt(rlM[1],10):0;
 	var pnM=t.match(/programme?\s*[:=]\s*([^\n]+)/i)||t.match(/program\s*[:=]\s*([^\n]+)/i);
-	var prog=pnM?pnM[1].trim().slice(0,60):'';
+	var prog=pnM?pnM[1].trim():'';
+	// On coupe a la 1re ponctuation et on rejette une PHRASE (ce n'est pas un nom de programme).
+	prog=prog.replace(/[\.;,:\n].*$/,'').trim().slice(0,48);
+	if(!prog || prog.split(/\s+/).length>6 || /attaqu|d[ée]ni|service|interdit|autoris|qualif|not allowed|forbidden|respect/i.test(prog)) prog='';
 	return { programme: prog||'Programme', in_scope: ins, out_scope: outs, non_qualifying: NQ,
 		rate_limit_rps: rps||0, user_agent: ua, user_agent_required: uaReq, vpn_required: vpn,
 		rules_text: t.trim().slice(0,4000) };
@@ -825,26 +828,28 @@ function bbReconAll(){
 /* Étape VPN + compte de test : ajoutée EN TÊTE de route quand le programme impose un VPN.
    Chemin exhaustif sur Kali : quoi ouvrir, la commande exacte, la vérif, le bon compte. */
 function agVpnStep(T){
-  var prog=(SCOPE&&SCOPE.programme)?SCOPE.programme:'le programme';
+  var prog=(SCOPE&&SCOPE.programme&&SCOPE.programme!=='Programme')?SCOPE.programme:'le programme';
+  var pTitle=(prog!=='le programme')?(' de '+prog):' du programme';
   var low=((SCOPE&&SCOPE.rules_text)||'').toLowerCase();
   var isWg=/wireguard|wg-quick|\.conf\b/.test(low);
   var ext=isWg?'programme.conf':'programme.ovpn';
-  var c='# ===== A FAIRE AVANT TOUT (sur Kali) : CONNECTER LE VPN DE '+String(prog).toUpperCase()+' =====\n'
-    +'# 1) Sur la page du programme ('+esc(prog)+' -> onglet Scope / VPN / "How to test"),\n'
-    +'#    telecharge le fichier VPN fourni. C\'est SOIT un .ovpn (OpenVPN) SOIT un .conf (WireGuard).\n'
-    +'#    Range-le dans ~/vpn/ .  (mkdir -p ~/vpn  puis deplace le fichier dedans)\n'
-    +'CONF="$HOME/vpn/'+ext+'"            # <- mets ICI le chemin EXACT de TON fichier\n\n'
+  var c='# ===== A FAIRE AVANT TOUT (sur Kali) : CONNECTER LE VPN =====\n'
+    +'# Le fichier telecharge depuis la page du programme arrive en general dans ~/Downloads/\n'
+    +'# (YesWeHack le nomme souvent client.ovpn). Adapte la ligne CONF si ton nom differe.\n'
+    +'CONF="$HOME/Downloads/client.'+(isWg?'conf':'ovpn')+'"     # <- chemin EXACT de TON fichier VPN\n\n'
     +'# 2) CONNEXION : lance la ligne qui correspond a ton fichier.\n'
     +'#    --- OpenVPN (.ovpn) ---\n'
-    +'sudo openvpn --config "$CONF" --daemon --log /tmp/vpn.log\n'
-    +'#    Si le programme donne un identifiant/mot de passe VPN :\n'
-    +'#    printf \'%s\\n%s\\n\' \'LOGIN_VPN\' \'MOTDEPASSE_VPN\' > ~/vpn/auth.txt ; chmod 600 ~/vpn/auth.txt\n'
-    +'#    sudo openvpn --config "$CONF" --auth-user-pass ~/vpn/auth.txt --daemon --log /tmp/vpn.log\n'
+    +'sudo openvpn --config "$CONF"\n'
+    +'#    OpenVPN va demander un identifiant + mot de passe : sur YesWeHack, c\'est\n'
+    +'#    TON login YWH + TON mot de passe YWH (ou le mot de passe VPN specifique\n'
+    +'#    que tu as defini dans YWH > My YWH tools > VPN). Laisse ce terminal OUVERT.\n'
+    +'#    Pour le lancer en arriere-plan sans qu\'il redemande (optionnel) :\n'
+    +'#    printf \'%s\\n%s\\n\' \'TON_LOGIN_YWH\' \'TON_MDP_YWH\' > ~/ywh-auth.txt ; chmod 600 ~/ywh-auth.txt\n'
+    +'#    sudo openvpn --config "$CONF" --auth-user-pass ~/ywh-auth.txt --daemon --log /tmp/vpn.log\n'
     +'#    --- WireGuard (.conf) ---\n'
     +'# sudo wg-quick up "$CONF"\n\n'
-    +'sleep 4\n'
-    +'# 3) VERIFIE que le tunnel est monte (une interface tun0 ou wg0 doit apparaitre) :\n'
-    +'ip -brief a | grep -E "tun0|wg0" || echo "VPN PAS monte -> lis /tmp/vpn.log"\n'
+    +'# 3) DANS UN 2e TERMINAL, verifie que le tunnel est monte (tun0 ou wg0 doit apparaitre) :\n'
+    +'ip -brief a | grep -E "tun0|wg0" || echo "VPN PAS monte -> relis les messages openvpn"\n'
     +'# 4) VERIFIE que ta sortie Internet passe bien par le VPN (note cette IP) :\n'
     +'curl -s https://ifconfig.me ; echo';
   var e='<b>Pourquoi :</b> '+esc(prog)+' impose de tester <b>au travers de son VPN</b>. Sans ça, tes requêtes arrivent depuis une mauvaise IP = <b>hors cadre</b> (non payé, voire bannissement). '
@@ -853,7 +858,7 @@ function agVpnStep(T){
     +'<br><b>Le bon compte :</b> ouvre Firefox sur Kali, va sur <code>'+esc(T)+'</code> et connecte-toi avec le <b>COMPTE DE TEST fourni par '+esc(prog)+'</b> (jamais un vrai utilisateur). Garde <b>Burp</b> en proxy (FoxyProxy). Pour l\'IDOR, ouvre les <b>2 comptes de test A et B</b> donnes par le programme.'
     +'<br><b>Quand tu as fini la cible, coupe le VPN :</b> <code>sudo pkill openvpn</code>  (ou  <code>sudo wg-quick down "$CONF"</code>).'
     +'<br>Colle la sortie des etapes 3 et 4 ci-dessous -> Analyser (l\'assistant confirme que le VPN est bien monte avant que tu attaques).';
-  return {t:"🔒 VPN de "+prog+" + bon compte (OBLIGATOIRE, a faire en premier)", c:c, e:e};
+  return {t:"🔒 VPN"+pTitle+" + bon compte (OBLIGATOIRE, a faire en premier)", c:c, e:e};
 }
 function genBugBounty(){
   var c=clean(document.getElementById('cible').value); if(!c.host){alert("Entre une cible du scope (ex: www.blablacar.fr).");return;}
