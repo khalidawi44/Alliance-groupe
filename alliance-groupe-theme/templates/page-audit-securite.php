@@ -57,9 +57,9 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
   <div class="container">
     <div class="hero-meta">Cabinet d'audit sécurité · Nantes</div>
     <h1>Votre site vous expose-t-il<br>à un <em>risque</em> ?</h1>
-    <p class="hero-sub">Un audit confidentiel le révèle en 48 h. Rapport PDF détaillé, recommandations actionnables, sans jargon. Avant qu'un attaquant le trouve à votre place.</p>
+    <p class="hero-sub">Le test gratuit vous répond en 1 minute. Le rapport détaillé vous donne les corrections à appliquer, sans jargon. Avant qu'un attaquant le trouve à votre place.</p>
     <div class="hero-actions">
-      <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site — gratuit →</a>
+      <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site gratuitement →</a>
       <a href="#audit" class="cta-button ghost">Voir ce qu'on analyse</a>
       <span class="small">Test gratuit · Prix affichés · Réponse sous 24 h</span>
     </div>
@@ -108,7 +108,7 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
         <div class="section-tag">⟶ Ce qu'on regarde</div>
         <h2 class="section-h2">Un examen <em>méthodique</em>, par couches.</h2>
       </div>
-      <p>Notre audit suit une méthodologie reproductible en cinq phases. Chaque point est documenté, scoré et accompagné d'une recommandation concrète. Pas de jargon, pas de scan automatisé jeté tel quel — un livrable lisible par votre direction.</p>
+      <p>Notre audit suit une méthodologie reproductible en cinq phases. Chaque point est documenté, scoré et accompagné d'une recommandation concrète. Pas de jargon, pas de scan automatisé jeté tel quel : un livrable lisible par votre direction.</p>
     </div>
 
     <div class="audit-grid">
@@ -124,7 +124,7 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
         <div class="audit-num">02</div>
         <div class="audit-content">
           <h3>Fichiers exposés</h3>
-          <p>Sauvegardes oubliées, fichiers de configuration et logs accessibles, dépôts git publics — fuites courantes mais sous-estimées.</p>
+          <p>Sauvegardes oubliées, fichiers de configuration et logs accessibles, dépôts git publics : des fuites courantes mais sous-estimées.</p>
           <span class="severity-tag critical">Impact critique</span>
         </div>
       </div>
@@ -183,10 +183,10 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
             <span>Plan d'action priorisé<small>Croisement gravité × effort, prêt à exécuter en interne ou avec nous</small></span>
           </li>
           <li>
-            <span>Configurations prêtes à coller<small>En-têtes serveur, durcissement, règles .htaccess / nginx — testés en production</small></span>
+            <span>Configurations prêtes à coller<small>En-têtes serveur, durcissement, règles .htaccess / nginx, testés en production</small></span>
           </li>
           <li>
-            <span>Restitution orale en visio (45 min)<small>Walkthrough du rapport, questions, vulgarisation pour décideur non-tech</small></span>
+            <span>Restitution orale en visio (45 min)<small>Avec le Diagnostic Expert : on parcourt le rapport ensemble, vos questions, des explications pour un décideur non technicien</small></span>
           </li>
         </ul>
       </div>
@@ -199,7 +199,7 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
         <div class="report-body">
           <div class="ref">AG-AUDIT-2026-014</div>
           <h4>Rapport d'audit de sécurité</h4>
-          <div class="sub">Section 4 — Vulnérabilités identifiées</div>
+          <div class="sub">Section 4 · Vulnérabilités identifiées</div>
 
           <div class="findings-row head">
             <span>Réf.</span>
@@ -241,31 +241,31 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
 <section class="process" id="methode">
   <div class="container">
     <div class="section-tag">⟶ Comment ça marche</div>
-    <h2 class="section-h2">Quatre étapes, <em>aucun rendez-vous</em> requis.</h2>
+    <h2 class="section-h2">Quatre étapes, vous vous arrêtez <em>quand vous voulez</em>.</h2>
 
     <div class="process-grid">
       <div class="step">
         <div class="step-num">01</div>
-        <h3>Vous nous transmettez</h3>
-        <p>L'URL du site et l'autorisation écrite signée (modèle fourni). Pas besoin d'accès admin.</p>
-        <div class="duration">5 minutes</div>
+        <h3>Test gratuit</h3>
+        <p>Vous saisissez l'adresse de votre site. On contrôle ce qui se voit de l'extérieur, sans inscription et sans accès admin.</p>
+        <div class="duration">1 minute</div>
       </div>
       <div class="step">
         <div class="step-num">02</div>
-        <h3>Scan automatisé</h3>
-        <p>Notre outil propriétaire AG-Audit lance les contrôles. Aucun bruteforce, aucun risque pour votre site en production.</p>
-        <div class="duration">20 minutes</div>
+        <h3>Rapport complet</h3>
+        <p>Le détail de chaque point relevé, classé par gravité, avec les corrections à appliquer. Il se commande à la fin du test.</p>
+        <div class="duration"><?php echo esc_html( number_format_i18n( $ag_prix_rapport, 0 ) ); ?> €</div>
       </div>
       <div class="step">
         <div class="step-num">03</div>
-        <h3>Vérification humaine</h3>
-        <p>Chaque finding est relu, vérifié, priorisé selon votre contexte business. C'est ce qui fait la différence avec un scan brut.</p>
-        <div class="duration">2 à 4 heures</div>
+        <h3>Diagnostic Expert</h3>
+        <p>Vous signez l'autorisation écrite (modèle fourni). Notre outil AG-Audit lance les contrôles, sans bruteforce ni risque pour votre site, puis chaque point est relu et classé par priorité par une personne.</p>
+        <div class="duration"><?php echo esc_html( number_format_i18n( $ag_prix_expert, 0 ) ); ?> €</div>
       </div>
       <div class="step">
         <div class="step-num">04</div>
         <h3>Livraison &amp; restitution</h3>
-        <p>Vous recevez le rapport PDF, puis on s'appelle 45 min pour le parcourir ensemble et répondre à vos questions.</p>
+        <p>Vous recevez le rapport PDF du Diagnostic, puis on s'appelle 45 minutes pour le parcourir ensemble et répondre à vos questions.</p>
         <div class="duration">Sous 48 heures</div>
       </div>
     </div>
@@ -393,7 +393,7 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
     </figure>
     <h2>Découvrons les <em>angles morts</em> de votre site.</h2>
     <p>Test gratuit en 1 minute, rapport complet à <?php echo esc_html( number_format_i18n( $ag_prix_rapport, 0 ) ); ?> €, Diagnostic Expert à <?php echo esc_html( number_format_i18n( $ag_prix_expert, 0 ) ); ?> €. Si l'on ne trouve rien d'exploitable, on vous le dit honnêtement.</p>
-    <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site — gratuit →</a>
+    <a href="<?php echo esc_url( $ag_test ); ?>" class="cta-button">Tester mon site gratuitement →</a>
   </div>
 </section>
 

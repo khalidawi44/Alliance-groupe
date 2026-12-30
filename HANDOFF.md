@@ -1,7 +1,7 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-29 — branche de travail : `main` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-30 — branche de travail : `claude/gallant-turing-t64uf0` (tampon auto à chaque commit).
 
 > **⚠️ 27/12, À LIRE AVANT TOUT PORT VERS `main` :** les commits « port main » du 26/12 avaient recopié sur `main` 5 fichiers entiers venus de la branche `claude/pentest-local-security-offers-KNehV` (histoire séparée, versions de novembre) : chargeur des modules, rapport à 49 €, mail du Diagnostic Expert et 301 de `/boutique` avaient disparu. Rétabli le 27/12 par fusion à trois voies, travail du 26/12 conservé (détail dans `CARTOGRAPHIE.md`). **Règle : ne jamais copier un fichier entier depuis KNehV. Repartir de `main`, ou reporter seulement le diff.** Les 189 lignes retirées de ce fichier le 26/12 ne sont pas rétablies : `git show ad3cf73:HANDOFF.md`. **ACTION FABRICE : SYNC GitHub + purge, puis vérifier que `/boutique` redirige.**
 
