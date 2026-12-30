@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29x</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29x</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Étape VPN exhaustive sur Kali</b> (chemin par défaut ~/Downloads/client.ovpn, auth YesWeHack = login/mot de passe du compte ; nom de programme nettoyé). + <b>Rappel des règles du programme en tête de CHAQUE route</b> (périmètre, hors-scope, interdits, VPN, User-Agent, débit) reconstruit depuis les règles collées. + <b>tests autorisés/qualifiants</b> listés dans le rappel, et <b>une étape dont le type est interdit/non qualifiant est grisée et sautée</b> automatiquement. + <b>étape VPN qui retrouve le fichier .ovpn toute seule</b> (root ou kali). + <b>chaque étape dit clairement QUOI coller</b> (consigne + case qui précise le résultat attendu ; l'étape VPN demande les 2 lignes tun0 + IP) + <b>User-Agent du programme nettoyé</b> (plus de point ou guillemet parasite) + <b>analyse autonome des fichiers de surface</b> (extrait les chemins /front, API, sensibles + commande suivante prête) + <b>fin du spam 'IA indisponible'</b> + <b>etape ③ : trouve les JS sur l'accueil (src/href + chemins), les telecharge et extrait les routes d'API automatiquement</b> + <b>si bundles sans route d'API = l'outil dit que c'est une vitrine et de pivoter sur une vraie appli</b> + <b>détection des portails d'accès (Citrix NetScaler, Fortinet, Ivanti/Pulse, F5, Cisco) = cibles à forte valeur, avec empreinte de version et vérif CVE non destructive</b> (grep version resserré) + <b>interprète le résultat du test CVE</b> : fuite de config = faille confirmée, « Not a privileged User »/403 = refusé donc rien à rapporter (jamais de faille non prouvée) + <b>gère les erreurs de certificat TLS</b> (lit le cert = indices de noms internes, puis relance en -k pour continuer). (quoi ouvrir, commande exacte OpenVPN/WireGuard, vérif tunnel + IP, bon compte de test) ajoutée en tête de route quand le programme impose un VPN. <b>Pastilles de cibles colorées</b> (⚪ pas faite · 🟠 commencée · 🟢 terminée) + bouton « Marquer cette cible comme terminée ». <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-29y</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-29y</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Étape VPN exhaustive sur Kali</b> (chemin par défaut ~/Downloads/client.ovpn, auth YesWeHack = login/mot de passe du compte ; nom de programme nettoyé). + <b>Rappel des règles du programme en tête de CHAQUE route</b> (périmètre, hors-scope, interdits, VPN, User-Agent, débit) reconstruit depuis les règles collées. + <b>tests autorisés/qualifiants</b> listés dans le rappel, et <b>une étape dont le type est interdit/non qualifiant est grisée et sautée</b> automatiquement. + <b>étape VPN qui retrouve le fichier .ovpn toute seule</b> (root ou kali). + <b>chaque étape dit clairement QUOI coller</b> (consigne + case qui précise le résultat attendu ; l'étape VPN demande les 2 lignes tun0 + IP) + <b>User-Agent du programme nettoyé</b> (plus de point ou guillemet parasite) + <b>analyse autonome des fichiers de surface</b> (extrait les chemins /front, API, sensibles + commande suivante prête) + <b>fin du spam 'IA indisponible'</b> + <b>etape ③ : trouve les JS sur l'accueil (src/href + chemins), les telecharge et extrait les routes d'API automatiquement</b> + <b>si bundles sans route d'API = l'outil dit que c'est une vitrine et de pivoter sur une vraie appli</b> + <b>détection des portails d'accès (Citrix NetScaler, Fortinet, Ivanti/Pulse, F5, Cisco) = cibles à forte valeur, avec empreinte de version et vérif CVE non destructive</b> (grep version resserré) + <b>interprète le résultat du test CVE</b> : fuite de config = faille confirmée, « Not a privileged User »/403 = refusé donc rien à rapporter (jamais de faille non prouvée) + <b>gère les erreurs de certificat TLS</b> (lit le cert = indices de noms internes, puis relance en -k pour continuer) + <b>CARTE DU SCOPE classée</b> : repère connexion/inscription/API/portail/WAF par cible et te dit PAR OÙ COMMENCER (ce qui paie + à ta portée). (quoi ouvrir, commande exacte OpenVPN/WireGuard, vérif tunnel + IP, bon compte de test) ajoutée en tête de route quand le programme impose un VPN. <b>Pastilles de cibles colorées</b> (⚪ pas faite · 🟠 commencée · 🟢 terminée) + bouton « Marquer cette cible comme terminée ». <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -834,16 +834,35 @@ function bbReconAll(){
   var rps=parseInt(SCOPE.rate_limit_rps,10)||3; if(rps<1) rps=3;
   var roots=[], hosts=[];
   SCOPE.in_scope.forEach(function(h){ h=(''+h).trim(); if(!h) return; if(h.indexOf('*.')===0) roots.push(h.slice(2)); else hosts.push(h); });
+  var slp=(rps>0?(1/rps):0.4).toFixed(2);
   var L=[];
   if(SCOPE.vpn_required) L.push('# 🔒 Connecte-toi au VPN du programme AVANT de lancer (obligatoire).');
   L.push('UA="'+UA+'"');
-  if(roots.length) L.push('subfinder -silent '+roots.map(function(r){return '-d '+r;}).join(' ')+' | httpx -silent -H "User-Agent: $UA" -rl '+rps+' -mc 200,301,302,401,403 -title -tech-detect -o live_sousdomaines.txt');
-  if(hosts.length) L.push('printf \'%s\\n\' '+hosts.map(function(h){return "'"+h+"'";}).join(' ')+' | httpx -silent -H "User-Agent: $UA" -rl '+rps+' -mc 200,301,302,401,403 -title -tech-detect -o live_hotes.txt');
-  L.push('cat live_*.txt 2>/dev/null | sort -u');
+  // Classifieur PORTABLE (curl seul, pas besoin de subfinder/httpx) : pour CHAQUE hote precis du scope,
+  // il sort une ligne SCOPEMAP avec le code HTTP + des etiquettes (LOGIN/REGISTER/API/PORTAIL/WAF) + le titre.
+  if(hosts.length){
+    L.push('for h in '+hosts.map(function(h){return "'"+h+"'";}).join(' ')+'; do');
+    L.push('  R=$(curl -sk -i -m 15 -A "$UA" "https://$h/" 2>/dev/null)');
+    L.push('  code=$(printf "%s" "$R" | grep -oiE "HTTP/[0-9.]+ [0-9]{3}" | tail -1 | grep -oE "[0-9]{3}")');
+    L.push('  titre=$(printf "%s" "$R" | grep -oiE "<title>[^<]*" | head -1 | sed "s/<title>//I" | tr -d "\\r")');
+    L.push('  t=""');
+    L.push('  printf "%s" "$R" | grep -qiE "type=.?password|mot de passe|se connecter|/login|/logon|sign in" && t="$t LOGIN"');
+    L.push('  printf "%s" "$R" | grep -qiE "inscription|cr[eé]er un compte|register|sign.?up|enregistrer" && t="$t REGISTER"');
+    L.push('  printf "%s" "$R" | grep -qiE "application/json|/api/|graphql|/rest/" && t="$t API"');
+    L.push('  printf "%s" "$R" | grep -qiE "NSC_|LogonPoint|CtxsAuthId|citrix|dana-na|SVPNCOOKIE|BIGipServer" && t="$t PORTAIL"');
+    L.push('  { [ "$code" = "403" ] || [ "$code" = "406" ]; } && t="$t WAF"');
+    L.push('  echo "SCOPEMAP ${code:-000} $h [${t# }] $titre"');
+    L.push('  sleep '+slp);
+    L.push('done');
+  }
+  if(roots.length){
+    L.push('# Wildcards du scope : enumere d\'abord les sous-domaines (si subfinder est installe), puis relance la boucle ci-dessus sur le resultat.');
+    L.push('subfinder -silent '+roots.map(function(r){return '-d '+r;}).join(' ')+' 2>/dev/null | sort -u | head -50');
+  }
   var cmd=L.join('\n');
   var warnUA=(UA.indexOf('<ton-pseudo>')>=0)?'<div class="verdict warn" style="margin:0 0 8px">⚠️ Le programme impose peut-être un format de User-Agent précis : remplace <code>&lt;ton-pseudo&gt;</code> par ton identifiant chercheur.</div>':'';
-  var html=warnUA+'<div class="verdict ok" style="margin:0 0 10px">🚀 <b>Reconnaissance de tout le scope</b> — User-Agent imposé et débit ('+rps+'/s) <b>déjà inclus</b>.'+(SCOPE.vpn_required?' 🔒 <b>VPN du programme obligatoire</b> avant de lancer.':'')+' Recon de découverte d\'hôtes (pas de scan de vulnérabilités). Résultat → <code>live_*.txt</code>, puis clique la pastille d\'un hôte vivant pour sa route complète.</div>';
-  html+='<div class="step"><h3>🚀 Recon globale du scope (1 commande)</h3><pre><button class="copy" onclick="cp(\'recall\',this)">📋 Copier</button><code id="recall">'+esc(cmd)+'</code></pre><div class="exp">Colle ici la sortie si tu veux que je repère les hôtes les plus intéressants.<textarea class="res" id="res_recall" placeholder="Colle la liste des hôtes vivants…" style="margin-top:6px"></textarea><button class="mini" onclick="analyzeStep(\'recall\')">▶ Repérer les hôtes intéressants</button><div class="verdict" id="verd_recall"></div></div></div>';
+  var html=warnUA+'<div class="verdict ok" style="margin:0 0 10px">🗺️ <b>Carte du scope</b> — User-Agent imposé et débit ('+rps+'/s) <b>déjà inclus</b>.'+(SCOPE.vpn_required?' 🔒 <b>VPN du programme obligatoire</b> avant de lancer.':'')+' Pour chaque cible, l\'outil repère si c\'est une <b>appli avec connexion/inscription</b> (= tu peux entrer = IDOR = ça paie) ou un <b>portail durci/WAF</b> (à éviter). Colle la sortie et clique « Me dire par où commencer ».</div>';
+  html+='<div class="step"><h3>🗺️ Carte du scope (1 commande) + conseil</h3><pre><button class="copy" onclick="cp(\'recall\',this)">📋 Copier</button><code id="recall">'+esc(cmd)+'</code></pre><div class="exp"><b>➡️ Lance la commande, puis colle TOUTES les lignes « SCOPEMAP … » ici :</b><textarea class="res" id="res_recall" placeholder="Colle ici toutes les lignes SCOPEMAP…" style="margin-top:6px"></textarea><button class="mini" onclick="analyzeStep(\'recall\')">▶ Me dire par où commencer</button><div class="verdict" id="verd_recall"></div></div></div>';
   document.getElementById('steps').innerHTML=html;
   document.getElementById('out').classList.remove('hidden');
   document.getElementById('out').scrollIntoView({behavior:'smooth'});
@@ -1647,6 +1666,36 @@ function scan(t){
     follow:[
       {t:'La cible répond-elle ? (code HTTP + taille)',c:'curl -s -o /dev/null -w "HTTP %{http_code} | %{size_download} o | %{time_total}s\\n" -A "Mozilla/5.0" '+U+'/',e:'200 + taille > 0 = OK (c\'est ton motif qui filtrait à vide). 403/406/429 = WAF/throttle. 000 = DNS/proxy/réseau. Une fois répondu, les vides suivants = rien d\'exposé (bon point) sans re-diagnostic.'}
     ],report:null,unlock:null};
+  }
+  // ===== CARTE DU SCOPE : classe les hôtes et dit PAR OÙ COMMENCER (ce qui paie + à ta portée) =====
+  if(/^\s*SCOPEMAP\b/mi.test(raw)){
+    var rows=[];
+    raw.split(/\n/).forEach(function(ln){
+      var m=ln.match(/^\s*SCOPEMAP\s+(\d{3})\s+(\S+)\s+\[([^\]]*)\]\s*(.*)$/i);
+      if(!m) return;
+      var code=m[1], host=m[2], tags=(m[3]||'').toUpperCase(), title=(m[4]||'').trim();
+      var sc=0, why=[];
+      if(/REGISTER/.test(tags)){ sc+=4; why.push('inscription possible (crée ton compte → IDOR)'); }
+      if(/LOGIN/.test(tags)){ sc+=2; why.push('page de connexion'); }
+      if(/API/.test(tags)){ sc+=2; why.push('API (données)'); }
+      if(/^2/.test(code)) sc+=1;
+      else if(/^3/.test(code)) sc+=1;
+      else if(/^401$/.test(code)){ sc+=1; why.push('401 = zone protégée à auth'); }
+      if(/PORTAIL/.test(tags)){ sc-=4; why.push('portail d\'accès durci (évite)'); }
+      if(/WAF/.test(tags)){ sc-=2; why.push('WAF/403'); }
+      if(/^(000|404)$/.test(code)){ sc-=3; why.push('injoignable/absent'); }
+      rows.push({host:host,code:code,sc:sc,tags:tags,title:title,why:why});
+    });
+    if(!rows.length) return {cls:'warn',msg:'Je n\'ai pas reconnu de lignes « SCOPEMAP ». Relance la commande « Carte du scope » et colle toute sa sortie.',follow:[],report:null,unlock:null};
+    rows.sort(function(a,b){return b.sc-a.sc;});
+    var best=rows[0];
+    var icon=function(s){return s>=4?'🟢':(s>=1?'🟠':'🔴');};
+    var list=rows.map(function(r){return icon(r.sc)+' <b>'+esc(r.host)+'</b> ('+esc(r.code)+(r.tags?(' '+esc(r.tags)):'')+')'+(r.why.length?(' : '+esc(r.why.join(', '))):'')+(r.title?(' · <span style="opacity:.7">'+esc(r.title)+'</span>'):'');}).join('<br>');
+    var reco;
+    if(best.sc>=4) reco='🎯 <b>Commence par <code>'+esc(best.host)+'</code></b> : '+esc(best.why.join(', '))+'. Meilleur rapport « paie / à ta portée » : clique sa pastille → route complète, <b>crée ton propre compte</b> (le programme l\'autorise) et chasse l\'IDOR.';
+    else if(best.sc>=1) reco='🎯 <b>Commence par <code>'+esc(best.host)+'</code></b> ('+esc(best.why.join(', ')||'meilleure surface disponible')+'). Les autres sont surtout des portails durcis / WAF.';
+    else reco='⚠️ Aucune cible « facile » ici : surtout des portails durcis / WAF. Visite les plus prometteuses dans Firefox pour voir si l\'une propose une <b>inscription</b> ; sinon ce programme est dur pour une première prime.';
+    return {cls:(best.sc>=1?'ok':'warn'),msg:'🗺️ <b>Carte du scope classée (du plus prometteur au moins prometteur) :</b><br>'+list+'<br><br>'+reco,follow:[],report:null,unlock:null};
   }
   // ANTI-ROBOT / WAF : PRÉVENIR avant que le chasseur se fasse bannir (DataDome, Cloudflare challenge, Akamai, PerimeterX, Imperva).
   (function(){ var ab=[];
