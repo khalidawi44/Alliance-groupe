@@ -52,8 +52,8 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-30a</span></h1>
-  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-30a</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Étape VPN exhaustive sur Kali</b> (chemin par défaut ~/Downloads/client.ovpn, auth YesWeHack = login/mot de passe du compte ; nom de programme nettoyé). + <b>Rappel des règles du programme en tête de CHAQUE route</b> (périmètre, hors-scope, interdits, VPN, User-Agent, débit) reconstruit depuis les règles collées. + <b>tests autorisés/qualifiants</b> listés dans le rappel, et <b>une étape dont le type est interdit/non qualifiant est grisée et sautée</b> automatiquement. + <b>étape VPN qui retrouve le fichier .ovpn toute seule</b> (root ou kali). + <b>chaque étape dit clairement QUOI coller</b> (consigne + case qui précise le résultat attendu ; l'étape VPN demande les 2 lignes tun0 + IP) + <b>User-Agent du programme nettoyé</b> (plus de point ou guillemet parasite) + <b>analyse autonome des fichiers de surface</b> (extrait les chemins /front, API, sensibles + commande suivante prête) + <b>fin du spam 'IA indisponible'</b> + <b>etape ③ : trouve les JS sur l'accueil (src/href + chemins), les telecharge et extrait les routes d'API automatiquement</b> + <b>si bundles sans route d'API = l'outil dit que c'est une vitrine et de pivoter sur une vraie appli</b> + <b>détection des portails d'accès (Citrix NetScaler, Fortinet, Ivanti/Pulse, F5, Cisco) = cibles à forte valeur, avec empreinte de version et vérif CVE non destructive</b> (grep version resserré) + <b>interprète le résultat du test CVE</b> : fuite de config = faille confirmée, « Not a privileged User »/403 = refusé donc rien à rapporter (jamais de faille non prouvée) + <b>gère les erreurs de certificat TLS</b> (lit le cert = indices de noms internes, puis relance en -k pour continuer) + <b>CARTE DU SCOPE classée</b> : repère connexion/inscription/API/portail/WAF par cible et te dit PAR OÙ COMMENCER avec un <b>bouton « Lancer la route »</b> par cible (0 ressaisie) ; classe AUSSI les <b>sous-domaines découverts</b> (priorité aux noms compte/espace/portail/login) pour trouver la vraie appli à compte où vivent les IDOR. (quoi ouvrir, commande exacte OpenVPN/WireGuard, vérif tunnel + IP, bon compte de test) ajoutée en tête de route quand le programme impose un VPN. <b>Pastilles de cibles colorées</b> (⚪ pas faite · 🟠 commencée · 🟢 terminée) + bouton « Marquer cette cible comme terminée ». <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
+  <h1>🥋 Mode MANUEL guidé — tu exécutes, tu apprends <span style="font-size:12px;font-weight:700;background:#1f2937;color:#f59e0b;padding:3px 8px;border-radius:6px;vertical-align:middle">v2026-12-30b</span></h1>
+  <p style="margin:4px 0 0;font-size:12px;color:#9aa0b0">Badge attendu : <b>v2026-12-30b</b> (SYNC GitHub + Ctrl+Maj+R si besoin). NOUVEAU : <b>bug corrigé</b> (le bug bounty ne recharge plus le dernier scan d'un site client) + <b>route bug bounty complète</b> (SQLi, RCE, XXE, SSTI, LFI, upload, logique métier, CSRF, XSS, cache... rangés du plus payant au moins payant ; badge 🟢 LIBRE = non trouvé par d'autres). <b>Étape VPN exhaustive sur Kali</b> (chemin par défaut ~/Downloads/client.ovpn, auth YesWeHack = login/mot de passe du compte ; nom de programme nettoyé). + <b>Rappel des règles du programme en tête de CHAQUE route</b> (périmètre, hors-scope, interdits, VPN, User-Agent, débit) reconstruit depuis les règles collées. + <b>tests autorisés/qualifiants</b> listés dans le rappel, et <b>une étape dont le type est interdit/non qualifiant est grisée et sautée</b> automatiquement. + <b>étape VPN qui retrouve le fichier .ovpn toute seule</b> (root ou kali). + <b>chaque étape dit clairement QUOI coller</b> (consigne + case qui précise le résultat attendu ; l'étape VPN demande les 2 lignes tun0 + IP) + <b>User-Agent du programme nettoyé</b> (plus de point ou guillemet parasite) + <b>analyse autonome des fichiers de surface</b> (extrait les chemins /front, API, sensibles + commande suivante prête) + <b>fin du spam 'IA indisponible'</b> + <b>etape ③ : trouve les JS sur l'accueil (src/href + chemins), les telecharge et extrait les routes d'API automatiquement</b> + <b>si bundles sans route d'API = l'outil dit que c'est une vitrine et de pivoter sur une vraie appli</b> + <b>détection des portails d'accès (Citrix NetScaler, Fortinet, Ivanti/Pulse, F5, Cisco) = cibles à forte valeur, avec empreinte de version et vérif CVE non destructive</b> (grep version resserré) + <b>interprète le résultat du test CVE</b> : fuite de config = faille confirmée, « Not a privileged User »/403 = refusé donc rien à rapporter (jamais de faille non prouvée) + <b>gère les erreurs de certificat TLS</b> (lit le cert = indices de noms internes, puis relance en -k pour continuer) + <b>CARTE DU SCOPE classée</b> : repère connexion/inscription/API/portail/WAF par cible et te dit PAR OÙ COMMENCER avec un <b>bouton « Lancer la route »</b> par cible (0 ressaisie) ; classe AUSSI les <b>sous-domaines découverts</b> (priorité aux noms compte/espace/portail/login) pour trouver la vraie appli à compte où vivent les IDOR. <b>Enchaînement auto des cibles</b> (fin d'une route = cible suivante) + <b>Veille exploits nuclei</b> (être le premier à tester les nouvelles CVE). (quoi ouvrir, commande exacte OpenVPN/WireGuard, vérif tunnel + IP, bon compte de test) ajoutée en tête de route quand le programme impose un VPN. <b>Pastilles de cibles colorées</b> (⚪ pas faite · 🟠 commencée · 🟢 terminée) + bouton « Marquer cette cible comme terminée ». <b>Séparation nette des 2 modes</b> — en <b>Bug Bounty</b>, tout ce qui est « client » (Espace Audit, historique des audits, demandes clients, rapport payant, enregistrement WordPress) est MASQUÉ ; en <b>Site client</b>, le bug bounty est masqué. Plus de « devsource » qui traîne en bug bounty. Avant : <b>Bug Bounty = colle les RÈGLES du programme</b> (texte brut FR/EN, plus besoin de JSON). L'outil comprend seul les cibles, le hors-périmètre, les interdits (DoS, scan auto, phishing...) et les exigences (<b>VPN obligatoire</b>, User-Agent imposé, débit max). Gère les deux cas : programme avec scope OU programme sans scope mais avec des règles (adresses précises). + <b>note /100 calculée depuis les failles réelles</b> (fin du 3/100 incohérent). Avant : <b>re-tester un site remplace l'ancien audit</b> (score + failles mis à jour tout seul, plus de 5/100 périmé) + bouton <b>🔄 Réinitialiser cette fiche</b>. Avant : choix du mode en haut (<b>Site client</b> cache le Bug Bounty) ; bouton <b>🚀 Lancer l'audit expert Kali</b> (crée le job depuis l'assistant) ; bouton <b>✅ Finaliser</b> = rapport client (QR + paiement) + <b>dossier d'apprentissage</b> clair téléchargé (données perso étoilées, le brut reste en local). CORRIGÉ : une étape enregistrée côté serveur mais absente en local (ex. le mot de passe) revient maintenant au refresh (fusion local+serveur par commande, plus jamais écrasée). La bannière verte indique les étapes « ✅ fait » remises + la mémoire (local / serveur).</p>
   <div style="background:#0b0d13;border:1px solid #2a2c4e;border-radius:10px;padding:12px 14px;margin:8px 0 4px">
     <div style="font-weight:800;color:#E6A93C;margin-bottom:4px">Comment ça marche — 3 étapes</div>
     <div style="font-size:13px;color:#c7cdda;line-height:1.7">
@@ -634,7 +634,8 @@ function loadScope(silent){
 		L.push('<b>Cibles autorisées</b> ('+s.in_scope.length+') — <span style="color:#9fe9b4">clique une cible, la route se génère avec VPN / User-Agent / débit déjà réglés</span>.'
 			+'<br><span style="font-size:11px;color:#9aa0b0">Avancement : <b style="color:#cbd5e1">⚪ pas faite</b> · <b style="color:#f3c17a">🟠 commencée</b> · <b style="color:#9fe9b4">🟢 terminée</b></span>'
 			+'<br><span id="bbTargets"></span>'
-			+'<br><button type="button" onclick="bbReconAll()" style="margin-top:5px;padding:6px 11px;border:0;border-radius:7px;background:#7a1fa2;color:#fff;cursor:pointer;font-weight:700">🚀 Préparer la reconnaissance de TOUT le scope (1 commande)</button>');
+			+'<br><button type="button" onclick="bbReconAll()" style="margin-top:5px;padding:6px 11px;border:0;border-radius:7px;background:#7a1fa2;color:#fff;cursor:pointer;font-weight:700">🚀 Préparer la reconnaissance de TOUT le scope (1 commande)</button>'
+			+' <button type="button" onclick="bbVeille()" style="margin-top:5px;padding:6px 11px;border:0;border-radius:7px;background:#0e7490;color:#fff;cursor:pointer;font-weight:700">🛰️ Veille exploits (être le premier)</button>');
 	}
 	else L.push('🎯 <b>Cibles :</b> <span style="color:#e6a93c">aucune cible précise détectée — pas de filtre de domaine, respecte les règles ci-dessous à la main.</span>');
 	if(s.out_scope&&s.out_scope.length) L.push('⛔ <b>Hors périmètre :</b> '+esc(s.out_scope.join(', ')));
@@ -688,6 +689,20 @@ function bbMarkDone(){
 	try{ bbRenderChips(); }catch(e){}
 	var btn=document.getElementById('bbDoneBtn'); if(btn) bbSyncDoneBtn();
 	try{ persistState(); }catch(e){}
+	if(o.done){ setTimeout(bbNextTarget, 200); } // enchaine automatiquement sur la cible suivante non faite
+}
+/* Passe a la CIBLE SUIVANTE non terminee (ordre = classement de la Carte du scope si dispo, sinon scope brut).
+   Permet d'enchainer les routes sans rien resaisir : fin d'une cible -> la suivante est generee. */
+function bbNextTarget(){
+	var cur=(typeof agStateRoot==='function')?agStateRoot():'';
+	var list=[];
+	try{ list=JSON.parse(localStorage.getItem('ag_bb_ranked')||'[]')||[]; }catch(e){}
+	if((!list||!list.length) && SCOPE && SCOPE.in_scope) list=SCOPE.in_scope.map(function(h){return (''+h).replace(/^\*\./,'');});
+	var next=null;
+	for(var i=0;i<list.length;i++){ var h=(''+list[i]).replace(/^\*\./,'').trim(); if(!h||h.indexOf('*')>=0) continue; if(bbRoot(h)===cur) continue; if(bbTargetStatus(h)!=='done'){ next=h; break; } }
+	if(!next){ alert('🎉 Toutes les cibles connues sont marquees terminees.\n\nRelance la Carte du scope pour en decouvrir d\'autres, ou ouvre la Veille exploits (etre le premier sur les nouvelles CVE).'); return; }
+	bbPick(next);
+	try{ var o=document.getElementById('out'); if(o) o.scrollIntoView({behavior:'smooth'}); }catch(e){}
 }
 function bbSyncDoneBtn(){
 	var btn=document.getElementById('bbDoneBtn'); if(!btn) return;
@@ -874,6 +889,38 @@ function bbReconAll(){
   document.getElementById('out').classList.remove('hidden');
   document.getElementById('out').scrollIntoView({behavior:'smooth'});
 }
+/* ===== VEILLE EXPLOITS (etre le PREMIER sur les nouvelles CVE) =====
+   Strategie : sur un programme dur ou meme les pros sont bloques, on gagne en etant le
+   premier a tester un exploit DES qu'il sort. Mecanisme concret = nuclei : ses modeles de
+   detection sortent tres vite a chaque nouvelle CVE. On met a jour les modeles puis on scanne
+   TOUT le scope (hotes precis + sous-domaines), en NON destructif, au debit autorise. */
+function bbVeille(){
+  if(!SCOPE||!SCOPE.in_scope||!SCOPE.in_scope.length){ alert('Charge d\'abord les regles du programme (avec des cibles autorisees).'); return; }
+  var UA=(SCOPE.user_agent)?SCOPE.user_agent:'BBC-AG-<ton-pseudo>';
+  var rps=parseInt(SCOPE.rate_limit_rps,10)||3; if(rps<1) rps=3;
+  var roots=[], hosts=[];
+  SCOPE.in_scope.forEach(function(h){ h=(''+h).trim(); if(!h) return; if(h.indexOf('*.')===0) roots.push(h.slice(2)); else hosts.push(h); });
+  var L=[];
+  if(SCOPE.vpn_required) L.push('# 🔒 Connecte-toi au VPN du programme AVANT de lancer (obligatoire).');
+  L.push('UA="'+UA+'"');
+  L.push('# 1) Modeles a jour = tu testes les NOUVELLES CVE des leur sortie (c\'est ca, etre le premier).');
+  L.push('nuclei -update-templates');
+  L.push('# 2) Construis la liste des cibles (hotes precis du scope'+(roots.length?' + sous-domaines decouverts':'')+').');
+  if(hosts.length) L.push('printf "%s\\n" '+hosts.map(function(h){return "'"+h+"'";}).join(' ')+' > cibles.txt');
+  else L.push(': > cibles.txt');
+  if(roots.length) L.push('command -v subfinder >/dev/null 2>&1 && subfinder -silent '+roots.map(function(r){return '-d '+r;}).join(' ')+' 2>/dev/null >> cibles.txt');
+  L.push('sort -u -o cibles.txt cibles.txt');
+  L.push('# 3) Detection NON destructive de toutes les CVE/expositions connues, au debit autorise.');
+  L.push('nuclei -l cibles.txt -H "User-Agent: $UA" -rl '+rps+' -severity low,medium,high,critical -tags cve,exposure,misconfig -o veille_$(date +%F).txt');
+  L.push('echo "===== DETECTIONS ====="; cat veille_$(date +%F).txt 2>/dev/null');
+  var cmd=L.join('\n');
+  var html='<div class="verdict ok" style="margin:0 0 10px">🛰️ <b>Veille exploits : etre le PREMIER</b>. Sur un programme ou meme les pros sont bloques, la faille se gagne a la <b>vitesse</b> : tester un exploit DES qu\'il sort, avant le correctif. <b>nuclei</b> le permet (ses modeles sortent tres vite a chaque CVE). User-Agent imposé et débit ('+rps+'/s) déjà inclus.'+(SCOPE.vpn_required?' 🔒 <b>VPN obligatoire</b> avant de lancer.':'')+'</div>';
+  html+='<div class="verdict warn" style="margin:0 0 10px;white-space:normal;line-height:1.5">🎯 <b>Routine « premier sur la CVE » (a lancer chaque jour)</b> :<br>1) <code>nuclei -update-templates</code> (nouveaux modeles = nouvelles CVE).<br>2) Relance le scan ci-dessous sur tout le scope.<br>3) Surveille aussi : la page <b>Updates/News du programme</b> sur YesWeHack (nouveau scope = terrain neuf), le depot <b>projectdiscovery/nuclei-templates</b> (GitHub), et les avis des editeurs presents dans ton scope (Citrix, Fortinet, Ivanti, F5, Cisco). Des qu\'une CVE tombe sur une techno que tu as reperee : tu es deja pret.</div>';
+  html+='<div class="step"><h3>🛰️ Scan veille (nuclei, 1 commande)</h3><pre><button class="copy" onclick="cp(\'veille\',this)">📋 Copier</button><code id="veille">'+esc(cmd)+'</code></pre><div class="exp"><b>➡️ Lance la commande, puis colle ici TOUTE la sortie (les lignes de detections) :</b><textarea class="res" id="res_veille" placeholder="Colle ici la sortie de nuclei…" style="margin-top:6px"></textarea><button class="mini" onclick="analyzeStep(\'veille\')">▶ Analyser les détections</button><div class="verdict" id="verd_veille"></div></div></div>';
+  document.getElementById('steps').innerHTML=html;
+  document.getElementById('out').classList.remove('hidden');
+  document.getElementById('out').scrollIntoView({behavior:'smooth'});
+}
 /* Étape VPN + compte de test : ajoutée EN TÊTE de route quand le programme impose un VPN.
    Chemin exhaustif sur Kali : quoi ouvrir, la commande exacte, la vérif, le bon compte. */
 function agVpnStep(T){
@@ -940,7 +987,7 @@ function genBugBounty(){
   if(SCOPE && SCOPE.vpn_required){ try{ steps.unshift(agVpnStep(T)); }catch(e){} }
   var warn=(UA.indexOf('<ton-pseudo>')>=0)?'<div class="verdict warn" style="margin:0 0 10px">⚠️ Ajoute <b>"user_agent"</b> dans ton scope (ex: <code>"user_agent":"BBC-YWH-Buggounty-Hakaliance"</code>) pour que les commandes portent l\'en-tête imposé par le programme.</div>':'';
   var html=warn+'<div class="verdict ok" style="margin:0 0 10px">🎯 <b>Route Bug Bounty</b> (app / API moderne) sur <b>'+esc(U)+'</b>. Commandes NON destructives, User-Agent <code>'+esc(UA)+'</code>, rythme lent. <b>Pas de scanner automatisé</b> (interdit par le programme). La route teste <b>TOUT</b>, rangé du plus payant au moins payant. Les badges <b>🟢 LIBRE</b> (lance d\'abord « 🔎 Trouver les manques ») = failles que personne n\'a encore trouvées sur ce programme : <b>vise celles-là en priorité</b>. Chaque étape : commande prête → tu colles la sortie → <b>Analyser</b> consigne la réponse au rapport (et ouvre la suite si une faille sort).</div>'+
-    '<div style="margin:0 0 10px"><button id="bbDoneBtn" class="mini" onclick="bbMarkDone()" style="background:#334155;color:#fff;border:0;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:700">✅ Marquer cette cible comme TERMINÉE</button> <span style="font-size:11px;color:#9aa0b0">la pastille de cette cible passera au vert dans la liste du scope</span></div>'+
+    '<div style="margin:0 0 10px"><button id="bbDoneBtn" class="mini" onclick="bbMarkDone()" style="background:#334155;color:#fff;border:0;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:700">✅ Marquer cette cible comme TERMINÉE</button> <button type="button" class="mini" onclick="bbNextTarget()" style="background:#166534;color:#fff;border:0;padding:6px 12px;border-radius:7px;cursor:pointer;font-weight:700;margin-left:6px">➡️ Cible suivante</button> <span style="font-size:11px;color:#9aa0b0">« Terminée » enchaîne tout seul sur la cible suivante non faite</span></div>'+
     '<div class="ph">🎯 Chasse Bug Bounty (tout testé, par priorité)</div>';
   // RAPPEL DES RÈGLES DU PROGRAMME : reconstruit à CHAQUE route depuis ce qui a été collé.
   if(SCOPE){
@@ -1695,6 +1742,7 @@ function scan(t){
     });
     if(!rows.length) return {cls:'warn',msg:'Je n\'ai pas reconnu de lignes « SCOPEMAP ». Relance la commande « Carte du scope » et colle toute sa sortie.',follow:[],report:null,unlock:null};
     rows.sort(function(a,b){return b.sc-a.sc;});
+    try{ localStorage.setItem('ag_bb_ranked', JSON.stringify(rows.map(function(r){return r.host;}))); }catch(e){}
     var best=rows[0];
     var icon=function(s){return s>=4?'🟢':(s>=1?'🟠':'🔴');};
     var list=rows.map(function(r){return icon(r.sc)+' <b>'+esc(r.host)+'</b> ('+esc(r.code)+(r.tags?(' '+esc(r.tags)):'')+')'+(r.why.length?(' : '+esc(r.why.join(', '))):'')+(r.title?(' · <span style="opacity:.7">'+esc(r.title)+'</span>'):'');}).join('<br>');
@@ -1706,6 +1754,26 @@ function scan(t){
     var picks=rows.filter(function(r){return r.sc>=1;}); if(!picks.length) picks=rows.slice(0,3);
     var btns=picks.map(function(r,ix){var bg=(ix===0?'#166534':'#22304a');return '<button type="button" onclick="bbPick(\''+esc(r.host).replace(/'/g,'')+'\')" style="margin:6px 8px 0 0;padding:7px 12px;border:0;border-radius:8px;background:'+bg+';color:#fff;cursor:pointer;font-weight:700;font-size:13px">▶ Lancer la route sur '+esc(r.host)+'</button>';}).join('');
     return {cls:(best.sc>=1?'ok':'warn'),msg:'Carte du scope classée. Commence par '+best.host+'.',html:'🗺️ <b>Carte du scope classée (du plus prometteur au moins prometteur) :</b><br>'+list+'<br><br>'+reco+'<div style="margin-top:8px">'+btns+'</div>',follow:[],report:null,unlock:null};
+  }
+  // ===== RESULTATS NUCLEI (veille exploits) : liste les detections, trie par gravite, guide la verif =====
+  if(/\]\s*\[(?:http|tcp|dns|ssl|javascript|headless|file|network|code|whois|websocket)\]\s*\[(?:critical|high|medium|low|info|unknown)\]/i.test(raw)){
+    var nf=[];
+    raw.split(/\n/).forEach(function(ln){
+      var m=ln.match(/\[([a-z0-9][\w.:-]*)\]\s*\[(?:http|tcp|dns|ssl|javascript|headless|file|network|code|whois|websocket)\]\s*\[(critical|high|medium|low|info|unknown)\]\s*(\S+)/i);
+      if(m) nf.push({id:m[1],sev:m[2].toLowerCase(),url:m[3]});
+    });
+    if(nf.length){
+      var sevRank={critical:4,high:3,medium:2,low:1,info:0,unknown:0};
+      nf.sort(function(a,b){return (sevRank[b.sev]||0)-(sevRank[a.sev]||0);});
+      var nrps=(SCOPE&&SCOPE.rate_limit_rps)||3;
+      var real=nf.filter(function(f){return f.sev==='critical'||f.sev==='high'||f.sev==='medium';});
+      var top=nf[0];
+      var li=nf.slice(0,25).map(function(f){var c=(f.sev==='critical'||f.sev==='high')?'🔴':(f.sev==='medium'?'🟠':'⚪');return c+' <b>'+esc(f.sev.toUpperCase())+'</b> <code>'+esc(f.id)+'</code> → '+esc(f.url);}).join('<br>');
+      if(real.length){
+        return {cls:'bad',msg:real.length+' détection(s) nuclei à creuser.',html:'🛰️ <b>'+real.length+' détection(s) nuclei à CREUSER</b> (medium et plus), de la plus grave à la moins :<br>'+li+'<br><br>⚠️ Une détection nuclei = une <b>PISTE</b>, pas une faille prouvée. Pour la plus grave (<code>'+esc(top.id)+'</code>) : vérifie-la <b>à la main, en lecture seule, sans rien casser</b> (données masquées), puis rapporte-la avec la preuve. <b>Ne rapporte JAMAIS une détection non vérifiée.</b>',follow:[{t:'Rejouer + comprendre la détection la plus grave ('+top.id+')',c:'UA="'+((SCOPE&&SCOPE.user_agent)||'$UA')+'"\nnuclei -id '+top.id+' -l cibles.txt -H "User-Agent: $UA" -rl '+nrps+' -v',e:'Relance SEULEMENT ce modèle en mode détaillé (-v) pour voir la requête et la réponse exactes. Reproduis ensuite la requête à la main avec curl pour CONFIRMER, en lecture seule, avant tout rapport.'}],report:null,unlock:null};
+      }
+      return {cls:'warn',msg:'nuclei : info/low seulement.',html:'🛰️ <b>nuclei n\'a trouvé que de l\'info / low</b> (rien d\'exploitable ici pour l\'instant) :<br>'+li+'<br><br>✅ Bon point à noter. Reviens demain : relance <code>nuclei -update-templates</code> puis le scan : les nouvelles CVE arrivent souvent d\'abord par de nouveaux modèles, et tu seras parmi les premiers à tester.',follow:[],report:null,unlock:null};
+    }
   }
   // ANTI-ROBOT / WAF : PRÉVENIR avant que le chasseur se fasse bannir (DataDome, Cloudflare challenge, Akamai, PerimeterX, Imperva).
   (function(){ var ab=[];
