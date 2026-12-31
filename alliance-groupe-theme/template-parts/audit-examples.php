@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 /* ── SÉCURITÉ : on pioche dans les VRAIS audits (Espace Audit), noms masqués ── */
 $ag_sec_ex = array();
+// Points du test qui relèvent du référencement, de l'accessibilité ou de la qualité, pas de la sécurité.
+$ag_ex_hors_secu = '/attribut alt|alternatives textuelles|balise <title>|titre h1|meta description|sitemap|robots\.txt|favicon|open graph|schema\.org|viewport|langue de la page|intitul[ée]s de liens|[ée]tiquettes des champs|zoom autoris|structure et rep[èe]res|site accessible/iu';
 if ( function_exists( 'ag_audit_hist_get' ) ) {
 	$H = ag_audit_hist_get();
 	if ( is_array( $H ) ) {
@@ -19,11 +21,21 @@ if ( function_exists( 'ag_audit_hist_get' ) ) {
 		foreach ( $H as $e ) {
 			$host = (string) ( $e['host'] ?? '' );
 			if ( ! $host || false !== stripos( $host, 'alliancegroupe' ) ) continue; // pas notre propre site
-			$pts = array();
+			/* Sous le titre « Sécurité », uniquement des points de sécurité (correctif du 31/12/2026).
+			   Le test relève aussi du référencement et de l'accessibilité (images sans texte
+			   alternatif, balise titre, plan du site) : affichés ici, ils faisaient passer un
+			   défaut de rédaction pour un résultat d'audit de sécurité. Les points mineurs
+			   (security.txt) passent après les autres. Un audit sans aucun point de sécurité
+			   n'est pas montré. */
+			$pts = array(); $pts_mineurs = array();
 			foreach ( ( $e['checks'] ?? array() ) as $c ) {
-				if ( 'ok' !== ( $c['status'] ?? '' ) && ! empty( $c['name'] ) ) $pts[] = $c['name'];
+				if ( 'ok' === ( $c['status'] ?? '' ) || empty( $c['name'] ) ) continue;
+				$n = (string) $c['name'];
+				if ( preg_match( $ag_ex_hors_secu, $n ) ) continue;
+				if ( false !== stripos( $n, 'security.txt' ) ) { $pts_mineurs[] = $n; } else { $pts[] = $n; }
 			}
-			if ( empty( $pts ) ) continue; // on ne montre que des cas avec des points trouvés
+			$pts = array_merge( $pts, $pts_mineurs );
+			if ( empty( $pts ) ) continue; // on ne montre que des cas avec des points de sécurité trouvés
 			$tld    = ( false !== strpos( $host, '.' ) ) ? substr( strrchr( $host, '.' ), 1 ) : '';
 			$masked = '●●●●●●●' . ( $tld ? '.' . $tld : '' ); // nom de domaine MASQUÉ, extension gardée
 			$mode   = $e['mode'] ?? 'passive';
