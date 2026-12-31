@@ -12,6 +12,7 @@
                 <li><a href="<?php echo esc_url(home_url('/tester-mon-site')); ?>">Audit de sécurité</a></li>
                 <li><a href="<?php echo esc_url(home_url('/sites-express')); ?>">Création de site</a></li>
                 <li><a href="<?php echo esc_url(home_url('/maintenance')); ?>">Maintenance</a></li>
+                <li><a href="<?php echo esc_url(home_url('/site-pirate')); ?>">Site piraté&nbsp;?</a></li>
                 <li><a href="<?php echo esc_url(home_url('/templates-wordpress')); ?>">Templates métier</a></li>
                 <li><a href="<?php echo esc_url(home_url('/devis-instant')); ?>">Devis instantané&nbsp;</a></li>
                 <li><a href="<?php echo esc_url(home_url('/refais-mon-site')); ?>">Refais mon site&nbsp;</a></li>

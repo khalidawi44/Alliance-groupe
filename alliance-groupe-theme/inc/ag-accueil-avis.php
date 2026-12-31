@@ -17,8 +17,9 @@
  *  1. De vrais avis Google avec texte existent : on charge
  *     template-parts/temoignages.php (cartes, note, nombre d'avis).
  *  2. Aucun avis lisible : bloc sobre « Nos avis sont sur Google » avec deux
- *     liens (lire / laisser un avis). Ni note, ni nom, ni texte invente. Si
- *     l'API donne une vraie note, elle est montree.
+ *     liens (lire / laisser un avis). Ni note, ni nom, ni texte invente. La
+ *     vraie note est montree a partir de 5 avis. L'avis signe par le patron est
+ *     toujours ecarte (ag_geo_sans_patron, inc/ag-geo.php).
  *
  * Pour retrouver de VRAIS avis : wp-admin > Avis Google (cle Places + Place ID),
  * ou JSON manuel de vrais avis, puis « Vider le cache des avis ».
@@ -45,8 +46,8 @@ if ( ! function_exists( 'ag_accueil_avis_section' ) ) {
 		$done = true;
 
 		$g      = function_exists( 'ag_geo_google_data' ) ? (array) ag_geo_google_data() : array();
-		$rating = (float) ( $g['rating'] ?? 0 );
-		$total  = (int) ( $g['total'] ?? 0 );
+		// Note montrée seulement à partir de 5 avis (règle commune, inc/ag-geo.php).
+		list( $rating, $total ) = function_exists( 'ag_geo_note_publique' ) ? ag_geo_note_publique( $g ) : array( 0, 0 );
 
 		$has_text = false;
 		foreach ( (array) ( $g['reviews'] ?? array() ) as $rv ) {
@@ -83,7 +84,7 @@ if ( ! function_exists( 'ag_accueil_avis_section' ) ) {
 			</p>
 		<?php endif; ?>
 		<h2 class="ag-avis-fb__titre">Nos avis sont sur Google</h2>
-		<p class="ag-avis-fb__sub">Lisez ce que nos clients disent de nous, ou laissez le vôtre en moins d'une minute.</p>
+		<p class="ag-avis-fb__sub">Lisez-les sur notre fiche, ou laissez le vôtre en moins d'une minute.</p>
 		<div class="ag-avis-fb__btns">
 			<a class="ag-avis-fb__plein" href="<?php echo esc_url( $read ); ?>" target="_blank" rel="noopener">Lire les avis sur Google</a>
 			<?php if ( '' !== $write ) : ?>

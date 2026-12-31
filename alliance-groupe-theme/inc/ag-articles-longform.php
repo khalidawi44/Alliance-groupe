@@ -76,13 +76,13 @@ function ag_longform_bank() {
 
 	/* ───────────── NIS2 : PME concernée en 2026 ───────────── */
 	$bank['nis2-pme-concernee-2026'] = '
-<p>Vous entendez parler de « NIS2 » sans savoir si votre entreprise est concernée ? Vous n’êtes pas seul. Cette directive européenne sur la cybersécurité s’applique depuis sa transposition en droit français, et elle élargit fortement le nombre d’organisations visées. Voici, sans jargon, ce qu’une PME doit comprendre en 2026.</p>
+<p>Vous entendez parler de « NIS2 » sans savoir si votre entreprise est concernée ? Vous n’êtes pas seul. Cette directive européenne sur la cybersécurité est transposée en France par la loi n° 2026-1234 du 23 décembre 2026, publiée au Journal officiel le 24 décembre. Les décrets qui fixent le détail des obligations et le calendrier restent à paraître. NIS2 élargit fortement le nombre d’organisations visées. Voici, sans jargon, ce qu’une PME doit comprendre en 2026.</p>
 
 <h2>NIS2, c’est quoi exactement ?</h2>
 <p>NIS2 est une directive de l’Union européenne qui impose des mesures de cybersécurité et une obligation de déclaration des incidents à un large éventail d’entités. Objectif : relever le niveau de sécurité global face à la multiplication des cyberattaques, en ne laissant plus la sécurité au bon vouloir de chacun.</p>
 
 <h2>Ma PME est-elle concernée ?</h2>
-<p>NIS2 vise deux catégories — « entités essentielles » et « entités importantes » — dans de nombreux secteurs : énergie, santé, transports, eau, infrastructures numériques, administration, mais aussi la fabrication, l’agroalimentaire, la gestion des déchets, les services postaux ou la recherche. Le critère de taille compte (souvent à partir de 50 salariés ou 10 M€ de chiffre d’affaires), mais <strong>attention</strong> : même une petite structure peut être concernée si elle est un fournisseur critique d’une entité régulée.</p>
+<p>NIS2 vise deux catégories, les « entités essentielles » et les « entités importantes », dans de nombreux secteurs : énergie, santé, transports, eau, infrastructures numériques, administration, mais aussi la fabrication, l’agroalimentaire, la gestion des déchets, les services postaux ou la recherche. Le critère de taille compte (souvent à partir de 50 salariés ou 10 M€ de chiffre d’affaires), mais <strong>attention</strong> : même une petite structure peut être concernée si elle est un fournisseur critique d’une entité régulée.</p>
 <p>C’est le point clé pour les PME : <strong>l’effet chaîne d’approvisionnement</strong>. Si vous êtes sous-traitant, prestataire IT, ou fournisseur d’une grande entreprise soumise à NIS2, celle-ci vous imposera contractuellement des exigences de sécurité. Vous subissez alors NIS2 « par ricochet », même sans y être directement soumis.</p>
 
 <h2>Quelles obligations concrètes ?</h2>

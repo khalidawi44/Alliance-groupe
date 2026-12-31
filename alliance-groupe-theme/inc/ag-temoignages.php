@@ -3,7 +3,6 @@
  * AG Témoignages — avis clients SUR NOTRE site (en attendant la fiche Google).
  *  - Formulaire public (note 1-5 + texte) → enregistré en « à modérer » ;
  *  - affichage des témoignages approuvés ([ag_temoignages]) + note moyenne ;
- *  - schema JSON-LD Review/AggregateRating sur la page « avis-clients » ;
  *  - page admin ⭐ Témoignages (approuver / supprimer) + notif à la réception ;
  *  - page « avis-clients » auto-créée (idempotent).
  *
@@ -138,37 +137,8 @@ add_shortcode( 'ag_temoignages', function () {
 	return ob_get_clean();
 } );
 
-/* Schema Review + AggregateRating sur la page « avis-clients ». */
-add_action( 'wp_head', function () {
-	if ( ! is_page() ) return;
-	if ( 'avis-clients' !== get_post_field( 'post_name' ) ) return;
-	$list = ag_temoignages_approved();
-	if ( empty( $list ) ) return;
-	list( $avg, $n ) = ag_temoignages_avg();
-	$reviews = array();
-	foreach ( array_slice( $list, 0, 20 ) as $t ) {
-		$reviews[] = array(
-			'@type'         => 'Review',
-			'reviewRating'  => array( '@type' => 'Rating', 'ratingValue' => (string) ( $t['rating'] ?? 5 ), 'bestRating' => '5' ),
-			'author'        => array( '@type' => 'Person', 'name' => $t['name'] ?? 'Client' ),
-			'reviewBody'    => $t['text'] ?? '',
-		);
-	}
-	$data = array(
-		'@context'        => 'https://schema.org',
-		'@type'           => 'LocalBusiness',
-		'name'            => 'Alliance Groupe',
-		'url'             => home_url( '/' ),
-		'aggregateRating' => array(
-			'@type'       => 'AggregateRating',
-			'ratingValue' => (string) $avg,
-			'reviewCount' => (string) $n,
-			'bestRating'  => '5',
-		),
-		'review'          => $reviews,
-	);
-	echo "\n<script type=\"application/ld+json\">" . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
-}, 20 );
+/* Pas de schema Review / AggregateRating : Google interdit a une entreprise de baliser
+   les avis la concernant sur son propre site. Les avis restent affiches dans la page. */
 
 /* Page « avis-clients » auto-créée. */
 add_action( 'admin_init', function () {

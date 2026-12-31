@@ -24,7 +24,7 @@ get_header();
     <!-- Gains concrets -->
     <section class="ag-section ag-section--graphite">
         <div class="ag-container">
-            <span class="ag-tag ag-anim" data-anim="tag">Gains concrets</span>
+            <span class="ag-tag ag-anim" data-anim="tag">Concrètement</span>
             <h2 class="ag-section__title ag-anim" data-anim="title">Des résultats <em>mesurables</em></h2>
             <div class="ag-gains__grid">
                 <div class="ag-gain-card ag-anim" data-anim="gain">
@@ -33,14 +33,14 @@ get_header();
                     <div class="ag-gain-card__desc">Un rapport clair de ce qui expose votre site, sans jargon.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">18 000€</div>
-                    <div class="ag-gain-card__label">Économisés / an</div>
-                    <div class="ag-gain-card__desc">Vs. un commercial à temps plein avec charges sociales.</div>
+                    <div class="ag-gain-card__value">Dès 490 €</div>
+                    <div class="ag-gain-card__label">Prix affiché</div>
+                    <div class="ag-gain-card__desc">Packs à prix fixe, ou devis pour un projet sur mesure.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">1.2s</div>
-                    <div class="ag-gain-card__label">Temps de chargement</div>
-                    <div class="ag-gain-card__desc">Sites optimisés pour la vitesse et le SEO technique.</div>
+                    <div class="ag-gain-card__value">Mobile</div>
+                    <div class="ag-gain-card__label">D'abord</div>
+                    <div class="ag-gain-card__desc">Pages légères et mise en page pensée pour le téléphone.</div>
                 </div>
             </div>
         </div>

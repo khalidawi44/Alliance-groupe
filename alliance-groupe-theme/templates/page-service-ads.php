@@ -13,32 +13,32 @@ get_header();
         <div class="ag-hero__content">
             <span class="ag-tag ag-anim" data-anim="tag">Publicité Digitale</span>
             <h1 class="ag-hero__title">
-                <span class="ag-line">Des campagnes <em>rentables</em></span>
-                <span class="ag-line">dès le premier mois</span>
+                <span class="ag-line">Des campagnes <em>mesurées</em></span>
+                <span class="ag-line">du clic à la demande reçue</span>
             </h1>
-            <p class="ag-hero__sub">Google Ads, Meta Ads, LinkedIn Ads — un ROI mesurable et optimisé en continu.</p>
+            <p class="ag-hero__sub">Google Ads, Meta Ads, LinkedIn Ads : on branche le suivi avant de dépenser, puis on ajuste chaque semaine.</p>
         </div>
     </section>
 
     <section class="ag-section ag-section--graphite">
         <div class="ag-container">
-            <span class="ag-tag ag-anim" data-anim="tag">Gains concrets</span>
-            <h2 class="ag-section__title ag-anim" data-anim="title">La pub qui <em>rapporte</em></h2>
+            <span class="ag-tag ag-anim" data-anim="tag">Concrètement</span>
+            <h2 class="ag-section__title ag-anim" data-anim="title">Ce que vous <em>recevez</em></h2>
             <div class="ag-gains__grid">
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">x4.2</div>
-                    <div class="ag-gain-card__label">ROAS moyen</div>
-                    <div class="ag-gain-card__desc">Pour chaque euro investi, 4,20€ de retour en moyenne.</div>
+                    <div class="ag-gain-card__value">Chaque semaine</div>
+                    <div class="ag-gain-card__label">Un rapport clair</div>
+                    <div class="ag-gain-card__desc">Ce qui a été dépensé, ce que ça a rapporté en demandes, ce qu'on change.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">-35%</div>
-                    <div class="ag-gain-card__label">Coût par lead</div>
-                    <div class="ag-gain-card__desc">Optimisation continue pour réduire le coût d'acquisition.</div>
+                    <div class="ag-gain-card__value">À votre nom</div>
+                    <div class="ag-gain-card__label">Votre budget, votre compte</div>
+                    <div class="ag-gain-card__desc">Vous payez Google ou Meta directement. Les accès restent à vous.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">48h</div>
-                    <div class="ag-gain-card__label">Premiers résultats</div>
-                    <div class="ag-gain-card__desc">Contrairement au SEO, la pub génère des leads immédiatement.</div>
+                    <div class="ag-gain-card__value">Au mois</div>
+                    <div class="ag-gain-card__label">Sans engagement</div>
+                    <div class="ag-gain-card__desc">Vous arrêtez quand vous voulez.</div>
                 </div>
             </div>
         </div>
@@ -72,7 +72,7 @@ get_header();
                     <div class="ag-sdetail__feat"><strong>Google Ads</strong><span>Search + Display</span></div>
                     <div class="ag-sdetail__feat"><strong>Meta Ads</strong><span>FB + Instagram</span></div>
                     <div class="ag-sdetail__feat"><strong>A/B Testing</strong><span>Continu</span></div>
-                    <div class="ag-sdetail__feat"><strong>ROAS</strong><span>Optimisé</span></div>
+                    <div class="ag-sdetail__feat"><strong>Conversions</strong><span>Suivies</span></div>
                     <div class="ag-sdetail__feat"><strong>Reporting</strong><span>Hebdomadaire</span></div>
                 </div>
             </div>

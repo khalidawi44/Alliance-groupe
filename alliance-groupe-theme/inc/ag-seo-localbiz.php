@@ -9,8 +9,7 @@
  *     → cohérence partout (schema, footer, factures).
  *  2. JSON-LD ProfessionalService (Organization + LocalBusiness) émis
  *     sur l'accueil et la page contact, avec PostalAddress complète et
- *     aggregateRating UNIQUEMENT si une note Google RÉELLE existe
- *     (jamais de faux avis — réutilise ag_geo_google_data()).
+ *     sans aggregateRating (Google interdit la note de soi-même sur son site).
  *  3. Écran d'aide « Fiche Google / Ads » : checklist GBP + extensions
  *     Google Ads pour le look sponsorisé (modèle concurrent Drakkar).
  *
@@ -76,14 +75,14 @@ if ( ! function_exists( 'ag_seo_local_render' ) ) {
 		?>
 		<div class="wrap">
 			<h1>📍 SEO local &amp; Fiche Google</h1>
-			<p style="max-width:840px;color:#50575e;">Ces infos remplissent le <strong>schema LocalBusiness</strong> du site (accueil + contact) pour aider Google à te classer en local. La <strong>note Google</strong> n'est affichée que si elle est <strong>réelle</strong> (jamais de faux avis).</p>
+			<p style="max-width:840px;color:#50575e;">Ces infos remplissent le <strong>schema LocalBusiness</strong> du site (accueil + contact) pour aider Google à te classer en local. La <strong>note Google</strong> n'est pas mise dans ces données : Google interdit à une entreprise de baliser sa propre note sur son site.</p>
 
 			<div style="max-width:840px;margin:14px 0;padding:14px 18px;background:#fff;border:1px solid #ccd0d4;border-left:4px solid <?php echo ( ! empty( $gd['total'] ) ? '#46b450' : '#dba617' ); ?>;">
 				<strong>Note Google détectée :</strong>
 				<?php if ( ! empty( $gd['total'] ) ) : ?>
-					⭐ <?php echo esc_html( $gd['rating'] ); ?>/5 sur <?php echo (int) $gd['total']; ?> avis (réels, via l'API Places) → intégrés au schema. ✅
+					⭐ <?php echo esc_html( $gd['rating'] ); ?>/5 sur <?php echo (int) $gd['total']; ?> avis sur la fiche Google. Montrée sur le site à partir de 5 avis.
 				<?php else : ?>
-					aucune note récupérée. Renseigne <em>Place ID</em> + clé Places (Prospection → Chasse) et obtiens de <strong>vrais avis</strong>. En attendant, le schema est émis <strong>sans</strong> note (correct).
+					aucune note récupérée. Renseigne <em>Place ID</em> + clé Places (Prospection → Chasse) et obtiens de <strong>vrais avis</strong> de clients.
 				<?php endif; ?>
 			</div>
 
@@ -179,17 +178,7 @@ add_action( 'wp_head', function () {
 	if ( ! $gbp && function_exists( 'ag_geo_review_url' ) ) $gbp = ag_geo_review_url();
 	$ld['sameAs'] = array_values( array_filter( array( $gbp, 'https://www.youtube.com/@advisealliance2078' ) ) );
 
-	// aggregateRating : UNIQUEMENT si note Google réelle.
-	if ( function_exists( 'ag_geo_google_data' ) ) {
-		$gd = ag_geo_google_data();
-		if ( ! empty( $gd['total'] ) && ! empty( $gd['rating'] ) ) {
-			$ld['aggregateRating'] = array(
-				'@type'       => 'AggregateRating',
-				'ratingValue' => (string) $gd['rating'],
-				'reviewCount' => (string) $gd['total'],
-			);
-		}
-	}
+	// Pas de aggregateRating : Google interdit la note d'une entreprise balisée sur son propre site.
 
 	echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
 }, 12 );

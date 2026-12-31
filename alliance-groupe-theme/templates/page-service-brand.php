@@ -22,23 +22,23 @@ get_header();
 
     <section class="ag-section ag-section--graphite">
         <div class="ag-container">
-            <span class="ag-tag ag-anim" data-anim="tag">Gains concrets</span>
-            <h2 class="ag-section__title ag-anim" data-anim="title">Le branding en <em>impact</em></h2>
+            <span class="ag-tag ag-anim" data-anim="tag">Concrètement</span>
+            <h2 class="ag-section__title ag-anim" data-anim="title">Ce que vous <em>recevez</em></h2>
             <div class="ag-gains__grid">
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">+80%</div>
-                    <div class="ag-gain-card__label">Reconnaissance</div>
-                    <div class="ag-gain-card__desc">Une marque cohérente est reconnue 80% plus vite.</div>
+                    <div class="ag-gain-card__value">3 pistes</div>
+                    <div class="ag-gain-card__label">Vraiment différentes</div>
+                    <div class="ag-gain-card__desc">Trois directions distinctes. Vous choisissez celle qui vous parle.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">x3</div>
-                    <div class="ag-gain-card__label">Confiance client</div>
-                    <div class="ag-gain-card__desc">Les clients font 3x plus confiance à une marque professionnelle.</div>
+                    <div class="ag-gain-card__value">4 à 6 semaines</div>
+                    <div class="ag-gain-card__label">Du brief aux fichiers</div>
+                    <div class="ag-gain-card__desc">Logo, couleurs, typographies, charte et modèles prêts à servir.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">+23%</div>
-                    <div class="ag-gain-card__label">Revenus</div>
-                    <div class="ag-gain-card__desc">Un branding cohérent augmente les revenus de 23% en moyenne.</div>
+                    <div class="ag-gain-card__value">100 %</div>
+                    <div class="ag-gain-card__label">À vous</div>
+                    <div class="ag-gain-card__desc">Les droits vous sont cédés à la livraison, sans redevance.</div>
                 </div>
             </div>
         </div>

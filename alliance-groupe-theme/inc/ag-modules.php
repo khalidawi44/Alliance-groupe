@@ -38,6 +38,7 @@ if ( ! function_exists( 'ag_modules_liste' ) ) {
 			'ag-sitemap-secours',
 			'ag-seo-meta-extra',
 			'ag-marque',
+			'ag-site-pirate',
 			'ag-robots-status',
 			'ag-delai-expert',
 			'ag-securite-boost',

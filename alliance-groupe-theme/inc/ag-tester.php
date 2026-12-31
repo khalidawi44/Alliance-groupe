@@ -1150,7 +1150,8 @@ if ( ! function_exists( 'ag_audit_hist_normalize' ) ) {
 		$rank  = array( 'passive' => 0, 'deep' => 1, 'expert' => 2 );
 		$hosts = array();
 		foreach ( $h as $k => $rec ) {
-			$ho = $rec['host'] ?? '';
+			// Même clé avec ou sans « www. » : les anciens audits se rangent avec le scan Kali.
+			$ho = ag_audit_canon_host( $rec['host'] ?? '' );
 			if ( '' !== $ho ) { $hosts[ $ho ][] = $k; }
 		}
 		foreach ( $hosts as $keys ) {

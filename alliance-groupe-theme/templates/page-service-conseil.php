@@ -22,7 +22,7 @@ get_header();
 
     <section class="ag-section ag-section--graphite">
         <div class="ag-container">
-            <span class="ag-tag ag-anim" data-anim="tag">Gains concrets</span>
+            <span class="ag-tag ag-anim" data-anim="tag">Concrètement</span>
             <h2 class="ag-section__title ag-anim" data-anim="title">Le conseil qui <em>fait la différence</em></h2>
             <div class="ag-gains__grid">
                 <div class="ag-gain-card ag-anim" data-anim="gain">
@@ -36,9 +36,9 @@ get_header();
                     <div class="ag-gain-card__desc">Plan d'action priorisé avec jalons et KPIs mesurables.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">+200%</div>
-                    <div class="ag-gain-card__label">ROI digital</div>
-                    <div class="ag-gain-card__desc">Optimisation des investissements digitaux existants.</div>
+                    <div class="ag-gain-card__value">Un seul</div>
+                    <div class="ag-gain-card__label">Interlocuteur</div>
+                    <div class="ag-gain-card__desc">La même personne analyse, conseille et suit la mise en place.</div>
                 </div>
             </div>
         </div>

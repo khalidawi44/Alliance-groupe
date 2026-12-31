@@ -184,7 +184,7 @@ function ag_journal_ia_render() {
 		<div class="agj-cta">
 			<h2>Vous aussi, un site piloté par l'IA</h2>
 			<p>On met cette même technologie au service de votre entreprise : un site sécurisé, référencé et amélioré en continu.</p>
-			<a href="<?php echo esc_url( home_url( '/creer-mon-site' ) ); ?>">Je veux mon site →</a>
+			<a href="<?php echo esc_url( home_url( '/sites-express' ) ); ?>">Je veux mon site →</a>
 		</div>
 	</div>
 	<?php

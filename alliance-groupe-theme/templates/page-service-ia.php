@@ -22,23 +22,23 @@ get_header();
 
     <section class="ag-section ag-section--graphite">
         <div class="ag-container">
-            <span class="ag-tag ag-anim" data-anim="tag">Gains concrets</span>
-            <h2 class="ag-section__title ag-anim" data-anim="title">L'IA en <em>chiffres</em></h2>
+            <span class="ag-tag ag-anim" data-anim="tag">Concrètement</span>
+            <h2 class="ag-section__title ag-anim" data-anim="title">Ce que vous <em>recevez</em></h2>
             <div class="ag-gains__grid">
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">-70%</div>
-                    <div class="ag-gain-card__label">Temps de réponse</div>
-                    <div class="ag-gain-card__desc">Chatbot IA disponible 24/7 pour qualifier vos prospects.</div>
+                    <div class="ag-gain-card__value">24 h/24</div>
+                    <div class="ag-gain-card__label">Un assistant qui répond</div>
+                    <div class="ag-gain-card__desc">Il accueille vos visiteurs, répond aux questions courantes et prend leurs coordonnées.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">15h</div>
-                    <div class="ag-gain-card__label">Gagnées / semaine</div>
-                    <div class="ag-gain-card__desc">Automatisation des tâches répétitives et du reporting.</div>
+                    <div class="ag-gain-card__value">Vos tâches</div>
+                    <div class="ag-gain-card__label">Automatisées une par une</div>
+                    <div class="ag-gain-card__desc">Relances, tri des demandes, rapports : on commence par celle qui vous prend le plus de temps.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">+45%</div>
-                    <div class="ag-gain-card__label">Taux de conversion</div>
-                    <div class="ag-gain-card__desc">Personnalisation IA de l'expérience utilisateur.</div>
+                    <div class="ag-gain-card__value">Vos outils</div>
+                    <div class="ag-gain-card__label">Reliés entre eux</div>
+                    <div class="ag-gain-card__desc">Agenda, messagerie, CRM : l'information n'est saisie qu'une fois.</div>
                 </div>
             </div>
         </div>

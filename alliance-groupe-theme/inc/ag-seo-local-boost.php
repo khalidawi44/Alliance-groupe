@@ -204,13 +204,13 @@ if ( ! function_exists( 'ag_lb_deepen_map' ) ) {
 		$h .= "<li><strong>Test d'intrusion et accompagnement NIS2 : sur devis</strong>, selon la taille de votre système d'information.</li>\n";
 		$h .= "</ul>\n";
 		$h .= "<p>Tout part du test gratuit : vous voyez votre note, puis vous décidez. <a href=\"" . $t_url . "\">Tester mon site gratuitement &rarr;</a></p>\n";
-		$h .= "<h2>NIS2 : la loi est votée, ce que cela change pour une PME</h2>\n";
-		$h .= "<p>La loi qui transpose la directive <strong>NIS2</strong> en France (résilience des infrastructures critiques et renforcement de la cybersécurité) a été <strong>adoptée définitivement par le Parlement le 15 décembre 2026</strong>. Elle vise plus de 18 000 entités dans 18 secteurs, dont l'énergie, la santé et les transports. Le détail des obligations et le calendrier seront fixés par décrets, et l'ANSSI a annoncé un temps d'adaptation.</p>\n";
+		$h .= "<h2>NIS2 : la loi est publiée, ce que cela change pour une PME</h2>\n";
+		$h .= "<p>La loi qui transpose la directive <strong>NIS2</strong> en France (résilience des infrastructures critiques et renforcement de la cybersécurité) (loi n° 2026-1234 du 23 décembre 2026) a été <strong>publiée au Journal officiel le 24 décembre 2026</strong>. Elle vise plus de 18 000 entités dans 18 secteurs, dont l'énergie, la santé et les transports. Le détail des obligations et le calendrier seront fixés par décrets, et l'ANSSI a annoncé un temps d'adaptation.</p>\n";
 		$h .= "<p>Une petite entreprise n'est en général pas visée directement. Elle est touchée autrement : une entité concernée doit s'assurer de la sécurité de ses fournisseurs. Si vous travaillez pour un hôpital, une collectivité, un industriel ou un acteur du numérique, attendez-vous à recevoir un <strong>questionnaire de sécurité</strong> et à devoir montrer ce que vous avez mis en place.</p>\n";
 		$h .= "<p>Ce que nous faisons : un état des lieux de ce qui est visible de l'extérieur, un plan de correction classé par priorité, puis le suivi dans le temps. Vous avez alors une réponse écrite à donner à votre client. <a href=\"" . $t_url . "\">Commencer par le test gratuit &rarr;</a></p>\n";
 		$h .= ag_lb_faq_html( array(
-			array( 'Ma PME est-elle concernée par NIS2 ?', "La loi adoptée le 15 décembre 2026 vise plus de 18 000 entités dans 18 secteurs. Les très petites entreprises n'en font en général pas partie, mais leurs clients concernés leur demanderont des garanties de sécurité. Le test gratuit vous dit en 1 minute où en est votre site." ),
-			array( 'La loi NIS2 est-elle déjà applicable ?', "Le Parlement l'a adoptée définitivement le 15 décembre 2026. Les décrets qui fixent le détail des obligations et les délais restent à paraître, et l'ANSSI a annoncé un temps d'adaptation. Il n'y a donc pas d'urgence artificielle, mais c'est le bon moment pour savoir où vous en êtes." ),
+			array( 'Ma PME est-elle concernée par NIS2 ?', "La loi publiée le 24 décembre 2026 vise plus de 18 000 entités dans 18 secteurs. Les très petites entreprises n'en font en général pas partie, mais leurs clients concernés leur demanderont des garanties de sécurité. Le test gratuit vous dit en 1 minute où en est votre site." ),
+			array( 'La loi NIS2 est-elle déjà applicable ?', "La loi est publiée au Journal officiel depuis le 24 décembre 2026. Les décrets qui fixent le détail des obligations et les délais restent à paraître, et l'ANSSI a annoncé un temps d'adaptation. Il n'y a donc pas d'urgence artificielle, mais c'est le bon moment pour savoir où vous en êtes." ),
 			array( 'Un test d\'intrusion est-il légal ?', "Oui, uniquement sur mandat écrit du propriétaire du système. Sans mandat, nous ne réalisons qu'une analyse publique non-intrusive de ce qui est déjà visible de l'extérieur." ),
 			array( 'Combien coûte un audit de sécurité ?', 'Le test public est gratuit. Le rapport complet ' . ( $p_rap ? 'coûte ' . $p_rap : 'est sur devis' ) . ', le Diagnostic Expert 24 h ' . ( $p_exp ? 'coûte ' . $p_exp : 'est sur devis' ) . ". Le test d'intrusion et l'accompagnement NIS2 passent par un devis, selon la taille de votre système d'information." ),
 			array( 'Sécurisez-vous aussi les sites que vous n\'avez pas créés ?', "Oui. Nous auditons et sécurisons des sites existants (WordPress ou autres), même réalisés par une autre agence." ),
@@ -272,10 +272,19 @@ if ( ! function_exists( 'ag_lb_pilier_fixes' ) ) {
 			'securite-informatique-pme-nantes' => array(
 				// Chiffre sans source remplacé par celui de l'ANSSI (docs/FILON.md).
 				'38 % des PME françaises ont déjà subi une cyberattaque.' => "Parmi les victimes de rançongiciel connues de l'ANSSI en 2024, 37 % sont des TPE, des PME ou des ETI.",
-				// « échéance 2026 » : fausse urgence, et la loi a été votée le 15/12/2026.
+				// « échéance 2026 » : fausse urgence, et la loi est parue au JO du 24/12/2026.
 				'<h2>NIS2 : êtes-vous concerné ? (échéance 2026)</h2>' => '<h2>NIS2 : êtes-vous concerné ?</h2>',
-				"La directive européenne <strong>NIS2</strong> élargit fortement le nombre d'entreprises devant prouver un niveau de cybersécurité minimal. Beaucoup de PME et de sous-traitants sont concernés sans le savoir, et les cyber-assureurs exigent désormais un audit récent." => "La loi qui transpose la directive européenne <strong>NIS2</strong> en France a été adoptée définitivement par le Parlement le 15 décembre 2026. Elle vise plus de 18 000 entités dans 18 secteurs (énergie, santé, transports...). Leurs fournisseurs et sous-traitants, même petits, devront montrer à leur tour ce qu'ils ont mis en place.",
+				"La directive européenne <strong>NIS2</strong> élargit fortement le nombre d'entreprises devant prouver un niveau de cybersécurité minimal. Beaucoup de PME et de sous-traitants sont concernés sans le savoir, et les cyber-assureurs exigent désormais un audit récent." => "La loi qui transpose la directive européenne <strong>NIS2</strong> en France (loi n° 2026-1234 du 23 décembre 2026) a été publiée au Journal officiel le 24 décembre 2026. Elle vise plus de 18 000 entités dans 18 secteurs (énergie, santé, transports...). Leurs fournisseurs et sous-traitants, même petits, devront montrer à leur tour ce qu'ils ont mis en place.",
 				'🔍 Tester la sécurité de mon site (gratuit)' => 'Tester la sécurité de mon site (gratuit)',
+			),
+			// Article déjà en base : la loi est publiée, mais ses décrets ne le sont pas.
+			'nis2-pme-concernee-2026' => array(
+				's’applique depuis sa transposition en droit français, et elle élargit fortement' => 'est transposée en France par la loi n° 2026-1234 du 23 décembre 2026, publiée au Journal officiel le 24 décembre. Les décrets qui fixent le détail des obligations et le calendrier restent à paraître. NIS2 élargit fortement',
+			),
+			// Article déjà en base : chiffre de résultat sans preuve retiré.
+			'seo-local-concurrents-volent-clients-google' => array(
+				'<p><strong>Résultat en 4 mois :</strong></p>' => '<p><strong>Ce qui est en place :</strong></p>',
+				'<li>Appels entrants : <strong>+250%</strong></li>' => '',
 			),
 			'creation-site-internet-saint-nazaire' => array(
 				'<strong>Site Express — 490 €</strong> · <strong>Site Pro — 890 €</strong> · <strong>Sur-mesure — 1 490 €</strong>' => '<strong>Essentiel : 490 €</strong> · <strong>Pro : 890 €</strong> · <strong>Boutique en ligne : 1 490 €</strong>',
@@ -289,7 +298,7 @@ if ( ! function_exists( 'ag_lb_pilier_fixes' ) ) {
 	}
 }
 add_filter( 'the_content', function ( $c ) {
-	if ( is_admin() || ! is_page() ) return $c;
+	if ( is_admin() || ! is_singular() ) return $c;
 	$slug  = (string) get_post_field( 'post_name', get_the_ID() );
 	$fixes = ag_lb_pilier_fixes();
 	if ( empty( $fixes[ $slug ] ) ) return $c;

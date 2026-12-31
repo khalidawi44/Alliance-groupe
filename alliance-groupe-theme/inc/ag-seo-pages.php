@@ -52,7 +52,7 @@ if ( ! function_exists( 'ag_seo_pages_defs' ) ) {
 					"<h1>Sécurité informatique pour PME à Nantes</h1>\n"
 					. "<p>Parmi les victimes de rançongiciel connues de l'ANSSI en 2024, 37 % sont des TPE, des PME ou des ETI. <strong>Alliance Groupe</strong> protège les TPE/PME de Nantes : audit de sécurité de votre site et de vos outils, mise en conformité RGPD, et accompagnement vers la directive <strong>NIS2</strong>.</p>\n"
 					. "<h2>NIS2 : êtes-vous concerné ?</h2>\n"
-					. "<p>La loi qui transpose la directive européenne <strong>NIS2</strong> en France a été adoptée définitivement par le Parlement le 15 décembre 2026. Elle vise plus de 18 000 entités dans 18 secteurs (énergie, santé, transports...). Leurs fournisseurs et sous-traitants, même petits, devront montrer à leur tour ce qu'ils ont mis en place.</p>\n"
+					. "<p>La loi qui transpose la directive européenne <strong>NIS2</strong> en France (loi n° 2026-1234 du 23 décembre 2026) a été publiée au Journal officiel le 24 décembre 2026. Les décrets qui fixent le détail des obligations restent à paraître. La loi vise plus de 18 000 entités dans 18 secteurs (énergie, santé, transports...). Leurs fournisseurs et sous-traitants, même petits, devront montrer à leur tour ce qu'ils ont mis en place.</p>\n"
 					. "<ul><li>Diagnostic de votre exposition</li><li>Plan de mise en conformité concret et priorisé</li><li>Sécurisation de votre site, vos formulaires et vos données</li></ul>\n"
 					. "<h2>Notre approche en 3 niveaux</h2>\n<ul>"
 					. "<li><strong>Test gratuit</strong> : analyse publique non-intrusive de votre site (score /100 + failles).</li>"

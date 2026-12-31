@@ -18,11 +18,12 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /**
  * Slugs de pages à sortir de l'index (utilitaires / internes / thank-you).
  * Ne PAS y mettre les pages légales : elles peuvent rester indexées.
+ * Ne PAS y remettre 'maintenance' : c'est la page de vente des abonnements 29/59/99 €.
  */
 function ag_noindex_slugs() {
 	return array(
 		// Comptes & authentification
-		'connexion', 'mot-de-passe', 'maintenance',
+		'connexion', 'mot-de-passe',
 		'mon-espace-client', 'espace-client', 'espace-client-app', 'espace-ambassadeur',
 		// Outils / apps internes
 		'prospection-mobile', 'ma-prospection', 'rapport', 'systeme-prospection',

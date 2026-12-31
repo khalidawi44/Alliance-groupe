@@ -13,8 +13,8 @@ get_header();
         <div class="ag-hero__content">
             <span class="ag-tag ag-anim" data-anim="tag">SEO</span>
             <h1 class="ag-hero__title">
-                <span class="ag-line">Dominez <em>Google</em></span>
-                <span class="ag-line">sans payer de publicité</span>
+                <span class="ag-line">Être trouvé <em>sur Google</em></span>
+                <span class="ag-line">par ceux qui vous cherchent</span>
             </h1>
             <p class="ag-hero__sub">Référencement naturel stratégique pour attirer un trafic qualifié et durable.</p>
         </div>
@@ -22,23 +22,23 @@ get_header();
 
     <section class="ag-section ag-section--graphite">
         <div class="ag-container">
-            <span class="ag-tag ag-anim" data-anim="tag">Gains concrets</span>
-            <h2 class="ag-section__title ag-anim" data-anim="title">Le SEO en <em>résultats</em></h2>
+            <span class="ag-tag ag-anim" data-anim="tag">Concrètement</span>
+            <h2 class="ag-section__title ag-anim" data-anim="title">Ce que vous <em>recevez</em></h2>
             <div class="ag-gains__grid">
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">Top 3</div>
-                    <div class="ag-gain-card__label">Positions Google</div>
-                    <div class="ag-gain-card__desc">Sur vos mots-clés stratégiques en 3 à 6 mois.</div>
+                    <div class="ag-gain-card__value">2 semaines</div>
+                    <div class="ag-gain-card__label">Audit complet</div>
+                    <div class="ag-gain-card__desc">Technique, contenu, concurrents : vous savez ce qui bloque et par quoi commencer.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">+250%</div>
-                    <div class="ag-gain-card__label">Trafic organique</div>
-                    <div class="ag-gain-card__desc">Augmentation moyenne du trafic sur 12 mois.</div>
+                    <div class="ag-gain-card__value">12 mois</div>
+                    <div class="ag-gain-card__label">Plan de contenu</div>
+                    <div class="ag-gain-card__desc">Une page par vraie recherche de vos clients, avec un calendrier.</div>
                 </div>
                 <div class="ag-gain-card ag-anim" data-anim="gain">
-                    <div class="ag-gain-card__value">0€</div>
-                    <div class="ag-gain-card__label">Coût par clic</div>
-                    <div class="ag-gain-card__desc">Le trafic organique est gratuit, à vie.</div>
+                    <div class="ag-gain-card__value">Chaque mois</div>
+                    <div class="ag-gain-card__label">Suivi des positions</div>
+                    <div class="ag-gain-card__desc">Vous voyez ce qui monte et ce qui descend. Personne ne peut garantir une place sur Google.</div>
                 </div>
             </div>
         </div>

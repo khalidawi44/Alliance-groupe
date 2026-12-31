@@ -47,6 +47,8 @@ add_action( 'template_redirect', function () {
 	echo "## Pages utiles\n";
 	echo "- Création de site internet à Nantes : {$home}creation-site-internet-nantes/\n";
 	echo "- Sécurité informatique PME / NIS2 : {$home}securite-informatique-pme-nantes/\n";
+	echo "- Site piraté, que faire : {$home}site-pirate/\n";
+	echo "- Maintenance de site, dès 29 € par mois : {$home}maintenance/\n";
 	echo "- Création de site à Saint-Nazaire : {$home}creation-site-internet-saint-nazaire/\n";
 	echo "- Comparatif / meilleure agence web à Nantes : {$home}meilleure-agence-web-nantes/\n";
 	echo "- Avis clients : {$home}avis-clients/\n";
@@ -174,11 +176,37 @@ if ( ! function_exists( 'ag_geo_place_id' ) ) {
 	}
 }
 
+/**
+ * Retire de la liste les avis signés par le patron : un avis de l'entreprise sur
+ * elle-même n'est pas un avis client (pratique commerciale trompeuse). Appliqué aussi
+ * à la sortie du cache, donc effet immédiat.
+ */
+if ( ! function_exists( 'ag_geo_sans_patron' ) ) {
+	function ag_geo_sans_patron( $data ) {
+		if ( empty( $data['reviews'] ) || ! is_array( $data['reviews'] ) ) return $data;
+		$data['reviews'] = array_values( array_filter( $data['reviews'], function ( $r ) {
+			return ! preg_match( '/\b(fabrice|fabrizio)\s+doucet\b|\bdoucet\s+(fabrice|fabrizio)\b/iu', (string) ( $r['author'] ?? '' ) );
+		} ) );
+		return $data;
+	}
+}
+
+/**
+ * Note montrée au public : seulement à partir de 5 avis, qu'elle soit bonne ou mauvaise.
+ * En dessous, une moyenne ne veut rien dire. Retourne array( note, nombre ) ou array( 0, 0 ).
+ */
+if ( ! function_exists( 'ag_geo_note_publique' ) ) {
+	function ag_geo_note_publique( $data ) {
+		$n = (int) ( $data['total'] ?? 0 );
+		return $n >= 5 ? array( (float) ( $data['rating'] ?? 0 ), $n ) : array( 0, 0 );
+	}
+}
+
 /** Données Google (note + nb d'avis + jusqu'à 5 avis), cache 6 h. Avis RÉELS uniquement. */
 if ( ! function_exists( 'ag_geo_google_data' ) ) {
 	function ag_geo_google_data() {
 		$cache = get_transient( 'ag_geo_gdata' );
-		if ( is_array( $cache ) ) return $cache;
+		if ( is_array( $cache ) ) return ag_geo_sans_patron( $cache );
 		$data = array( 'rating' => 0, 'total' => 0, 'reviews' => array(), 'url' => ag_geo_review_url() );
 		$key  = (string) get_option( 'ag_places_key', '' );
 		$pid  = ag_geo_place_id();
@@ -218,7 +246,7 @@ if ( ! function_exists( 'ag_geo_google_data' ) ) {
 			}
 		}
 		set_transient( 'ag_geo_gdata', $data, 6 * HOUR_IN_SECONDS );
-		return $data;
+		return ag_geo_sans_patron( $data );
 	}
 }
 
@@ -242,12 +270,13 @@ if ( ! function_exists( 'ag_geo_reviews_section' ) ) {
 		$d    = ag_geo_google_data();
 		$link = ag_geo_review_url() ?: ( $d['url'] ?? '' ); // option, sinon URL réelle Google (Places)
 
-		$rating = $d['rating'] ? number_format_i18n( $d['rating'], 1 ) : '';
+		list( $note, $nb ) = ag_geo_note_publique( $d );
+		$rating = $note ? number_format_i18n( $note, 1 ) : '';
 		$badge  = '<div class="ag-rev-head">' . ag_geo_google_g()
 			. '<span class="ag-rev-g">Avis Google</span>'
 			. ( $rating ? '<span class="ag-rev-note">' . esc_html( $rating ) . '</span>' : '' )
-			. '<span class="ag-stars">' . esc_html( ag_geo_stars( $d['rating'] ?: 5 ) ) . '</span>'
-			. ( $d['total'] ? '<span class="ag-rev-count">(' . (int) $d['total'] . ' avis)</span>' : '' )
+			. ( $note ? '<span class="ag-stars">' . esc_html( ag_geo_stars( $note ) ) . '</span>' : '' )
+			. ( $nb ? '<span class="ag-rev-count">(' . (int) $nb . ' avis)</span>' : '' )
 			. '</div>';
 
 		$cards = '';
@@ -269,7 +298,7 @@ if ( ! function_exists( 'ag_geo_reviews_section' ) ) {
 			}
 			$cards .= '</div>';
 		} else {
-			$cards .= '<p class="ag-rev-empty">Soyez le premier à partager votre expérience — ça nous aide énormément. 🙏</p>';
+			$cards .= '<p class="ag-rev-empty">Vous avez travaillé avec nous ? Votre avis nous aide beaucoup.</p>';
 		}
 
 		$cta = '';
@@ -280,7 +309,7 @@ if ( ! function_exists( 'ag_geo_reviews_section' ) ) {
 				. '</div>';
 		}
 		return '<section class="ag-reviews">'
-			. '<h2>Ils nous recommandent</h2>'
+			. ( empty( $d['reviews'] ) ? '<h2>Votre avis compte</h2>' : '<h2>Ils nous recommandent</h2>' )
 			. $badge . $cards . $cta
 			. '<p class="ag-rev-sub">Un projet ? <a href="' . esc_url( home_url( '/contact' ) ) . '">Demandez votre devis gratuit</a>.</p>'
 			. '</section>';
@@ -346,12 +375,6 @@ add_action( 'wp_head', function () {
 	$fiche = ag_geo_review_url() ?: ( $d['url'] ?? '' );
 	// sameAs : fiche Google + chaîne YouTube (aide Google à relier la marque à ses profils).
 	$ld['sameAs'] = array_values( array_filter( array( $fiche, 'https://www.youtube.com/@advisealliance2078' ) ) );
-	if ( ! empty( $d['total'] ) && ! empty( $d['rating'] ) ) {
-		$ld['aggregateRating'] = array(
-			'@type'       => 'AggregateRating',
-			'ratingValue' => (string) $d['rating'],
-			'reviewCount' => (string) $d['total'],
-		);
-	}
+	// Pas de aggregateRating : Google interdit la note d'une entreprise balisée sur son propre site.
 	echo '<script type="application/ld+json">' . wp_json_encode( $ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
 }, 13 );

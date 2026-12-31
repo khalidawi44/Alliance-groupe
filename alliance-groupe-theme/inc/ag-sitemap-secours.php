@@ -56,7 +56,7 @@ if ( ! function_exists( 'ag_sitemap_secours_servir' ) ) {
 		$exclues = array_merge(
 			function_exists( 'ag_noindex_slugs' ) ? ag_noindex_slugs() : array( 'merci-rdv', 'merci-achat' ),
 			array(
-				'le-voyage', 'boutique', 'stripe-checkout-result', 'prospection', 'programme-ambassadeur',
+				'le-voyage', 'boutique', 'rendez-vous', 'stripe-checkout-result', 'prospection', 'programme-ambassadeur',
 				// Doublons dont la page canonique est ailleurs : le plan ne liste que l'adresse canonique.
 				'bureau-marrakech', 'bureau-nantes', 'bureau-naples', 'pourquoi-alliance', 'guide-avocat', 'jeune-avocat'
 			)

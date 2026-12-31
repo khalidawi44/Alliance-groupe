@@ -27,7 +27,7 @@ if ( ! function_exists( 'ag_plan_poles' ) ) {
 	function ag_plan_poles() {
 		return array(
 			'Sécurité' => array(
-				'tester-mon-site', 'audit-securite', 'resilience-ransomware', 'audit-seo',
+				'tester-mon-site', 'audit-securite', 'resilience-ransomware', 'site-pirate', 'audit-seo',
 			),
 			'Création de site' => array(
 				'sites-express', 'sur-mesure', 'refais-mon-site', 'maintenance', 'realisations',

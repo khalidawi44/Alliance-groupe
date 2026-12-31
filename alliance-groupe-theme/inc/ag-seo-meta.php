@@ -46,7 +46,7 @@ function ag_seo_meta() {
 		),
 		'securite-informatique-pme-nantes' => array(
 			'title'   => 'Sécurité informatique PME à Nantes : audit et NIS2 | Alliance Groupe',
-			'desc'    => 'Audit de sécurité pour PME à Nantes : test gratuit en 1 minute, rapport complet, Diagnostic Expert sous 24 h. Loi NIS2 votée le 15 décembre 2026 : ce qui change.',
+			'desc'    => 'Audit de sécurité pour PME à Nantes : test gratuit en 1 minute, rapport complet, Diagnostic Expert sous 24 h. Loi NIS2 publiée le 24 décembre 2026 : ce qui change.',
 			'img_alt' => 'Sécurité informatique pour PME à Nantes, Alliance Groupe',
 		),
 		// ── Services ──────────────────────────────────────────────
@@ -62,12 +62,12 @@ function ag_seo_meta() {
 		),
 		'service-seo' => array(
 			'title'   => 'Agence SEO à Nantes — Référencement Google — Alliance Groupe',
-			'desc'    => 'Agence SEO à Nantes : audit complet, stratégie de référencement naturel, netlinking. Dominez Google en local et national. Audit SEO gratuit 30 min.',
+			'desc'    => 'Agence SEO à Nantes : audit complet, stratégie de référencement naturel, suivi mensuel des positions, en local et en national. Audit SEO gratuit 30 min.',
 			'img_alt' => 'Service SEO et référencement naturel Alliance Groupe',
 		),
 		'service-publicite' => array(
 			'title'   => 'Publicité Digitale Google Ads & Meta Ads — Alliance Groupe',
-			'desc'    => 'Campagnes Google Ads & Meta Ads optimisées pour le ROI : audit pub, lancement, tracking, optimisation continue. Alliance Groupe Nantes ☎ Audit gratuit.',
+			'desc'    => 'Campagnes Google Ads & Meta Ads suivies et mesurées : audit pub, lancement, tracking, optimisation continue. Alliance Groupe Nantes ☎ Audit gratuit.',
 			'img_alt' => 'Service publicité digitale Alliance Groupe',
 		),
 		'service-branding' => array(
@@ -333,17 +333,7 @@ add_action( 'wp_head', function () {
 		),
 	);
 
-	// aggregateRating : note Google REELLE uniquement (via le module geo, jamais de faux avis).
-	if ( function_exists( 'ag_geo_google_data' ) ) {
-		$gd = ag_geo_google_data();
-		if ( ! empty( $gd['total'] ) && ! empty( $gd['rating'] ) ) {
-			$lb['aggregateRating'] = array(
-				'@type'       => 'AggregateRating',
-				'ratingValue' => (string) $gd['rating'],
-				'reviewCount' => (string) $gd['total'],
-			);
-		}
-	}
+	// Pas de aggregateRating : Google interdit la note d'une entreprise balisee sur son propre site.
 	echo '<script type="application/ld+json">' . wp_json_encode( $lb, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . '</script>' . "\n";
 }, 6 );
 

@@ -1101,11 +1101,10 @@ function ag_articles() { return array(
 <li>Citations NAP cohérentes sur les annuaires</li>
 </ul>
 
-<p><strong>Résultat en 4 mois :</strong></p>
+<p><strong>Ce qui est en place :</strong></p>
 <ul>
 <li>Une page par prestation, chacune écrite pour une recherche précise</li>
 <li>Une fiche LocalBusiness balisée : adresse, zone, horaires, canal d\'urgence</li>
-<li>Appels entrants : <strong>+250%</strong></li>
 </ul>
 
 <h2>Les 5 actions SEO local à faire immédiatement</h2>

@@ -55,7 +55,7 @@ add_action( 'wp_footer', function () {
 		'wordpress-artisan', 'wordpress-coach', 'wordpress-barber',
 		'wordpress-association', 'wordpress-domicile',
 		// Filon securite et conformite : pages d'arrivee des mails de prospection.
-		'audit-securite', 'securite-informatique-pme-nantes', 'resilience-ransomware',
+		'audit-securite', 'securite-informatique-pme-nantes', 'resilience-ransomware', 'site-pirate',
 		'securite', 'conformite', 'audit-seo',
 		// Autres pages ou le visiteur choisit, paie ou vient de payer.
 		'creation-site-internet-nantes', 'services', 'merci-achat',

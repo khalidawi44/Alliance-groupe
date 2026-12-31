@@ -21,6 +21,7 @@ function ag_secu_cluster_liens() {
 		'securite-informatique-pme-nantes' => 'Sécurité informatique pour PME à Nantes',
 		'audit-securite'                   => 'Audit de sécurité de votre site à Nantes',
 		'tester-mon-site'                  => 'Tester la sécurité de mon site gratuitement',
+		'site-pirate'                      => 'Site piraté : que faire et qui appeler',
 		'resilience-ransomware'            => 'Test de résilience ransomware',
 		'nis2-pme-concernee-2026'          => 'NIS2 : votre PME est-elle concernée ?',
 		'ransomware-que-faire'             => 'Ransomware : que faire si on est touché ?',

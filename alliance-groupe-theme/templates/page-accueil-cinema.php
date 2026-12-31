@@ -775,7 +775,7 @@ document.documentElement.classList.add('js-cine');
           <span class="rz__meta">Photographie · Nantes</span>
           <h3>Anna Photo</h3>
           <p>Blog et portfolio pour une photographe portraitiste. Navigation fluide, mise en valeur des clichés, référencement travaillé article par article.</p>
-          <ul class="rz__pts"><li>+180 % de trafic</li><li>23 articles</li><li>Portfolio complet</li></ul>
+          <ul class="rz__pts"><li>Un texte par séance</li><li>23 articles</li><li>Portfolio complet</li></ul>
           <div class="rz__liens"><a href="https://annaphoto.eu/" target="_blank" rel="noopener">Voir le site ↗</a><a class="rz__avis" href="https://www.google.com/maps/search/?api=1&amp;query=Anna%20Photo%20photographe%20Nantes" target="_blank" rel="noopener">Avis Google ↗</a></div>
         </div>
       </article>
@@ -799,8 +799,7 @@ document.documentElement.classList.add('js-cine');
        « Avis Google vérifiés » : c'était de la preuve fabriquée.
        Une section absente vaut mieux qu'une section fausse. */
     $ag_g     = function_exists( 'ag_geo_google_data' ) ? ag_geo_google_data() : array();
-    $ag_note  = (float) ( $ag_g['rating'] ?? 0 );
-    $ag_total = (int) ( $ag_g['total'] ?? 0 );
+    list( $ag_note, $ag_total ) = function_exists( 'ag_geo_note_publique' ) ? ag_geo_note_publique( $ag_g ) : array( 0, 0 );
     $ag_url   = function_exists( 'ag_geo_review_url' ) ? ag_geo_review_url() : (string) ( $ag_g['url'] ?? '' );
     $ag_avis  = array();
     foreach ( (array) ( $ag_g['reviews'] ?? array() ) as $ag_rv ) {

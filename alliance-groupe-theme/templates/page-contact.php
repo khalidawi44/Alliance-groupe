@@ -99,6 +99,7 @@ get_header();
                                 <option value="branding">Branding</option>
                                 <option value="conseil">Conseil Stratégique</option>
                                 <option value="correction-audit">Correction de mon site après l'audit</option>
+                                <option value="site-pirate">Mon site est piraté</option>
                                 <option value="maintenance-serenite">Maintenance : formule Sérénité</option>
                                 <option value="maintenance-protection">Maintenance : formule Protection</option>
                                 <option value="maintenance-conformite">Maintenance : formule Conformité</option>
@@ -167,6 +168,11 @@ get_header();
                         var noms = { serenite: 'Sérénité', protection: 'Protection', conformite: 'Conformité' };
                         var offre = '';
                         try { offre = (new URLSearchParams(window.location.search).get('offre') || '').toLowerCase(); } catch (e) {}
+                        if (offre === 'site-pirate') {
+                            if (sel) { sel.value = 'site-pirate'; }
+                            if (msg && !msg.value) { msg.value = 'Bonjour, mon site est piraté.\nAdresse du site : \nCe que je vois : \nMon téléphone : '; }
+                            return;
+                        }
                         if (!noms[offre]) { return; }
                         if (sel) { sel.value = 'maintenance-' + offre; }
                         if (msg && !msg.value) {

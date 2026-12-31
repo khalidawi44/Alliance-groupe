@@ -680,7 +680,7 @@ add_action( 'template_redirect', function () {
 
     // ── Cas 2 : sitemap classique = urlset ──
     // Pages a NE PAS indexer
-    $excluded = array( 'merci-rdv', 'merci-achat' );
+    $excluded = array( 'merci-rdv', 'merci-achat', 'rendez-vous' );
 
     // Collecter toutes les pages publiees
     $pages = get_pages( array( 'post_status' => 'publish', 'sort_column' => 'post_modified', 'sort_order' => 'DESC' ) );
@@ -779,6 +779,7 @@ add_filter( 'theme_page_templates', function ( $templates ) {
     $templates['templates/page-contrat-client.php']  = 'Contrat Client';
     $templates['templates/page-systeme-prospection.php'] = 'Système de prospection';
     $templates['templates/page-maintenance.php']     = 'Maintenance & Sérénité';
+    $templates['templates/page-site-pirate.php']     = 'Site piraté';
     $templates['templates/page-tester.php']          = 'Tester mon site';
     $templates['templates/page-experience.php']      = 'Expérience immersive (Le Voyage)';
     $templates['templates/page-accueil-epuree.php']  = 'Accueil épurée (audit-first)';
