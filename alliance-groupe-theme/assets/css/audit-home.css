@@ -862,7 +862,8 @@ footer {
 
 
 /* ─── EMBLÈME 3D ────────────────────────────────
-   Le bouclier rendu sous Blender (blender/ag_bouclier_realiste.py).
+   Le blason de marbre noir et or (assets/images/securite/blason-marbre.webp).
+   Le bouclier tout en or est banni du site (Fabrice, 31/12/2026).
    Deux emplois : filigrane discret dans le hero, et ouverture du CTA final.
    Le filigrane disparait sous 1100px, au meme point de rupture que le
    dossier-stamp : en dessous, il n'y a plus la place, et deux elements
@@ -873,8 +874,8 @@ footer {
   position: absolute;
   right: 3%;
   top: 76px;
-  width: 360px;
-  max-width: 28vw;
+  width: 320px;
+  max-width: 25vw;
   height: auto;
   opacity: 0.40;
   z-index: 0;

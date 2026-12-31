@@ -52,8 +52,8 @@ $ag_prix_expert  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( '
 <!-- ─── HERO ─── -->
 <section class="hero">
   <img class="hero-embleme" aria-hidden="true"
-       src="<?php echo esc_url( $ag_dir . '/assets/images/securite/ag-bouclier-decoupe.png' ); ?>"
-       alt="" width="1080" height="1080" loading="eager" decoding="async">
+       src="<?php echo esc_url( $ag_dir . '/assets/images/securite/blason-marbre.webp' ); ?>"
+       alt="" width="734" height="925" loading="eager" decoding="async">
   <div class="container">
     <div class="hero-meta">Cabinet d'audit sécurité · Nantes</div>
     <h1>Votre site vous expose-t-il<br>à un <em>risque</em> ?</h1>

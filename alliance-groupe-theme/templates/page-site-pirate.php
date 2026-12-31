@@ -169,7 +169,7 @@ get_header();
 				<a href="tel:+33744829516" class="ag-btn-ghost">Appeler</a>
 			</div>
 			</div>
-			<img src="<?php echo esc_url( $ag_img . 'bouclier-700.webp' ); ?>" alt="" width="700" height="700" loading="lazy" decoding="async">
+			<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/images/securite/blason-marbre.webp' ); ?>" alt="" width="734" height="925" loading="lazy" decoding="async">
 		</div>
 	</section>
 
@@ -191,7 +191,7 @@ get_header();
 .ag-pirate__bandeau em{display:block;color:#F0CF74;font-style:normal}
 .ag-pirate__photo{display:none}
 .ag-pirate__fin{display:grid;gap:30px;align-items:center}
-.ag-pirate__fin img{width:min(240px,60%);height:auto;margin:0 auto}
+.ag-pirate__fin img{width:min(220px,56%);height:auto;margin:0 auto}
 .ag-pirate__h1{font-size:clamp(1.9rem,5.4vw,3.4rem);line-height:1.12;margin:16px 0 18px;max-width:17em;overflow-wrap:break-word}
 .ag-pirate__h1 em{display:block;color:#D4B45C;font-style:normal;white-space:normal}
 .ag-pirate__h2{font-size:clamp(1.5rem,3.8vw,2.4rem);line-height:1.25;margin:14px 0 20px}
@@ -218,7 +218,7 @@ get_header();
 .ag-pirate~.ag-secu-cluster-wrap{max-width:1200px!important}
 @media(max-width:600px){.ag-pirate{--plx:24px}.ag-pirate__btns a{width:100%}.ag-pirate__hero .ag-pirate__fond::after{background:linear-gradient(0deg,#08080c 0%,rgba(8,8,12,.78) 45%,rgba(8,8,12,.6) 100%)}}
 @media(min-width:601px) and (max-width:1024px){.ag-pirate{--plx:45px}}
-@media(min-width:601px){.ag-pirate__signes,.ag-pirate__etapes{grid-template-columns:repeat(2,1fr);gap:20px}.ag-pirate__faq{grid-template-columns:repeat(2,1fr)}.ag-pirate__fin{grid-template-columns:1.4fr 1fr}.ag-pirate__fin img{width:min(340px,100%)}}
+@media(min-width:601px){.ag-pirate__signes,.ag-pirate__etapes{grid-template-columns:repeat(2,1fr);gap:20px}.ag-pirate__faq{grid-template-columns:repeat(2,1fr)}.ag-pirate__fin{grid-template-columns:1.4fr 1fr}.ag-pirate__fin img{width:min(320px,100%)}}
 @media(min-width:1025px){.ag-pirate__h1 em{max-width:9em}.ag-pirate__hero .ag-pirate__fond img{left:auto;right:0;width:52%}.ag-pirate__hero .ag-pirate__fond::after{background:linear-gradient(90deg,#08080c 48.5%,rgba(8,8,12,.45) 66%,rgba(8,8,12,.15) 100%),linear-gradient(0deg,#08080c 0%,rgba(8,8,12,0) 30%)}.ag-pirate__signes{grid-template-columns:repeat(3,1fr)}.ag-pirate__duo{display:grid;grid-template-columns:1.35fr 1fr;gap:56px;align-items:stretch}.ag-pirate__photo{display:block;width:100%;height:100%;min-height:0;max-height:640px;object-fit:cover;border-radius:16px;border:1px solid rgba(212,180,92,.25)}}
 @media(prefers-reduced-motion:reduce){.ag-pirate__fond img{will-change:auto}}
 </style>

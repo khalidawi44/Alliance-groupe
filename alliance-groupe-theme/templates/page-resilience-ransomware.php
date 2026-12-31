@@ -46,8 +46,8 @@ $ag_dir = get_template_directory_uri();
 		</div>
 
 		<figure class="ranso-hero__img">
-			<img src="<?php echo esc_url( $ag_dir . '/assets/images/produits/pub-securite-ransomware.png' ); ?>"
-			     alt="Un bouclier d'or encaisse plusieurs tirs qui s'arrêtent net sur le métal"
+			<img src="<?php echo esc_url( $ag_dir . '/assets/images/securite/blason-marbre-scene.webp' ); ?>"
+			     alt="Un bouclier de marbre noir et d'or frappé d'un cadenas"
 			     width="1080" height="1080" loading="eager" decoding="async">
 			<figcaption>L'attaque est rejouée en laboratoire isolé. Ce qu'on mesure, c'est ce qui tient.</figcaption>
 		</figure>

@@ -55,13 +55,6 @@ echo [2/5] Ajout des fichiers...
 %GIT% add alliance-groupe-theme/assets/videos/embleme-securite-720.webm >> %L% 2>&1
 %GIT% add alliance-groupe-theme/assets/videos/embleme-securite-tuile.mp4 >> %L% 2>&1
 %GIT% add alliance-groupe-theme/assets/videos/embleme-securite-tuile.webm >> %L% 2>&1
-%GIT% add alliance-groupe-theme/assets/images/produits/pub-securite-audit.png >> %L% 2>&1
-%GIT% add alliance-groupe-theme/assets/images/produits/pub-securite-audit.jpg >> %L% 2>&1
-%GIT% add alliance-groupe-theme/assets/images/produits/pub-securite-ransomware.png >> %L% 2>&1
-%GIT% add alliance-groupe-theme/assets/images/produits/pub-securite-ransomware.jpg >> %L% 2>&1
-%GIT% add alliance-groupe-theme/assets/images/securite/ag-bouclier-realiste.png >> %L% 2>&1
-%GIT% add alliance-groupe-theme/assets/images/securite/ag-bouclier-realiste-alpha.png >> %L% 2>&1
-%GIT% add alliance-groupe-theme/assets/images/securite/ag-bouclier-decoupe.png >> %L% 2>&1
 %GIT% add blender/ag_allegorie_anim.py blender/ag_bouclier_realiste.py >> %L% 2>&1
 %GIT% add blender/ag_pub_securite.py blender/ag_pub_securite_v2.py >> %L% 2>&1
 %GIT% add blender/ag_embleme_securite.py blender/rendre_serveur.py >> %L% 2>&1
