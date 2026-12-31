@@ -388,10 +388,10 @@ html.ag-has-custom-cursor [role=button]{ cursor:none !important; }
 /* =====================================================================
    MAGNETIC BUTTONS — préparation (le JS applique le translate)
    ===================================================================== */
-.ag-btn-gold, .ag-btn-outline, [data-magnetic]{
-    will-change: transform;
-    display: inline-block;
-}
+.ag-btn-gold, .ag-btn-outline, [data-magnetic]{ will-change: transform; }
+/* Les boutons gardent le inline-flex de main.css : en inline-block, le libellé collait en haut. */
+.ag-btn-gold, .ag-btn-outline{ justify-content: center; text-align: center; }
+[data-magnetic]:not(.ag-btn-gold):not(.ag-btn-outline){ display: inline-block; }
 
 /* Désactive cursor custom sur touch */
 @media (hover: none) and (pointer: coarse){
@@ -1218,3 +1218,6 @@ html.ag-has-custom-cursor [role=button] { cursor:auto !important; }
 .ag-hero + section,
 .ag-hero + .ag-marquee,
 .ag-marquee + section { padding-top: clamp(32px, 6vh, 72px); }
+
+/* Titres animés mot par mot : place pour le bas des lettres g, j, p, q, y (sinon coupé). */
+.ag-rv-mask{ padding-bottom: .22em; margin-bottom: -.22em; }

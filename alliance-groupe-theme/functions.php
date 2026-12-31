@@ -1028,6 +1028,10 @@ add_action( 'wp_head', function () {
     $pub = trim( (string) apply_filters( 'ag_adsense_pub', get_option( 'ag_adsense_pub', 'ca-pub-4272988112057548' ) ) );
     if ( '' === $pub ) return;
     if ( 0 !== strpos( $pub, 'ca-pub-' ) ) $pub = 'ca-pub-' . preg_replace( '/[^0-9]/', '', $pub );
+    // Balise de propriété partout, publicité seulement sur les articles : sur les pages de vente,
+    // le script affichait la bulle « Confidentialité et cookies » de Google et pouvait montrer des concurrents.
+    echo '<meta name="google-adsense-account" content="' . esc_attr( $pub ) . '">' . "\n";
+    if ( ! apply_filters( 'ag_adsense_afficher', is_singular( 'post' ) ) ) return;
     echo '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . esc_attr( $pub ) . '" crossorigin="anonymous"></script>' . "\n";
 }, 2 );
 
