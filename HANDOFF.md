@@ -1,7 +1,7 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2026-12-31 — branche de travail : `claude/network-access-params-mwh0me` (tampon auto à chaque commit).
+> Dernière mise à jour : 2026-12-31 — branche de travail : `main` (tampon auto à chaque commit).
 
 > **🔴 CORRECTION (31/12) : aegis.io, bastion.io et rempart.io sont TOUS DÉJÀ PRIS** (serveurs de noms actifs vérifiés). La mention « tous libres en .io » écrite le 21/12 était FAUSSE. aegis.io est sur une plateforme de revente et une société française de sécurité s'appelle Aegis Civis. Ne rien acheter ni imprimer sous ce nom avant vérification INPI et choix de Fabrice.
 > **📊 RAPPORT SEO (31/12) : `docs/RAPPORT-SEO-2026-12-31.md`.** À corriger après accord de Fabrice : `/maintenance` en noindex, avis signé du patron sur l'accueil, chiffres non prouvés (pub et SEO), textes NIS2 (loi n° 2026-1234 publiée au JO du 24/12/2026, décrets attendus).
