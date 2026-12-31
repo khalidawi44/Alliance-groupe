@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide : mon assistant de test de securite (mode d'emploi)</title>
+<style>
+  :root{ --or:#e6a93c; --or2:#b4791f; --bg:#0f1420; --card:#161c2b; --txt:#e8ebf2; --mut:#9aa0b0; --ok:#16a34a; --bb:#7a1fa2; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px}
+  h1{font-size:28px;margin:0 0 4px;color:var(--or)}
+  h2{font-size:21px;margin:30px 0 8px;border-bottom:2px solid var(--or2);padding-bottom:5px}
+  h3{font-size:17px;margin:18px 0 4px;color:var(--or)}
+  p{margin:8px 0}
+  .lead{color:var(--mut);margin:0 0 10px}
+  .card{background:var(--card);border:1px solid #232a3b;border-radius:12px;padding:16px 18px;margin:12px 0}
+  .step{background:#11182a;border-left:4px solid var(--or);border-radius:8px;padding:10px 14px;margin:10px 0}
+  .step b.n{display:inline-block;background:var(--or);color:#1a1200;border-radius:50%;width:24px;height:24px;line-height:24px;text-align:center;font-weight:800;margin-right:6px}
+  .bb{border-left-color:var(--bb)}
+  code{background:#0b1322;border:1px solid #233;border-radius:5px;padding:1px 6px;color:#9fe9b4;font-size:14px}
+  pre{background:#0b1322;border:1px solid #233;border-radius:8px;padding:12px;overflow:auto;color:#cfe}
+  table{border-collapse:collapse;width:100%;margin:10px 0}
+  th,td{border:1px solid #2a3245;padding:8px 10px;text-align:left;vertical-align:top;font-size:14px}
+  th{background:#1b2336;color:var(--or)}
+  .pill{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;color:#fff}
+  .warn{background:#3a2410;border:1px solid #6b4310;border-radius:8px;padding:10px 14px;margin:10px 0}
+  .ok{background:#0e2a19;border:1px solid #1d6b3a;border-radius:8px;padding:10px 14px;margin:10px 0}
+  .noprint button{background:var(--or);color:#1a1200;border:0;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer}
+  .toc a{color:var(--or);text-decoration:none}
+  .toc li{margin:3px 0}
+  @media print{
+    body{background:#fff;color:#000;font-size:12px}
+    .wrap{max-width:100%}
+    .card,.step{background:#fff;border-color:#ccc}
+    h1,h3,th{color:#9a6b12}
+    code,pre{background:#f3f3f3;color:#064;border-color:#ccc}
+    .noprint{display:none}
+    h2{page-break-after:avoid}
+    .step,.card,table{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="noprint" style="text-align:right"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button></div>
+
+  <h1>Mon assistant de test de securite</h1>
+  <p class="lead">Mode d'emploi pour comprendre et me rappeler ce que je fais, etape par etape. Garde cette page, imprime-la en PDF, relis-la avant chaque mission.</p>
+
+  <div class="card toc">
+    <b>Sommaire</b>
+    <ol>
+      <li><a href="#cest-quoi">C'est quoi cet outil, et pourquoi</a></li>
+      <li><a href="#regles">Les 3 regles d'or (legal)</a></li>
+      <li><a href="#modes">Les 2 modes : Site client / Bug Bounty</a></li>
+      <li><a href="#client">Mode Site client : du scan au rapport paye</a></li>
+      <li><a href="#bb">Mode Bug Bounty : trouver une faille sur un programme</a></li>
+      <li><a href="#expert">Les outils experts du Bug Bounty</a></li>
+      <li><a href="#memo">Memo rapide (antiseche)</a></li>
+      <li><a href="#mots">Les mots qui font peur (explique simple)</a></li>
+    </ol>
+  </div>
+
+  <h2 id="cest-quoi">1. C'est quoi cet outil, et pourquoi</h2>
+  <div class="card">
+    <p>C'est un <b>assistant qui me guide</b> pendant un test de securite. Il ne pirate rien tout seul : il me dit <b>quoi taper</b>, <b>pourquoi</b>, et il <b>analyse la reponse a ma place</b> pour me dire si c'est une vraie faille ou non.</p>
+    <p>Deux usages :</p>
+    <ul>
+      <li><b>Site client</b> : j'audite le site d'un client qui m'a signe un mandat, je produis un rapport, le client paie.</li>
+      <li><b>Bug Bounty</b> : je cherche des failles sur un programme public (YesWeHack, etc.), et je suis paye par faille trouvee.</li>
+    </ul>
+    <p>Regle d'autonomie : <b>je ne dois jamais avoir besoin d'une autre IA pour comprendre une sortie</b>. L'outil tranche et me guide. Si je bloque, c'est l'outil qu'on ameliore.</p>
+    <p class="lead">Adresse de l'outil : <code>/wp-content/themes/alliance-groupe-theme/assets/tools/assistant-defi.html</code></p>
+  </div>
+
+  <h2 id="regles">2. Les 3 regles d'or (legal, jamais d'exception)</h2>
+  <div class="warn">
+    <p><b>1. Pas de mandat ou pas de programme = je ne touche a rien.</b> Tester sans autorisation ecrite est un delit (article 323-1 du Code penal : 3 ans et 100 000 euros). En Site client il faut un <b>mandat signe</b>. En Bug Bounty il faut rester <b>dans le perimetre (scope)</b> du programme.</p>
+    <p><b>2. Non destructif.</b> Je ne casse rien, je ne vide pas une base, je ne fais pas tomber un service. Une <b>preuve</b> suffit : un seul echantillon, masque.</p>
+    <p><b>3. Donnees reelles masquees.</b> Si je tombe sur des donnees de vraies personnes, je ne les copie pas. Je montre juste qu'on peut y acceder, avec un exemple caviarde.</p>
+  </div>
+
+  <h2 id="modes">3. Les 2 modes</h2>
+  <div class="card">
+    <p>En haut de l'outil, deux boutons :</p>
+    <p><span class="pill" style="background:#22304a">Site client (audit deja commence)</span> et <span class="pill" style="background:#7a1fa2">Bug Bounty (programme)</span>.</p>
+    <p>Choisir le bon mode est important : en Bug Bounty, l'outil <b>cache</b> les outils reserves a l'audit de site (scanner WordPress, nmap complet) parce qu'ils sont souvent <b>interdits</b> sur un programme. Chaque mode ne montre que ce qui est autorise.</p>
+  </div>
+
+  <h2 id="client">4. Mode Site client : du scan au rapport paye</h2>
+  <p class="lead">Objectif : auditer le site d'un client sous mandat, et sortir un rapport qu'il paie en ligne.</p>
+
+  <div class="step"><b class="n">1</b><b>Scan auto (passif), 2 minutes.</b> Dans WordPress, menu <b>Audit</b> : je tape l'URL, je lance l'audit auto. J'obtiens un score sur 100, un devis, et la liste des points faibles. C'est deja assez pour prospecter et vendre.</div>
+
+  <div class="step"><b class="n">2</b><b>Audit complet (actif), sous mandat.</b> Pour un vrai pentest paye : dans l'assistant, bloc <b>Passer a l'actif</b>, je remplis Client + Reference du mandat + je coche le mandat + profil <b>max</b>, puis <b>Creer le job</b>. Le job part dans une file d'attente cote site.</div>
+
+  <div class="step"><b class="n">3</b><b>Kali execute.</b> Sur ma machine Kali : <code>cd ~/pentest-local &amp;&amp; ./ag-runner.sh --once</code> (ou je laisse <code>./ag-runner.sh</code> tourner tout le temps, et je ne tape plus rien). Kali interroge le site, lance le scan en local, et renvoie la synthese tout seul. <b>Aucun port ouvert sur ma box</b> : c'est Kali qui sort, jamais qui recoit.</div>
+
+  <div class="step"><b class="n">4</b><b>Le rapport revient.</b> Dans le suivi, le job passe a <b>Termine</b>. Je choisis la version du rapport : <b>Leger</b>, <b>Approfondi</b> (client, langage clair), ou <b>Expert</b> (technique, avec CVSS et remediation). Un devis de remediation et un bouton de paiement PayPal sont ajoutes en bas.</div>
+
+  <div class="step"><b class="n">5</b><b>Archivage et livraison.</b> Le rapport brut va dans le coffre chiffre (<code>sudo ./coffre.sh</code>). Le rapport client (assaini, avec paiement) est un lien prive <code>/rapport/&lt;jeton&gt;</code> que j'envoie au client. Il paie en PayPal.</div>
+
+  <div class="ok"><b>Raccourci.</b> Si j'ai deja lance un scan Kali a la main (un fichier <code>.txt</code>), je peux le coller directement : section <b>Importer les resultats</b> de l'assistant, ou volet <b>J'ai deja fait un audit Kali</b> dans l'Espace Audit. L'outil remplit les failles et prepare le rapport.</div>
+
+  <h3>Les profils de scan (intensite)</h3>
+  <table>
+    <tr><th>Profil</th><th>Ce qu'il fait</th><th>Quand</th></tr>
+    <tr><td><b>light</b></td><td>Rapide et discret : reconnaissance, en-tetes, TLS leger.</td><td>Premier coup d'oeil.</td></tr>
+    <tr><td><b>normal</b></td><td>light + nmap + nikto + nuclei + wpscan.</td><td>Audit standard.</td></tr>
+    <tr><td><b>deep</b></td><td>normal + TLS complet + tous les modeles nuclei + scripts CVE nmap + fichiers sensibles + brute de contenu + DNS.</td><td>Pentest serieux, sous mandat.</td></tr>
+    <tr><td><b>max</b></td><td>deep + OSINT (theHarvester) + sous-domaines + sslyze + exploits connus + collecte maximale et preuves.</td><td>Le plus complet. Lent et bruyant : mandat obligatoire.</td></tr>
+  </table>
+  <div class="warn">deep et max peuvent faire <b>bloquer mon adresse IP</b> par l'hebergeur. Sur un hebergement mutualise, le mode <b>-M</b> saute nmap pour eviter de scanner le serveur partage.</div>
+
+  <h2 id="bb">5. Mode Bug Bounty : trouver une faille sur un programme</h2>
+  <p class="lead">Objectif : sur un programme public, trouver une faille vraie, unique, et la rapporter proprement pour etre paye.</p>
+
+  <div class="step bb"><b class="n">1</b><b>Je colle les regles du programme.</b> L'outil lit le perimetre (scope), le User-Agent impose, le debit autorise, et me dit <b>ce qui est dans le perimetre</b> et ce qui ne l'est pas. Bouton <b>Comprendre les regles</b>.</div>
+
+  <div class="step bb"><b class="n">2</b><b>La carte du scope me classe les cibles.</b> L'outil note chaque cible (une page de connexion ou d'inscription rapporte plus qu'une vitrine) et me dit <b>par quoi commencer</b>, avec un bouton pour lancer la route de chaque cible. Quand une cible est marquee <b>Terminee</b>, il enchaine tout seul sur la suivante.</div>
+
+  <div class="step bb"><b class="n">3</b><b>Je prepare la reconnaissance de tout le scope.</b> Bouton <b>Preparer la reconnaissance</b> : une seule commande qui liste les hotes precis et decouvre les sous-domaines, en respectant mon User-Agent et mon debit.</div>
+
+  <div class="step bb"><b class="n">4</b><b>Je cherche les manques.</b> Je colle l'historique public du programme (ce que les autres ont deja trouve). L'outil me dit quels types de failles sont <b>satures</b> (risque de doublon : XSS, IDOR) et lesquels sont <b>sous-signales</b> (la ou je dois chercher : contournement d'authentification, SSRF, injection SQL, execution de code).</div>
+
+  <div class="step bb"><b class="n">5</b><b>Je teste, l'outil analyse chaque sortie.</b> A chaque etape je colle la reponse, et l'outil tranche : vraie piste, faux positif, ou mur anti-robot a eviter.</div>
+
+  <div class="step bb"><b class="n">6</b><b>Je note tout dans le carnet et je genere le rapport.</b> Voir la section suivante.</div>
+
+  <div class="ok"><b>La strategie qui paie.</b> Meme les pros sont bloques sur les programmes durs. Mon avantage : <b>etre le premier a tester une nouvelle faille des qu'elle sort</b>. C'est le bouton <b>Veille exploits</b> (voir plus bas) et le rappel quotidien a 10h.</div>
+
+  <h2 id="expert">6. Les outils experts du Bug Bounty</h2>
+  <p class="lead">Six boutons, dans l'ordre d'une vraie mission.</p>
+  <table>
+    <tr><th>Bouton</th><th>A quoi il sert</th></tr>
+    <tr><td><span class="pill" style="background:#7a1fa2">Preparer la reconnaissance</span></td><td>Liste tous les hotes et sous-domaines du scope en une commande.</td></tr>
+    <tr><td><span class="pill" style="background:#0e7490">Veille exploits</span></td><td>Routine nuclei quotidienne pour detecter une nouvelle faille connue avant les autres. C'est mon avantage de vitesse.</td></tr>
+    <tr><td><span class="pill" style="background:#047857">Recon pro</span></td><td>En profondeur : httpx (technos + captures d'ecran de masse), katana et gau (toutes les URLs et parametres, meme l'historique), ffuf (contenu cache), arjun (parametres caches). Les URLs trouvees s'envoient d'un clic vers l'analyseur.</td></tr>
+    <tr><td><span class="pill" style="background:#b45309">Analyser une requete</span></td><td>Je colle une requete HTTP (depuis Burp ou le navigateur), l'outil fabrique les <b>variantes d'attaque pretes a copier</b> : contournement d'authentification, contournement 401/403, SSRF, injection SQL, traversee de dossier, modele cote serveur, CORS, redirection ouverte. Avec, a chaque fois, ce qu'un succes doit montrer.</td></tr>
+    <tr><td><span class="pill" style="background:#9333ea">OOB / interactsh</span></td><td>Pour les failles <b>aveugles</b> (sans reponse visible). Je mets mon domaine d'ecoute dans la charge ; si le serveur cible l'appelle, la faille est <b>prouvee</b>. Souvent les grosses primes.</td></tr>
+    <tr><td><span class="pill" style="background:#475569">Carnet de bord + rapport</span></td><td>Toutes mes pistes, sauvegardees dans le navigateur (elles survivent au rafraichissement). Je suis leur statut (a verifier, confirme, rapporte, paye, rejete), je genere un <b>rapport pret a envoyer</b>, et l'outil <b>verifie le risque de doublon</b> avant que j'envoie.</td></tr>
+  </table>
+
+  <h3>L'enchainement type d'une mission experte</h3>
+  <pre>VPN du programme connecte
+   -> Recon pro (trouve URLs + parametres + captures)
+   -> je clique une URL prometteuse (verte)
+   -> Analyser une requete (variantes pretes)
+   -> si parametre type SSRF : OOB / interactsh (preuve de faille aveugle)
+   -> chaque trouvaille va dans le Carnet
+   -> rapport genere + pre-check anti-doublon -> j'envoie</pre>
+
+  <h2 id="memo">7. Memo rapide (antiseche)</h2>
+  <div class="card">
+    <h3>Site client</h3>
+    <pre>WordPress -> Audit -> URL -> Lancer l'audit auto        (2 min, passif)
+Assistant -> Passer a l'actif -> mandat + profil max -> Creer le job
+Kali :  cd ~/pentest-local && ./ag-runner.sh --once
+Suivi -> Termine -> choisir Leger / Approfondi / Expert -> envoyer le lien de paiement</pre>
+    <h3>Bug Bounty</h3>
+    <pre>Coller les regles -> Comprendre les regles
+Carte du scope -> commencer par la cible la mieux classee
+Recon pro -> URL verte -> Analyser une requete -> (OOB si besoin)
+Tout noter dans le Carnet -> Rapport -> verifier le doublon -> envoyer
+Chaque matin 10h : Veille exploits (nuclei -update-templates puis scan)</pre>
+    <h3>Le reflexe a chaque sortie</h3>
+    <p>Je <b>colle la reponse</b> dans la case d'analyse et je laisse l'outil trancher. Je ne devine pas tout seul.</p>
+  </div>
+
+  <h2 id="mots">8. Les mots qui font peur (explique simple)</h2>
+  <table>
+    <tr><th>Mot</th><th>En clair</th></tr>
+    <tr><td>Scope (perimetre)</td><td>Ce que j'ai le droit de tester. Hors scope = interdit.</td></tr>
+    <tr><td>Passif / Actif</td><td>Passif = je regarde sans toucher. Actif = j'envoie des requetes de test (demande un mandat).</td></tr>
+    <tr><td>Reconnaissance (recon)</td><td>Dresser la carte de la cible : quels sites, quelles pages, quelles technos.</td></tr>
+    <tr><td>SSRF</td><td>Je force le serveur a aller chercher une adresse a ma place (souvent interne). Grave.</td></tr>
+    <tr><td>Injection SQL</td><td>Je parle a la base de donnees via un champ mal protege.</td></tr>
+    <tr><td>Contournement d'authentification</td><td>Acceder a une page protegee sans etre connecte comme il faut.</td></tr>
+    <tr><td>XSS</td><td>Faire executer mon code dans le navigateur d'un autre utilisateur.</td></tr>
+    <tr><td>Faille aveugle</td><td>La faille existe mais ne renvoie rien de visible. On la prouve avec un rappel sortant (OOB).</td></tr>
+    <tr><td>OOB / interactsh</td><td>Mon serveur d'ecoute. Si la cible l'appelle, c'est la preuve.</td></tr>
+    <tr><td>Doublon</td><td>Une faille deja signalee par un autre. Non payee. Je verifie avant d'envoyer.</td></tr>
+    <tr><td>N-day</td><td>Une faille connue tres recente. Mon avantage : la tester en premier (Veille).</td></tr>
+    <tr><td>nuclei</td><td>Un scanner qui teste une liste de failles connues. Mis a jour chaque jour.</td></tr>
+    <tr><td>Non destructif</td><td>Je prouve sans casser. Une preuve masquee suffit.</td></tr>
+  </table>
+
+  <p class="lead" style="margin-top:28px;text-align:center">Alliance Groupe. Document interne. A relire avant chaque mission.</p>
+
+</div>
+</body>
+</html>
