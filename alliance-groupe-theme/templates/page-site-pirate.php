@@ -11,12 +11,13 @@
  * nettoyage est sur devis, accepté avant de commencer.
  *
  * Valeurs par support (REGLES-CONCEPTION.md) :
- * - Mobile, jusqu'à 600 px : gouttière 20 px, 1 colonne, boutons pleine largeur, images 1000 px, parallaxe 24 px.
- * - Tablette, 601 à 1024 px : signes, étapes et questions sur 2 colonnes, parallaxe 45 px.
- * - PC, 1025 px et plus : signes sur 3 colonnes, gestes à côté d'une photo fixe, images 1920 px, parallaxe 80 px.
+ * - Mobile, jusqu'à 600 px : gouttière 20 px, 1 colonne, boutons pleine largeur, fonds fixes plein écran.
+ * - Tablette, 601 à 1024 px : signes, étapes et questions sur 2 colonnes, fonds fixes plein écran.
+ * - PC, 1025 px et plus : signes sur 3 colonnes, gestes à côté d'une photo fixe, hacker à droite du titre.
  * Toutes les sections partagent le même bord gauche.
- * Parallaxe : transform calculé avec requestAnimationFrame, seulement quand le bandeau est à
- * l'écran ; image fixe si le visiteur demande moins d'animations.
+ * Fonds fixes : l'image reste immobile à l'écran et la page glisse dessus (position:fixed découpée
+ * par clip-path, ce qui marche aussi sur iPhone, contrairement à background-attachment). Sans script.
+ * Si le visiteur demande moins d'animations, l'image défile avec la page.
  * Images : assets/images/site-pirate/ (versions allégées de assets/images/securite/).
  *
  * @package Alliance_Groupe_Theme
@@ -24,10 +25,10 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 $ag_img    = get_template_directory_uri() . '/assets/images/site-pirate/';
-/* Fond en parallaxe : décoratif, donc texte alternatif vide. */
+/* Fond fixe : décoratif, donc texte alternatif vide. */
 $ag_fond   = function ( $nom, $premier = false ) use ( $ag_img ) {
 	$u = esc_url( $ag_img . $nom );
-	echo '<div class="ag-pirate__fond" aria-hidden="true"><img data-ag-plx src="' . $u . '-1920.webp" srcset="' . $u . '-1000.webp 1000w, ' . $u . '-1920.webp 1920w" sizes="100vw" width="1920" height="1280" alt="" decoding="async" ' . ( $premier ? 'fetchpriority="high"' : 'loading="lazy"' ) . '></div>';
+	echo '<div class="ag-pirate__fond" aria-hidden="true"><img src="' . $u . '-1920.webp" srcset="' . $u . '-1000.webp 1000w, ' . $u . '-1920.webp 1920w" sizes="max(100vw,150vh)" width="1920" height="1280" alt="" decoding="async" ' . ( $premier ? 'fetchpriority="high"' : 'loading="lazy"' ) . '></div>';
 };
 $ag_test   = home_url( '/tester-mon-site' );
 $ag_maint  = home_url( '/maintenance' );
@@ -179,11 +180,10 @@ get_header();
 .ag-pirate .ag-section{padding:clamp(48px,7vw,88px) 0}
 .ag-pirate .ag-pirate__hero{padding-top:clamp(120px,14vw,170px)}
 .ag-pirate .ag-container{padding-left:20px;padding-right:20px}
-/* parallaxe : l'image est plus haute que son cadre, le script la fait glisser */
-.ag-pirate{--plx:80px}
+/* fonds fixes : l'image occupe tout l'écran, le cadre n'en montre que sa fenêtre */
 .ag-pirate__hero,.ag-pirate__bandeau{position:relative;overflow:hidden;isolation:isolate}
-.ag-pirate__fond{position:absolute;inset:0;z-index:-1;overflow:hidden;background:#08080c}
-.ag-pirate__fond img{position:absolute;left:0;top:calc(var(--plx) * -1);width:100%;height:calc(100% + var(--plx) * 2);max-width:none;object-fit:cover;object-position:50% 35%;will-change:transform}
+.ag-pirate__fond{position:absolute;inset:0;z-index:-1;clip-path:inset(0);background:#08080c}
+.ag-pirate__fond img{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;max-width:none;object-fit:cover;object-position:50% 50%}
 .ag-pirate__fond::after{content:"";position:absolute;inset:0;background:rgba(8,8,12,.62)}
 .ag-pirate__hero .ag-pirate__fond::after{background:linear-gradient(90deg,rgba(8,8,12,.94) 0%,rgba(8,8,12,.8) 45%,rgba(8,8,12,.3) 100%),linear-gradient(0deg,#08080c 0%,rgba(8,8,12,0) 30%)}
 .ag-pirate__bandeau{display:flex;align-items:center;min-height:clamp(260px,42vw,460px);padding:60px 0}
@@ -216,41 +216,9 @@ get_header();
 .ag-pirate a:focus-visible{outline:2px solid #EBD48F;outline-offset:4px}
 /* bloc de liens ajouté sous la page : même largeur que le reste */
 .ag-pirate~.ag-secu-cluster-wrap{max-width:1200px!important}
-@media(max-width:600px){.ag-pirate{--plx:24px}.ag-pirate__btns a{width:100%}.ag-pirate__hero .ag-pirate__fond::after{background:linear-gradient(0deg,#08080c 0%,rgba(8,8,12,.78) 45%,rgba(8,8,12,.6) 100%)}}
-@media(min-width:601px) and (max-width:1024px){.ag-pirate{--plx:45px}}
+@media(max-width:600px){.ag-pirate__btns a{width:100%}.ag-pirate__hero .ag-pirate__fond::after{background:linear-gradient(0deg,#08080c 0%,rgba(8,8,12,.78) 45%,rgba(8,8,12,.6) 100%)}}
 @media(min-width:601px){.ag-pirate__signes,.ag-pirate__etapes{grid-template-columns:repeat(2,1fr);gap:20px}.ag-pirate__faq{grid-template-columns:repeat(2,1fr)}.ag-pirate__fin{grid-template-columns:1.4fr 1fr}.ag-pirate__fin img{width:min(320px,100%)}}
 @media(min-width:1025px){.ag-pirate__h1 em{max-width:9em}.ag-pirate__hero .ag-pirate__fond img{left:auto;right:0;width:52%}.ag-pirate__hero .ag-pirate__fond::after{background:linear-gradient(90deg,#08080c 48.5%,rgba(8,8,12,.45) 66%,rgba(8,8,12,.15) 100%),linear-gradient(0deg,#08080c 0%,rgba(8,8,12,0) 30%)}.ag-pirate__signes{grid-template-columns:repeat(3,1fr)}.ag-pirate__duo{display:grid;grid-template-columns:1.35fr 1fr;gap:56px;align-items:stretch}.ag-pirate__photo{display:block;width:100%;height:100%;min-height:0;max-height:640px;object-fit:cover;border-radius:16px;border:1px solid rgba(212,180,92,.25)}}
-@media(prefers-reduced-motion:reduce){.ag-pirate__fond img{will-change:auto}}
+@media(prefers-reduced-motion:reduce){.ag-pirate__fond img{position:absolute;height:100%}}
 </style>
-<script>
-/* Parallaxe des fonds : ne tourne que pour les images à l'écran. */
-(function () {
-	var imgs = [].slice.call(document.querySelectorAll('.ag-pirate [data-ag-plx]'));
-	if (!imgs.length || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
-	var vus = [], prevu = false;
-	function pose() {
-		prevu = false;
-		var h = window.innerHeight;
-		vus.forEach(function (img) {
-			var r = img.parentNode.getBoundingClientRect();
-			var max = -parseFloat(getComputedStyle(img).top) || 0;
-			var t = (r.top + r.height / 2 - h / 2) / ((h + r.height) / 2);
-			t = Math.max(-1, Math.min(1, t));
-			img.style.transform = 'translate3d(0,' + (-t * max).toFixed(1) + 'px,0)';
-		});
-	}
-	function demande() { if (!prevu && vus.length) { prevu = true; requestAnimationFrame(pose); } }
-	var io = new IntersectionObserver(function (es) {
-		es.forEach(function (e) {
-			var img = e.target.querySelector('[data-ag-plx]'), i = vus.indexOf(img);
-			if (e.isIntersecting && i < 0) { vus.push(img); }
-			if (!e.isIntersecting && i >= 0) { vus.splice(i, 1); }
-		});
-		demande();
-	});
-	imgs.forEach(function (img) { io.observe(img.parentNode); });
-	window.addEventListener('scroll', demande, { passive: true });
-	window.addEventListener('resize', demande);
-})();
-</script>
 <?php get_footer(); ?>

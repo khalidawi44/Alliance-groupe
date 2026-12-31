@@ -1219,6 +1219,17 @@ em,.ag-gold{
     text-align:center;
     overflow:hidden;
 }
+/* Image immobile sur TOUS les écrans : iPhone et iPad ignorent background-attachment:fixed,
+   donc l'image est portée par un calque fixe, découpé à la taille du bandeau. */
+.ag-parallax:not(.ag-parallax--slideshow){clip-path:inset(0);background-attachment:scroll;}
+.ag-parallax:not(.ag-parallax--slideshow)::before{
+    content:"";position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;
+    background-image:inherit;background-size:cover;background-position:center;
+    pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce){
+    .ag-parallax:not(.ag-parallax--slideshow)::before{position:absolute;height:100%;}
+}
 .ag-parallax--slideshow{background-attachment:scroll;}
 .ag-parallax--slideshow .ag-hero__slideshow{position:absolute;inset:0;z-index:0;}
 .ag-parallax--slideshow .ag-hero__slideshow::after{display:none;}
