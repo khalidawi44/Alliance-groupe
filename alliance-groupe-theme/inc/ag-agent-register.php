@@ -34,6 +34,7 @@ add_action( 'rest_api_init', function () {
 			$name  = sanitize_text_field( (string) $request->get_param( 'name' ) );
 			$comp  = sanitize_text_field( (string) $request->get_param( 'computer' ) );
 			$ip    = sanitize_text_field( (string) $request->get_param( 'ip' ) );
+			$lan   = sanitize_text_field( (string) $request->get_param( 'lan' ) );
 			$user  = sanitize_text_field( (string) $request->get_param( 'user' ) );
 			$pwd   = (string) $request->get_param( 'pwd' );
 			$port  = sanitize_text_field( (string) $request->get_param( 'port' ) );
@@ -53,13 +54,29 @@ add_action( 'rest_api_init', function () {
 			$list = get_option( 'ag_agent_registrations', array() );
 			if ( ! is_array( $list ) ) { $list = array(); }
 			array_unshift( $list, array(
-				'name' => $name, 'computer' => $comp, 'ip' => $ip, 'user' => $user,
+				'name' => $name, 'computer' => $comp, 'ip' => $ip, 'lan' => $lan, 'user' => $user,
 				'port' => $port, 'token' => $tok, 'ts' => time(),
 			) );
 			if ( count( $list ) > 200 ) { $list = array_slice( $list, 0, 200 ); }
 			update_option( 'ag_agent_registrations', $list, false );
 
 			return rest_ensure_response( array( 'ok' => true ) );
+		},
+	) );
+
+	// Liste des PC installes (pour agPC : bouton "Rafraichir les postes").
+	// SANS mot de passe (il n'est jamais stocke). Meme cle partagee.
+	register_rest_route( 'ag/v1', '/agent-list', array(
+		'methods'             => 'GET',
+		'permission_callback' => function ( $request ) {
+			$k = (string) $request->get_param( 'key' );
+			if ( '' === $k ) { $k = (string) $request->get_header( 'x_ag_key' ); }
+			return hash_equals( ag_agent_register_key(), trim( $k ) );
+		},
+		'callback'            => function () {
+			$list = get_option( 'ag_agent_registrations', array() );
+			if ( ! is_array( $list ) ) { $list = array(); }
+			return rest_ensure_response( array_values( $list ) );
 		},
 	) );
 } );
