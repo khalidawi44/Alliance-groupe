@@ -2307,8 +2307,30 @@ if ( ! function_exists( 'ag_push_clients' ) ) {
 		return ag_tg_send( ag_tg_cfg( 'chan' ), $title . ( $body ? "\n\n" . $body : '' ) );
 	}
 }
+if ( ! function_exists( 'ag_push_acces' ) ) {
+	/**
+	 * Alerte ACCÈS CLIENT (fiche de connexion avec mot de passe) : SMS (ton tél)
+	 * + WhatsApp + canal Telegram DÉDIÉ "Accès" (ag_tg_chat_acces), SÉPARÉ du
+	 * canal des données d'audit. Repli sur le canal interne si "Accès" non réglé.
+	 */
+	function ag_push_acces( $title, $body = '' ) {
+		$text = $title . ( $body ? "\n\n" . $body : '' );
+		$sent = false;
+		if ( ag_sms( $text ) ) $sent = true;
+		$wa_phone = preg_replace( '/[^0-9]/', '', (string) get_option( 'ag_wa_phone', '' ) );
+		$wa_key   = trim( (string) get_option( 'ag_wa_apikey', '' ) );
+		if ( $wa_phone && $wa_key ) {
+			$resp = wp_remote_get( 'https://api.callmebot.com/whatsapp.php?phone=' . rawurlencode( $wa_phone ) . '&text=' . rawurlencode( $text ) . '&apikey=' . rawurlencode( $wa_key ), array( 'timeout' => 15 ) );
+			if ( ! is_wp_error( $resp ) ) $sent = true;
+		}
+		$acces = ag_tg_cfg( 'chat_acces' );
+		$dest  = '' !== $acces ? $acces : ag_tg_cfg( 'chat' );
+		if ( ag_tg_send( $dest, $text ) ) $sent = true;
+		return $sent;
+	}
+}
 add_action( 'admin_init', function () {
-	foreach ( array( 'ag_tg_token', 'ag_tg_chat', 'ag_tg_chan', 'ag_tg_chan_link', 'ag_tg_group_link', 'ag_wa_phone', 'ag_wa_apikey', 'ag_sms_free_user', 'ag_sms_free_key', 'ag_sms_webhook' ) as $opt ) {
+	foreach ( array( 'ag_tg_token', 'ag_tg_chat', 'ag_tg_chat_acces', 'ag_tg_chan', 'ag_tg_chan_link', 'ag_tg_group_link', 'ag_wa_phone', 'ag_wa_apikey', 'ag_sms_free_user', 'ag_sms_free_key', 'ag_sms_webhook' ) as $opt ) {
 		register_setting( 'ag_tg_cfg', $opt, array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field', 'default' => '' ) );
 	}
 } );
@@ -2409,7 +2431,8 @@ if ( ! function_exists( 'ag_notify_render' ) ) {
 					<tr><th scope="row"><label for="ag_wa_apikey">API key CallMeBot</label></th><td><input type="text" name="ag_wa_apikey" id="ag_wa_apikey" value="<?php echo esc_attr( get_option( 'ag_wa_apikey', '' ) ); ?>" class="regular-text" style="width:260px;"></td></tr>
 					<tr><th colspan="2" style="padding-bottom:0;"><span style="color:#D4B45C;">Telegram</span></th></tr>
 					<tr><th scope="row"><label for="ag_tg_token">Token du bot</label></th><td><input type="text" name="ag_tg_token" id="ag_tg_token" value="<?php echo esc_attr( ag_tg_cfg( 'token' ) ); ?>" class="regular-text" style="width:100%;max-width:520px;"></td></tr>
-					<tr><th scope="row"><label for="ag_tg_chat">🔒 Canal INTERNE (équipe) — Chat ID</label></th><td><input type="text" name="ag_tg_chat" id="ag_tg_chat" value="<?php echo esc_attr( ag_tg_cfg( 'chat' ) ); ?>" class="regular-text" style="width:260px;"><p class="description">Reçoit les alertes prospects / ventes / leads. Groupe d'équipe (ID négatif).</p></td></tr>
+					<tr><th scope="row"><label for="ag_tg_chat">🔒 Canal INTERNE (équipe) — Chat ID</label></th><td><input type="text" name="ag_tg_chat" id="ag_tg_chat" value="<?php echo esc_attr( ag_tg_cfg( 'chat' ) ); ?>" class="regular-text" style="width:260px;"><p class="description">Reçoit les alertes prospects / ventes / leads + les <strong>données d'audit</strong>. Groupe d'équipe (ID négatif).</p></td></tr>
+						<tr><th scope="row"><label for="ag_tg_chat_acces">🔑 Canal ACCÈS CLIENTS (mots de passe) - Chat ID</label></th><td><input type="text" name="ag_tg_chat_acces" id="ag_tg_chat_acces" value="<?php echo esc_attr( ag_tg_cfg( 'chat_acces' ) ); ?>" class="regular-text" style="width:260px;"><p class="description"><strong>Groupe SÉPARÉ et PRIVÉ</strong> pour les fiches de connexion des PC clients (identifiant + mot de passe + token). À garder à part des données d'audit. Vide = repli sur le canal interne.</p></td></tr>
 					<tr><th scope="row"><label for="ag_tg_group_link">Lien d'invitation du groupe ÉQUIPE</label></th><td><input type="url" name="ag_tg_group_link" id="ag_tg_group_link" value="<?php echo esc_attr( ag_tg_cfg( 'group_link' ) ); ?>" class="regular-text" style="width:360px;" placeholder="https://t.me/+xxxxx (lien d'invitation du groupe privé)"><p class="description">Envoyé aux nouveaux ambassadeurs pour qu'ils rejoignent le groupe interne.</p></td></tr>
 					<tr><th scope="row"><label for="ag_tg_chan">📣 Canal GÉNÉRAL (clients) — Chat ID</label></th><td><input type="text" name="ag_tg_chan" id="ag_tg_chan" value="<?php echo esc_attr( ag_tg_cfg( 'chan' ) ); ?>" class="regular-text" style="width:260px;"><p class="description">Pour diffuser des annonces aux clients (canal Telegram public, le bot doit en être admin).</p></td></tr>
 					<tr><th scope="row"><label for="ag_tg_chan_link">Lien d'invitation du canal clients</label></th><td><input type="url" name="ag_tg_chan_link" id="ag_tg_chan_link" value="<?php echo esc_attr( ag_tg_cfg( 'chan_link' ) ); ?>" class="regular-text" style="width:360px;" placeholder="https://t.me/ton_canal"><p class="description"><?php echo $active ? '✓ Notifications internes actives.' : 'Tout vide = pas de notif (les emails continuent).'; ?></p></td></tr>
