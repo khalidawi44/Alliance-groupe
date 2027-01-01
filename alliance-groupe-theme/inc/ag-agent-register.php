@@ -48,7 +48,10 @@ add_action( 'rest_api_init', function () {
 			       . "Mot de passe : " . $pwd . "\n"
 			       . "Controle en direct : port " . $port . " / token " . $tok . "\n\n"
 			       . "A saisir dans agPC pour te connecter.";
-			if ( function_exists( 'ag_push' ) ) { ag_push( $title, $body, true ); }
+			// Fiche d'acces (mot de passe) -> canal Telegram DEDIE "Acces clients",
+			// separe des donnees d'audit. Repli sur ag_push interne si indisponible.
+			if ( function_exists( 'ag_push_acces' ) ) { ag_push_acces( $title, $body ); }
+			elseif ( function_exists( 'ag_push' ) ) { ag_push( $title, $body, true ); }
 
 			// Historique SANS mot de passe (le mdp ne vit que dans la notif telephone).
 			$list = get_option( 'ag_agent_registrations', array() );
