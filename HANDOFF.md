@@ -1,7 +1,7 @@
 # HANDOFF — Alliance Groupe (site `alliancegroupe-inc.com`)
 
 > Document de reprise pour toute nouvelle session Claude (PC ou mobile via GitHub MCP).
-> Dernière mise à jour : 2027-01-01 — branche de travail : `main` (tampon auto à chaque commit).
+> Dernière mise à jour : 2027-01-02 — branche de travail : `claude/agpc-live-chiffre-1798843527` (tampon auto à chaque commit).
 
 > **🖥️ agPC — RAFRAÎCHIR LES POSTES + EXPLORATEUR DE FICHIERS (01/01, v1.1.7) :** Deux nouveautés. (A) **Bouton « 🔄 Rafraîchir les postes (PC installés) »** (section 1) : `Services/AgentDirectory.cs` interroge `GET /wp-json/ag/v1/agent-list` (cle `AGPC-REG-7731`) et ajoute au carnet tous les PC où l'installeur a tourné (Nom/IP/port/token auto ; le mot de passe n'est jamais stocke cote site → se colle une fois depuis le telephone). Cote WP : `inc/ag-agent-register.php` ajoute la route GET `agent-list` (meme cle, SANS mdp) + stocke `lan` (IP unique privilegiee). `install-agent.ps1` envoie maintenant `lan` (prefere 192.168.*). (B) **Section « 5 — Fichiers du client »** : naviguer les disques/dossiers du client, chercher un fichier (`*facture*.pdf`), l'ouvrir/le telecharger (copie dans `C:\AG-Clients\<client>\Fichiers-client`). `RemoteCommands.ListDir/ReadFileB64/SearchFiles` (sortie JSON via WinRM, telechargement base64 plafonne 25 Mo) + `Models.RemoteEntry` + commandes VM + ListView double-clic. Colonne gauche rendue defilable. **ACTION FABRICE : (1) SYNC GitHub (pour la route agent-list) ; (2) rebuild agPC `dotnet publish AgPcAudit -c Release -o C:\AG-Outils\agPC` ; (3) tester : Rafraîchir → le PC apparait ; section 5 → Lister C:\Users, Rechercher, Télécharger.** Tests WPF impossibles ici (Linux) : build + essai sur KHALIDAWI. Le reste ci-dessous (v1.1.6) reste valable.
 

@@ -9,6 +9,15 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+/* ── 0. CHARGEUR DE SECOURS des modules (2e filet anti-extinction). ──
+ *       Si functions.php est ecrase un jour et perd l'appel au chargeur,
+ *       ce second appel rallume quand meme toute la liste de inc/ag-modules.php.
+ *       require_once garantit qu'aucun module n'est charge deux fois. */
+$ag_modules_loader_file = get_stylesheet_directory() . '/inc/ag-modules.php';
+if ( file_exists( $ag_modules_loader_file ) ) {
+	require_once $ag_modules_loader_file;
+}
+
 /* ── 1. Prospects entrants (chat du site) ───────────────────────── */
 if ( ! function_exists( 'ag_lead_handler' ) ) {
 	function ag_lead_handler() {

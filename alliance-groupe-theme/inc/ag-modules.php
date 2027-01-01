@@ -87,6 +87,8 @@ if ( ! function_exists( 'ag_modules_liste' ) ) {
 			'ag-captures',
 			'ag-directeur',
 			'ag-commercial-admin',
+			// Agent d'audit : audite des prospects et prepare des brouillons a valider (aucun envoi auto).
+			'ag-audit-agent',
 			// Robot vocal : n'appelle que si sa clé, son numéro et son interrupteur sont en place.
 			'ag-voice-webhook',
 			// Meta (catalogue et pixel avec consentement).

@@ -10,6 +10,14 @@ if ( file_exists( $ag_import_file ) ) {
     require_once $ag_import_file;
 }
 
+// ── 1a0. CHARGEUR DE SECOURS des modules (anti-extinction, regle « toujours operationnel »).
+//         Rallume toute la liste de inc/ag-modules.php (chaine commerciale, site, outils).
+//         Double dans inc/ag-prospection.php : si l'un est ecrase, l'autre rallume tout.
+$ag_modules_loader_file = get_stylesheet_directory() . '/inc/ag-modules.php';
+if ( file_exists( $ag_modules_loader_file ) ) {
+    require_once $ag_modules_loader_file;
+}
+
 // ── 1b. Charger ag-stripe-admin.php (page Liens de paiement) ─────
 if ( is_admin() ) {
     $ag_stripe_admin_file = get_stylesheet_directory() . '/ag-stripe-admin.php';
