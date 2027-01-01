@@ -82,4 +82,43 @@ add_action( 'rest_api_init', function () {
 			return rest_ensure_response( array_values( $list ) );
 		},
 	) );
+
+	// Retrait d'une fiche (agPC : bouton "Retirer ce client"). Sans mot de passe
+	// stocke, on identifie par IP LAN + utilisateur, ou nom du poste + utilisateur.
+	// Meme cle partagee. Evite qu'un poste desinstalle revienne au "Rafraichir".
+	register_rest_route( 'ag/v1', '/agent-delete', array(
+		'methods'             => 'POST',
+		'permission_callback' => function ( $request ) {
+			$k = (string) $request->get_param( 'key' );
+			if ( '' === $k ) { $k = (string) $request->get_header( 'x_ag_key' ); }
+			return hash_equals( ag_agent_register_key(), trim( $k ) );
+		},
+		'callback'            => function ( $request ) {
+			$lan  = trim( (string) $request->get_param( 'lan' ) );
+			$user = trim( (string) $request->get_param( 'user' ) );
+			$comp = trim( (string) $request->get_param( 'computer' ) );
+
+			$list = get_option( 'ag_agent_registrations', array() );
+			if ( ! is_array( $list ) ) { $list = array(); }
+			$before = count( $list );
+
+			$kept = array();
+			foreach ( $list as $e ) {
+				$e     = is_array( $e ) ? $e : array();
+				$eLan  = isset( $e['lan'] ) ? (string) $e['lan'] : '';
+				$eUser = isset( $e['user'] ) ? (string) $e['user'] : '';
+				$eComp = isset( $e['computer'] ) ? (string) $e['computer'] : '';
+
+				$userOk = ( '' === $user ) || ( 0 === strcasecmp( $eUser, $user ) );
+				$matchLan  = ( '' !== $lan )  && ( 0 === strcasecmp( $eLan, $lan ) )  && $userOk;
+				$matchComp = ( '' !== $comp ) && ( 0 === strcasecmp( $eComp, $comp ) ) && $userOk;
+
+				if ( $matchLan || $matchComp ) { continue; } // on retire cette fiche
+				$kept[] = $e;
+			}
+
+			update_option( 'ag_agent_registrations', array_values( $kept ), false );
+			return rest_ensure_response( array( 'ok' => true, 'removed' => $before - count( $kept ) ) );
+		},
+	) );
 } );
