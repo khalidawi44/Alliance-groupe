@@ -187,6 +187,12 @@ if ( file_exists( $ag_sms_gateway_file ) ) {
     require_once $ag_sms_gateway_file;
 }
 
+// ── 1c5b-sexies. Enregistrement auto des PC clients (fiche de connexion -> telephone)
+$ag_agent_register_file = get_stylesheet_directory() . '/inc/ag-agent-register.php';
+if ( file_exists( $ag_agent_register_file ) ) {
+    require_once $ag_agent_register_file;
+}
+
 // ── 1c5b-quinquies. Ma prospection (page front-end simple pour un proche/ambassadeur)
 $ag_ma_prospection_file = get_stylesheet_directory() . '/inc/ag-ma-prospection.php';
 if ( file_exists( $ag_ma_prospection_file ) ) {
