@@ -1,0 +1,10 @@
+## .NET build artefacts
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+*.user
+.vs/
+
+## donnees clients (jamais versionne)
+connexions.json
