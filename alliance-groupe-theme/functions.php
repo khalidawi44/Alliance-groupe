@@ -253,6 +253,12 @@ if ( file_exists( $ag_audit_monitor_file ) ) {
     require_once $ag_audit_monitor_file;
 }
 
+// ── Agent audit (brouillons à valider : audite des prospects → rapport privé → message prêt)
+$ag_audit_agent_file = get_stylesheet_directory() . '/inc/ag-audit-agent.php';
+if ( file_exists( $ag_audit_agent_file ) ) {
+    require_once $ag_audit_agent_file;
+}
+
 // ── (restauré) Admin « 🚀 Application » — app mobile intégrée dans WordPress
 $ag_app_admin_file = get_stylesheet_directory() . '/inc/ag-app-admin.php';
 if ( file_exists( $ag_app_admin_file ) ) {
@@ -263,6 +269,35 @@ if ( file_exists( $ag_app_admin_file ) ) {
 $ag_tester_file = get_stylesheet_directory() . '/inc/ag-tester.php';
 if ( file_exists( $ag_tester_file ) ) {
     require_once $ag_tester_file;
+}
+
+// ── 1c5e-bis2. (restauré le 23/11) Tunnels sans appel : commande d'audit avec mandat signé
+//    (/?ag_mandat=1&tier=deep|expert) + rendez-vous site personnalisé (/?ag_rdv=1).
+//    Perdu lors de la fusion du début novembre, d'où des liens de commande morts.
+$ag_mandat_file = get_stylesheet_directory() . '/inc/ag-mandat.php';
+if ( file_exists( $ag_mandat_file ) ) {
+    require_once $ag_mandat_file;
+}
+
+// ── 1c12 à 1c18. (restaurés le 26/11, sur accord) CHAÎNE COMMERCIALE AUTONOME.
+//    Perdus à la fusion 9a7e274. Sans le pilote, ni le Gardien, ni l'analyste, ni Max,
+//    ni le rapport du soir ne tournent : ils sont tous lancés par ag_auto_tick().
+//    Ordre d'origine conservé : pilote, tunnel, A/B, scoreur, gardien, rapport du soir,
+//    community manager.
+foreach ( array( 'ag-autopilot', 'ag-funnel', 'ag-ab', 'ag-scoreur', 'ag-gardien', 'ag-rapport-soir', 'ag-cm' ) as $ag_chaine_mod ) {
+    $ag_chaine_file = get_stylesheet_directory() . '/inc/' . $ag_chaine_mod . '.php';
+    if ( file_exists( $ag_chaine_file ) ) {
+        require_once $ag_chaine_file;
+    }
+}
+unset( $ag_chaine_mod, $ag_chaine_file );
+
+// ── CHARGEUR DE SECOURS (26/11) : rallume TOUS les modules perdus à la fusion 9a7e274
+//    (liste complète dans inc/ag-modules.php). Appelé aussi depuis inc/ag-prospection.php :
+//    si ce functions.php est écrasé un jour, l'autre appel rallume tout. NE PAS RETIRER.
+$ag_modules_file = get_stylesheet_directory() . '/inc/ag-modules.php';
+if ( file_exists( $ag_modules_file ) ) {
+    require_once $ag_modules_file;
 }
 
 // ── 1c5e-ter. Pont « Audit approfondi » wp-admin ↔ Kali (file d'attente sécurisée)
@@ -615,6 +650,10 @@ add_filter( 'wp_robots', function ( $robots ) {
 // ── 3c. Custom XML sitemap (indépendant de Yoast / WP natif) ───
 // /sitemap.xml + /ag-sitemap.xml + /wp-sitemap.xml  →  urlset (toutes les URLs)
 // /sitemap_index.xml                                 →  sitemapindex (vrai format index)
+// Le sitemap MAISON est maître. Il fonctionnait ; Yoast s'est mis à détourner
+// /sitemap.xml vers /wp-sitemap.xml (404). On désactive le sitemap XML de Yoast
+// pour qu'il ne court-circuite plus nos URLs, et le thème sert un sitemap fiable.
+add_filter( 'wpseo_enable_xml_sitemap', '__return_false' );
 add_action( 'template_redirect', function () {
     $path = trim( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ), '/' );
     $allowed = array( 'sitemap.xml', 'sitemap_index.xml', 'wp-sitemap.xml', 'ag-sitemap.xml' );
@@ -647,7 +686,7 @@ add_action( 'template_redirect', function () {
 
     // ── Cas 2 : sitemap classique = urlset ──
     // Pages a NE PAS indexer
-    $excluded = array( 'merci-rdv', 'merci-achat' );
+    $excluded = array( 'merci-rdv', 'merci-achat', 'rendez-vous' );
 
     // Collecter toutes les pages publiees
     $pages = get_pages( array( 'post_status' => 'publish', 'sort_column' => 'post_modified', 'sort_order' => 'DESC' ) );
@@ -679,6 +718,17 @@ add_action( 'template_redirect', function () {
 
     echo '</urlset>';
     exit;
+} );
+
+// ── 3d. Redirection 301 : /boutique → /templates-wordpress ───
+// Le catalogue officiel est /templates-wordpress/. /boutique (auto-créée puis retirée)
+// répondait encore 200 = contenu dupliqué. On redirige en 301 pour garder le jus SEO.
+add_action( 'template_redirect', function () {
+    $path = trim( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ), '/' );
+    if ( 'boutique' === $path ) {
+        wp_redirect( home_url( '/templates-wordpress/' ), 301 );
+        exit;
+    }
 }, 0 ); // priority 0 = avant tout autre handler
 
 // Désactiver le sitemap natif WP (on gère tout nous-mêmes)
@@ -735,6 +785,7 @@ add_filter( 'theme_page_templates', function ( $templates ) {
     $templates['templates/page-contrat-client.php']  = 'Contrat Client';
     $templates['templates/page-systeme-prospection.php'] = 'Système de prospection';
     $templates['templates/page-maintenance.php']     = 'Maintenance & Sérénité';
+    $templates['templates/page-site-pirate.php']     = 'Site piraté';
     $templates['templates/page-tester.php']          = 'Tester mon site';
     $templates['templates/page-experience.php']      = 'Expérience immersive (Le Voyage)';
     $templates['templates/page-accueil-epuree.php']  = 'Accueil épurée (audit-first)';
@@ -833,8 +884,8 @@ add_filter( 'robots_txt', function ( $output, $public ) {
             $output .= "Allow: /\n";
         }
         $output .= "\n";
+        // On annonce le sitemap MAISON (urlset fiable, servi par le thème).
         $output .= "Sitemap: " . $home . "sitemap.xml\n";
-        $output .= "Sitemap: " . $home . "sitemap_index.xml\n";
     }
     return $output;
 }, 10, 2 );
@@ -857,6 +908,11 @@ add_action( 'publish_page', function () {
 //    Note : title + description peuvent etre overrides plus tot par inc/ag-seo-meta.php
 //    via le hook priority 1. Dans ce cas on n'emet PAS de doublon ici (skip via filter).
 add_action( 'wp_head', function () {
+    // Un plugin SEO (Yoast, Rank Math, SEOPress, AIOSEO) gère déjà title/meta/OG/Twitter.
+    // On ne redouble pas ses balises Open Graph : sinon og:type/og:url/twitter:card… en double.
+    // ag-seo-meta.php applique déjà le même garde-fou pour sa propre sortie.
+    if ( function_exists( 'ag_seo_plugin_active' ) && ag_seo_plugin_active() ) return;
+
     $has_override = apply_filters( 'ag_skip_legacy_meta_description', false );
 
     $title   = wp_get_document_title();
@@ -978,6 +1034,10 @@ add_action( 'wp_head', function () {
     $pub = trim( (string) apply_filters( 'ag_adsense_pub', get_option( 'ag_adsense_pub', 'ca-pub-4272988112057548' ) ) );
     if ( '' === $pub ) return;
     if ( 0 !== strpos( $pub, 'ca-pub-' ) ) $pub = 'ca-pub-' . preg_replace( '/[^0-9]/', '', $pub );
+    // Balise de propriété partout, publicité seulement sur les articles : sur les pages de vente,
+    // le script affichait la bulle « Confidentialité et cookies » de Google et pouvait montrer des concurrents.
+    echo '<meta name="google-adsense-account" content="' . esc_attr( $pub ) . '">' . "\n";
+    if ( ! apply_filters( 'ag_adsense_afficher', is_singular( 'post' ) ) ) return;
     echo '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' . esc_attr( $pub ) . '" crossorigin="anonymous"></script>' . "\n";
 }, 2 );
 
@@ -1336,10 +1396,20 @@ add_action( 'admin_post_ag_submit_brief', 'ag_submit_brief' );
 
 if ( ! function_exists( 'ag_submit_brief' ) ) {
     function ag_submit_brief() {
-        if ( ! isset( $_POST['ag_brief_nonce'] ) || ! wp_verify_nonce( $_POST['ag_brief_nonce'], 'ag_brief_nonce' ) ) {
-            wp_die( 'Nonce invalide.', 'Erreur', array( 'response' => 403 ) );
+        $retour = home_url( '/sites-express/' );
+        /* Champ invisible : seul un robot le remplit. */
+        if ( ! empty( $_POST['ag_confirm_x'] ) ) { wp_safe_redirect( $retour ); exit; }
+        /* Le jeton n'est plus bloquant : celui qui vient de payer remplit son brief
+           sur une page parfois servie depuis un cache, ou dans un onglet resté ouvert
+           le temps de rassembler ses textes. Il tombait sur une page blanche
+           « Nonce invalide » et perdait tout. La protection repose sur le champ
+           invisible et sur une limite par adresse IP. */
+        if ( function_exists( 'ag_form_ip_limit' ) && ag_form_ip_limit( 'brief', 6 ) ) {
+            wp_safe_redirect( $retour . '?paid=1&brief=limite#brief' ); exit;
         }
-        $pack     = sanitize_text_field(     $_POST['pack']     ?? '' );
+        $pack     = sanitize_key( $_POST['pack'] ?? '' );
+        if ( ! in_array( $pack, array( 'essentiel', 'pro', 'boutique' ), true ) ) $pack = '';
+        $retour_brief = $retour . '?paid=' . ( $pack ? $pack : '1' );
         $business = sanitize_text_field(     $_POST['business'] ?? '' );
         $name     = sanitize_text_field(     $_POST['name']     ?? '' );
         $email    = sanitize_email(          $_POST['email']    ?? '' );
@@ -1350,10 +1420,12 @@ if ( ! function_exists( 'ag_submit_brief' ) ) {
         $inspi    = sanitize_textarea_field( $_POST['inspiration'] ?? '' );
 
         if ( empty( $name ) || ! is_email( $email ) || empty( $business ) ) {
-            wp_die( 'Merci d\'indiquer ton nom, email et le nom de ton activité.', 'Champs manquants', array( 'response' => 400, 'back_link' => true ) );
+            /* Retour sur le formulaire avec un message lisible (la saisie est
+               gardée par le navigateur, voir le gabarit). */
+            wp_safe_redirect( $retour_brief . '&brief=champs#brief' ); exit;
         }
         if ( empty( $_POST['cgv'] ) ) {
-            wp_die( 'Tu dois accepter le contrat de prestation / les CGV pour continuer.', 'Contrat requis', array( 'response' => 400, 'back_link' => true ) );
+            wp_safe_redirect( $retour_brief . '&brief=contrat#brief' ); exit;
         }
         $pays = sanitize_text_field( wp_unslash( $_POST['pays'] ?? 'France' ) );
         if ( function_exists( 'ag_countries' ) && ! in_array( $pays, ag_countries(), true ) ) $pays = 'France';
@@ -1380,6 +1452,21 @@ if ( ! function_exists( 'ag_submit_brief' ) ) {
         $body .= "Secteur : $sector\nNom de domaine souhaité : $domain\n\n";
         $body .= "Contenu/textes :\n$content\n\nInspirations :\n$inspi\n\nDate : " . current_time( 'd/m/Y H:i' );
         wp_mail( 'contact@alliancegroupe-inc.com', 'Brief Site Express : ' . $business, $body );
+
+        /* La commande entre dans le CRM et l'alerte part sur le téléphone. */
+        $ag_pack_lib = $pack ? ' (' . ucfirst( $pack ) . ')' : '';
+        if ( function_exists( 'ag_prospect_upsert' ) ) {
+            ag_prospect_upsert( array(
+                'name'   => $business,
+                'email'  => $email,
+                'phone'  => $phone,
+                'source' => 'brief-site-express',
+                'notes'  => 'Brief Site Express' . $ag_pack_lib . ' envoyé par ' . $name . '. Vérifier le paiement PayPal.',
+            ), true );
+        }
+        if ( function_exists( 'ag_push' ) ) {
+            ag_push( 'Brief Site Express reçu', $business . $ag_pack_lib . ' : ' . $name . ( $phone ? ' ' . $phone : '' ) );
+        }
 
         $headers = array( 'Content-Type: text/plain; charset=UTF-8' );
         $c  = "Bonjour $name,\n\nMerci ! On a bien reçu le brief de ton site ($business).\n";
@@ -1529,7 +1616,7 @@ if ( ! function_exists( 'ag_sur_mesure_submit' ) ) {
         $body  = "Nouvelle demande de devis SUR-MESURE\n\n";
         $body .= "Nom : {$req['name']}\nEmail : {$req['email']}\nTél : {$req['phone']}\nEntreprise : {$req['business']}\nPays : {$req['pays']}\n\n";
         $body .= "Type : {$req['type']}\nStyle : {$req['style']}\nCouleurs : {$req['couleurs']}\nFonctionnalités : {$req['features']}\nPages : {$req['pages']}\nBudget : {$req['budget']}\nDélai : {$req['delai']}\n\nDescription :\n{$req['description']}\n\nDate : {$req['date']}";
-        wp_mail( apply_filters( 'ag_calendar_notify_email', 'advise.alliance.group@gmail.com' ), '✦ Devis sur-mesure : ' . $name . ' (' . $req['budget'] . ')', $body );
+        wp_mail( apply_filters( 'ag_calendar_notify_email', get_option( 'admin_email' ) ), '✦ Devis sur-mesure : ' . $name . ' (' . $req['budget'] . ')', $body );
         if ( function_exists( 'ag_calendar_notify' ) ) {
             ag_calendar_notify( '✦ Demande de devis sur-mesure : ' . $name, $name . ' — ' . $req['type'] . ' · budget ' . $req['budget'] . "\nEmail : " . $req['email'] . "\nTél : " . $req['phone'] );
         } elseif ( function_exists( 'ag_push' ) ) {
