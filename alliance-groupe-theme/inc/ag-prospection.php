@@ -9,6 +9,51 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+/* ── 0. Pages auto-créées : app mobile + rapport client ───────────── */
+add_action( 'after_setup_theme', function () {
+	$pages = array(
+		'prospection-mobile' => array( 'Prospection', 'templates/page-prospection-mobile.php' ),
+		'rapport'            => array( 'Rapport', 'templates/page-rapport.php' ),
+		'mon-espace-client'  => array( 'Mon espace', 'templates/page-espace-client-app.php' ),
+	);
+	if ( 3 === (int) get_option( 'ag_prospection_mobile_page' ) ) { return; }
+	foreach ( $pages as $slug => $def ) {
+		if ( ! get_page_by_path( $slug ) ) {
+			$id = wp_insert_post( array(
+				'post_title'   => $def[0],
+				'post_name'    => $slug,
+				'post_status'  => 'publish',
+				'post_type'    => 'page',
+				'post_content' => '',
+			) );
+			if ( $id && ! is_wp_error( $id ) ) {
+				update_post_meta( $id, '_wp_page_template', $def[1] );
+			}
+		}
+	}
+	update_option( 'ag_prospection_mobile_page', 3 );
+} );
+
+/* Page de l'offre accessibilité (cible du rapport « Tester mon site » et du tunnel) :
+   sans elle, le prospect chaud tombait sur une 404. Flag dédié, indépendant du lot ci-dessus. */
+add_action( 'init', function () {
+	if ( 1 === (int) get_option( 'ag_access_offre_page' ) ) { return; }
+	$slug = 'conformite-accessibilite';
+	$page = get_page_by_path( $slug );
+	if ( ! $page ) {
+		$id = wp_insert_post( array(
+			'post_title'   => 'Mise en conformité accessibilité',
+			'post_name'    => $slug,
+			'post_status'  => 'publish',
+			'post_type'    => 'page',
+			'post_content' => '',
+		) );
+		if ( ! $id || is_wp_error( $id ) ) { return; }
+		update_post_meta( $id, '_wp_page_template', 'templates/page-conformite-accessibilite.php' );
+	}
+	update_option( 'ag_access_offre_page', 1 );
+}, 20 );
+
 /* ── 1. Prospects entrants (chat du site) ───────────────────────── */
 if ( ! function_exists( 'ag_lead_handler' ) ) {
 	function ag_lead_handler() {
@@ -170,9 +215,14 @@ if ( ! function_exists( 'ag_prospect_diagnostic' ) ) {
 			if ( $r < 3.5 )       $bits[] = '⚠ note ' . number_format( $r, 1, ',', '' ) . ' (réputation à redresser)';
 			elseif ( $r >= 4.5 )  $bits[] = '👍 note ' . number_format( $r, 1, ',', '' );
 		}
-		if ( 'real' !== $kind || $n < 10 ) $concl = '🎯 a besoin de clients';
-		elseif ( $r >= 4.5 && $n >= 50 )   $concl = '💪 marche bien (vise refonte/SEO)';
-		else                               $concl = '🟡 potentiel à creuser';
+		$regule = function_exists( 'ag_prospect_secteur_regule' ) ? ag_prospect_secteur_regule( $p['type'] ?? '' ) : '';
+		if ( 'real' === $kind && '' !== $regule ) {
+			$bits[] = ( 'sante' === $regule ) ? '🛡️ secteur santé (données sensibles)' : '🛡️ secteur réglementé';
+		}
+		if ( 'real' === $kind && '' !== $regule ) $concl = '🛡️ cible conformité (audit + abonnement, art. 32)';
+		elseif ( 'real' !== $kind || $n < 10 )    $concl = '🎯 a besoin de clients';
+		elseif ( $r >= 4.5 && $n >= 50 )          $concl = '💪 marche bien (vise refonte/SEO)';
+		else                                      $concl = '🟡 potentiel à creuser';
 		return implode( ' · ', $bits ) . ' — ' . $concl;
 	}
 }
@@ -245,6 +295,11 @@ add_action( 'admin_post_ag_prospect_update', function () {
 			$pname = $p['name'] ?? '';
 			if ( $del ) { unset( $list[ $k ] ); break; }
 			if ( $has_status ) $list[ $k ]['status'] = $st;
+			// « Ne plus contacter » = opt-out global (SMS + robot) → apparait dans la liste opt-out.
+			if ( $has_status && 'ne_pas_contacter' === $st && function_exists( 'ag_sms_add_optout' ) ) {
+				$pph = $list[ $k ]['phone_intl'] ?? ''; if ( '' === $pph ) $pph = $list[ $k ]['phone'] ?? '';
+				if ( '' !== $pph ) ag_sms_add_optout( $pph );
+			}
 			if ( $has_owner ) {
 				$list[ $k ]['owner_email'] = $owner;
 				$rec = ( $owner && function_exists( 'ag_ambassadeur_record' ) ) ? ag_ambassadeur_record( $owner ) : null;
@@ -289,6 +344,7 @@ if ( ! function_exists( 'ag_prospect_statuses' ) ) {
 			'contacte'         => '📞 Contacté',
 			'relance'          => '🔁 Relancé',
 			'sans_reponse'     => '🔇 Sans réponse',
+			'repondeur'        => '📵 Répondeur (à rappeler)',
 			'interesse'        => '🔥 Intéressé',
 			'client'           => '✅ Client',
 			'refus'            => '✋ Refusé',
@@ -300,6 +356,148 @@ if ( ! function_exists( 'ag_prospect_statuses' ) ) {
 if ( ! function_exists( 'ag_prospect_blocked' ) ) {
 	/** Statuts qui sortent le prospect du circuit (personne ne le recontacte). */
 	function ag_prospect_blocked( $status ) { return in_array( $status, array( 'refus', 'ne_pas_contacter', 'client', 'ignore' ), true ); }
+}
+if ( ! function_exists( 'ag_prospect_parasite' ) ) {
+	/**
+	 * Faux prospect à ne JAMAIS contacter ni compter comme « chaud » :
+	 *  - notre PROPRE domaine (on ne se prospecte pas soi-même) ;
+	 *  - boîtes techniques (no-reply, mailer-daemon, postmaster…) ;
+	 *  - domaines de spam connus (extensibles par l'option ag_prospect_blocklist,
+	 *    un domaine ou un email par ligne).
+	 * Sert au Suivi, au relanceur et à Hugo pour nettoyer les « intéressés » pollués
+	 * (ex. freeb2bdata.org, sales@alliancegroupe-inc.com repérés le 24/10).
+	 */
+	function ag_prospect_parasite( $p ) {
+		$email = strtolower( trim( (string) ( $p['email'] ?? '' ) ) );
+		if ( '' === $email || ! is_email( $email ) ) { return false; }
+		$dom  = (string) substr( strrchr( $email, '@' ), 1 );
+		// Vrai aussi pour un sous-domaine (northrup.caredogbest.com ⊂ caredogbest.com).
+		$match_dom = function ( $d ) use ( $dom ) {
+			return $d === $dom || ( strlen( $dom ) > strlen( $d ) && substr( $dom, -( strlen( $d ) + 1 ) ) === '.' . $d );
+		};
+		$self = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$self = preg_replace( '/^www\./', '', $self );
+		if ( $self && $match_dom( $self ) ) { return true; }
+		foreach ( array( 'no-reply', 'noreply', 'mailer-daemon', 'postmaster', 'abuse', 'donotreply' ) as $pre ) {
+			if ( 0 === strpos( $email, $pre . '@' ) ) { return true; }
+		}
+		$bl = array( 'freeb2bdata.org', 'caredogbest.com', 'versloratas.lt', 'beribus.com' );
+		foreach ( preg_split( '/[\s,]+/', (string) get_option( 'ag_prospect_blocklist', '' ) ) as $d ) {
+			$d = strtolower( trim( $d ) );
+			if ( '' !== $d ) { $bl[] = $d; }
+		}
+		foreach ( $bl as $d ) {
+			if ( $d === $email || $match_dom( $d ) ) { return true; }
+		}
+		return false;
+	}
+}
+if ( ! function_exists( 'ag_phone_is_mobile' ) ) {
+	/** Vrai si le numéro est un MOBILE français (06/07 / +336 / +337) — seuls les mobiles reçoivent des SMS. */
+	function ag_phone_is_mobile( $phone, $intl = '' ) {
+		$d = preg_replace( '/[^0-9]/', '', (string) ( $intl ?: $phone ) );
+		if ( '' === $d ) return false;
+		if ( '0033' === substr( $d, 0, 4 ) ) $d = '0' . substr( $d, 4 );
+		elseif ( '33' === substr( $d, 0, 2 ) && 11 === strlen( $d ) ) $d = '0' . substr( $d, 2 );
+		$p2 = substr( $d, 0, 2 );
+		return ( '06' === $p2 || '07' === $p2 );
+	}
+}
+if ( ! function_exists( 'ag_prospect_mark_optout_by_phone' ) ) {
+	/** Passe en « ne plus contacter » le(s) prospect(s) dont le numéro correspond (STOP reçu). */
+	function ag_prospect_mark_optout_by_phone( $phone ) {
+		$k = preg_replace( '/[^0-9]/', '', (string) $phone );
+		if ( strlen( $k ) < 6 ) return 0;
+		$list = (array) get_option( 'ag_prospects', array() ); $n = 0;
+		foreach ( $list as $i => $p ) {
+			foreach ( array( 'phone', 'phone_intl' ) as $f ) {
+				$pk = preg_replace( '/[^0-9]/', '', (string) ( $p[ $f ] ?? '' ) );
+				if ( '' === $pk ) continue;
+				if ( $pk === $k || substr( $pk, -9 ) === substr( $k, -9 ) ) { // tolère +33 vs 0
+					if ( ( $list[ $i ]['status'] ?? '' ) !== 'ne_pas_contacter' ) { $list[ $i ]['status'] = 'ne_pas_contacter'; $n++; }
+					break;
+				}
+			}
+		}
+		if ( $n ) update_option( 'ag_prospects', $list );
+		return $n;
+	}
+}
+if ( ! function_exists( 'ag_prospect_set_status_by_phone' ) ) {
+	/** Met a jour le statut + note d'un prospect trouve par telephone (robot vocal, etc.).
+	 *  N'ecrase jamais 'client' ; n'ecrase 'refus/ne_pas_contacter/ignore' QUE pour un opt-out.
+	 *  Retourne le nom du prospect (ou '' si aucun match). Match sur les 9 derniers chiffres. */
+	function ag_prospect_set_status_by_phone( $phone, $status, $note = '', $force = false ) {
+		$k = preg_replace( '/[^0-9]/', '', (string) $phone );
+		if ( strlen( $k ) < 6 ) return '';
+		$list = (array) get_option( 'ag_prospects', array() ); $nm = '';
+		foreach ( $list as $i => $p ) {
+			foreach ( array( 'phone', 'phone_intl' ) as $ff ) {
+				$pk = preg_replace( '/[^0-9]/', '', (string) ( $p[ $ff ] ?? '' ) );
+				if ( '' === $pk ) continue;
+				if ( $pk === $k || substr( $pk, -9 ) === substr( $k, -9 ) ) {
+					$cur = $p['status'] ?? '';
+					$is_final = in_array( $cur, array( 'client', 'refus', 'ne_pas_contacter', 'ignore' ), true );
+					if ( $force || 'client' !== $cur && ! $is_final ) { $list[ $i ]['status'] = $status; }
+					if ( $note ) $list[ $i ]['notes'] = trim( $note . "\n" . (string) ( $p['notes'] ?? '' ) );
+					$list[ $i ]['last'] = current_time( 'd/m/Y H:i' );
+					$nm = $p['name'] ?? (string) $phone;
+					break 2;
+				}
+			}
+		}
+		if ( $nm ) update_option( 'ag_prospects', $list );
+		return $nm;
+	}
+}
+if ( ! function_exists( 'ag_prospect_register_reply' ) ) {
+	/**
+	 * Une réponse ENTRANTE (SMS ou rappel) d'un prospect connu : met à jour le CRM.
+	 *  - intention positive (oui / intéressé / infos / prix / rappel…) → statut « intéressé »
+	 *  - sinon (autre réponse, ou rappel) → au moins « contacté » (a répondu)
+	 * Journalise le texte dans les notes + alerte Fabrice (SMS/Telegram) et l'ambassadeur.
+	 * Ne touche pas un statut final (client/refus/ne_pas_contacter/ignore).
+	 * Retourne true si le numéro correspondait bien à un prospect (⇒ ce n'est PAS une candidature).
+	 */
+	function ag_prospect_register_reply( $phone, $text, $type = 'sms' ) {
+		$k = preg_replace( '/[^0-9]/', '', (string) $phone );
+		if ( strlen( $k ) < 6 ) return false;
+		$list = (array) get_option( 'ag_prospects', array() ); $hit = -1;
+		foreach ( $list as $i => $p ) {
+			foreach ( array( 'phone', 'phone_intl' ) as $f ) {
+				$pk = preg_replace( '/[^0-9]/', '', (string) ( $p[ $f ] ?? '' ) );
+				if ( '' !== $pk && ( $pk === $k || substr( $pk, -9 ) === substr( $k, -9 ) ) ) { $hit = $i; break 2; }
+			}
+		}
+		if ( $hit < 0 ) return false;
+		$p        = $list[ $hit ];
+		$positive = ( 'call' === $type ) || (bool) preg_match( '/(oui|interes|intéress|d.accord|\bok\b|\binfo|rappel|rappelez|quand|combien|prix|tarif|devis|\brdv\b|rendez)/iu', (string) $text );
+		$blocked  = in_array( $p['status'] ?? '', array( 'client', 'refus', 'ne_pas_contacter', 'ignore' ), true );
+		if ( ! $blocked ) {
+			if ( $positive ) { $list[ $hit ]['status'] = 'interesse'; }
+			elseif ( in_array( $p['status'] ?? '', array( '', 'nouveau', 'sans_reponse' ), true ) ) { $list[ $hit ]['status'] = 'contacte'; }
+		}
+		$stamp = current_time( 'd/m/Y H:i' );
+		$rtxt  = ( 'call' === $type ) ? '(rappel téléphonique)' : trim( wp_strip_all_tags( (string) $text ) );
+		$list[ $hit ]['notes'] = trim( '📩 ' . $stamp . ' — Réponse : ' . $rtxt . "\n" . (string) ( $p['notes'] ?? '' ) );
+		$list[ $hit ]['last']  = $stamp;
+		update_option( 'ag_prospects', $list );
+
+		$nm  = $p['name'] ?? (string) $phone;
+		$tag = $positive ? '🔥 Prospect INTÉRESSÉ (réponse SMS)' : '📩 Réponse d\'un prospect';
+		$body = $nm . ' — ' . $phone . ( '' !== $rtxt ? ' : ' . mb_substr( $rtxt, 0, 140 ) : '' );
+		if ( function_exists( 'ag_sms' ) ) ag_sms( $tag . ' : ' . $body );
+		if ( function_exists( 'ag_push' ) ) ag_push( $tag, $nm . "\n📞 " . $phone . "\n💬 " . $rtxt );
+		if ( $positive && function_exists( 'ag_calendar_notify' ) ) ag_calendar_notify( '🔥 Rappeler : ' . $nm, "Prospect intéressé (réponse SMS).\n📞 " . $phone . "\n💬 " . $rtxt . "\nÀ rappeler vite." );
+		if ( function_exists( 'ag_activity_log' ) ) ag_activity_log( $tag . ' : ' . $nm );
+		// Notifie aussi l'ambassadeur propriétaire du prospect (si assigné).
+		$oe = strtolower( (string) ( $p['owner_email'] ?? '' ) );
+		if ( $oe && is_email( $oe ) ) {
+			wp_mail( $oe, ( $positive ? '🔥 Un prospect intéressé te répond' : '📩 Un prospect te répond' ),
+				"Bonne nouvelle !\n\n" . $nm . " (" . $phone . ") vient de répondre :\n« " . $rtxt . " »\n\nContacte-le vite : " . admin_url( 'admin.php?page=ag-prospects' ) );
+		}
+		return true;
+	}
 }
 if ( ! function_exists( 'ag_prospect_sig' ) ) {
 	function ag_prospect_sig( $name, $city ) { return strtolower( trim( preg_replace( '/\s+/', ' ', (string) $name ) ) ) . '|' . strtolower( trim( (string) $city ) ); }
@@ -619,12 +817,54 @@ add_action( 'admin_post_ag_search_history_delete', function () {
 } );
 
 /* ── 5. Priorité (qui en a vraiment besoin), pourquoi, et message émotionnel ─ */
+if ( ! function_exists( 'ag_prospect_secteur_regule' ) ) {
+	/**
+	 * Secteur « réglementé » au sens du FILON sécurité/conformité (RGPD art. 32,
+	 * HDS pour la santé) : professionnels qui TRAITENT des données sensibles ou
+	 * à enjeu, pour qui la question « pouvez-vous prouver vos mesures ? » mord.
+	 * Ordre des segments du filon : santé #1, e-commerce #2, avocats #3,
+	 * courtiers/fintech/assurance #4. Utilisé par le scoreur pour faire remonter
+	 * ces cibles LORSQU'ELLES ONT DÉJÀ un vrai site (angle `conformite` du closer).
+	 *
+	 * @return string '' si non réglementé, sinon la famille (sante|juridique|finance|immobilier).
+	 */
+	function ag_prospect_secteur_regule( $type ) {
+		$t = strtolower( (string) $type );
+		$has = function ( $needles ) use ( $t ) {
+			foreach ( (array) $needles as $n ) { if ( '' !== $n && false !== strpos( $t, $n ) ) return true; }
+			return false;
+		};
+		$map = (array) apply_filters( 'ag_prospect_secteurs_regules', array(
+			'sante'      => array( 'dentiste', 'dentaire', 'kiné', 'kine', 'ostéo', 'osteo', 'médecin', 'medecin', 'médical', 'medical', 'paramédical', 'paramedical', 'infirmier', 'infirmière', 'infirmiere', 'pharmac', 'opticien', 'podologue', 'podo', 'orthop', 'psycho', 'laboratoire', 'labo', 'clinique', 'cabinet médical', 'cabinet medical', 'radiolog', 'vétérin', 'veterin', 'sage-femme', 'sage femme', 'ophtalmo', 'dermatolog' ),
+			'juridique'  => array( 'avocat', 'notaire', 'huissier', 'juriste', 'commissaire de justice' ),
+			'finance'    => array( 'assurance', 'courtier', 'mutuelle', 'comptable', 'expert-comptable', 'expert comptable', 'banque', 'gestion de patrimoine', 'crédit', 'credit', 'fintech' ),
+			'immobilier' => array( 'agence immobil', 'immobilier', 'immobilière', 'immobiliere', 'syndic' ),
+		) );
+		foreach ( $map as $famille => $needles ) { if ( $has( $needles ) ) return (string) $famille; }
+		return '';
+	}
+}
 if ( ! function_exists( 'ag_prospect_score' ) ) {
-	/** Score 0-100 de PROBABILITÉ D'ACHAT : un commerce actif & populaire SANS vrai site = acheteur idéal. */
+	/**
+	 * Score 0-100 de PROBABILITÉ D'ACHAT. DEUX filons coexistent :
+	 *  - CRÉATION : un commerce actif & populaire SANS vrai site = acheteur d'un site.
+	 *  - SÉCURITÉ/CONFORMITÉ (filon moteur, pivot 29/10) : un professionnel RÉGLEMENTÉ
+	 *    (santé, juridique, finance, immobilier) qui a DÉJÀ un vrai site = cible de
+	 *    l'audit payant + abonnement (angle `conformite`). Sans ce correctif, « a un
+	 *    vrai site » plafonnait à 6 → en mode éco (top ~8/j) Hugo ne les atteignait
+	 *    jamais, alors que le closer et les offres sont prêts pour eux.
+	 */
 	function ag_prospect_score( $p ) {
 		$kind = ag_site_kind( $p['website'] ?? '' )[0];
-		// Le manque (pas de vrai site) = le plus gros levier d'achat → priorité forte.
+		$type = strtolower( $p['type'] ?? '' );
+		// Le manque (pas de vrai site) = le plus gros levier d'achat de CRÉATION → priorité forte.
 		$s = ( 'none' === $kind ) ? 62 : ( ( 'social' === $kind ) ? 55 : 6 );
+		// FILON SÉCURITÉ : secteur réglementé AVEC un vrai site = cible conformité → fait remonter
+		// la fiche au niveau des « sans site » (sans écraser le filon création : les deux coexistent).
+		$famille_regulee = ag_prospect_secteur_regule( $type );
+		if ( 'real' === $kind && '' !== $famille_regulee ) {
+			$s += ( 'sante' === $famille_regulee ) ? 46 : 40; // santé #1 du filon (HDS/art. 32 = pénal).
+		}
 		// Activité / demande réelle : beaucoup d'avis = clients + budget = plus susceptible d'acheter.
 		$rev = (int) ( $p['reviews'] ?? 0 );
 		if ( $rev >= 300 )      $s += 25;
@@ -638,7 +878,6 @@ if ( ! function_exists( 'ag_prospect_score' ) ) {
 		// Joignable tout de suite.
 		if ( ! empty( $p['phone'] ) ) $s += 6;
 		// Léger bonus secteurs où le web convertit fort (mais TOUS secteurs sont gardés).
-		$type = strtolower( $p['type'] ?? '' );
 		$hot  = array( 'restaurant', 'coiffeur', 'barbier', 'institut', 'beauté', 'plombier', 'électricien', 'garagiste', 'artisan', 'boulangerie', 'bar', 'coach', 'photographe', 'fleuriste', 'immobil', 'dentiste', 'opticien' );
 		foreach ( $hot as $h ) { if ( false !== strpos( $type, $h ) ) { $s += 6; break; } }
 		return max( 0, min( 100, $s ) );
@@ -780,7 +1019,7 @@ if ( ! function_exists( 'ag_bodacc_message' ) ) {
 		$name = $c['name'] ?? 'votre entreprise';
 		$act  = trim( (string) ( $c['activite'] ?? '' ) );
 		$acc  = $act ? "votre activité ($act)" : 'votre activité';
-		return "Bonjour,\n\nJe sais que $name traverse une période difficile (redressement judiciaire). Je ne viens pas vous vendre quelque chose : je viens proposer mon aide.\n\nJe dirige Alliance Groupe, une agence web & IA. Je peux apporter gratuitement mon expertise pour vous aider à rebondir avec $acc : un site professionnel, de la visibilité sur Google et des outils qui ramènent des clients — sans coût pour votre trésorerie.\n\nPour les projets que je crois prometteurs, je m'engage dans la durée, en accompagnement (pas en simple prestation). Tout peut se mettre en place proprement, en coordination avec votre administrateur / mandataire judiciaire, dans le cadre du plan de redressement.\n\nSi vous êtes ouvert·e, on en parle 10 minutes, sans aucun engagement.\n\nBien à vous,\nAlliance Groupe — advise.alliance.group@gmail.com\n(Si vous préférez ne pas être recontacté·e, dites-le-moi, j'en prends note immédiatement.)";
+		return "Bonjour,\n\nJe sais que $name traverse une période difficile (redressement judiciaire). Je ne viens pas vous vendre quelque chose : je viens proposer mon aide.\n\nJe dirige " . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) . ", une agence web & IA. Je peux apporter gratuitement mon expertise pour vous aider à rebondir avec $acc : un site professionnel, de la visibilité sur Google et des outils qui ramènent des clients — sans coût pour votre trésorerie.\n\nPour les projets que je crois prometteurs, je m'engage dans la durée, en accompagnement (pas en simple prestation). Tout peut se mettre en place proprement, en coordination avec votre administrateur / mandataire judiciaire, dans le cadre du plan de redressement.\n\nSi vous êtes ouvert·e, on en parle 10 minutes, sans aucun engagement.\n\nBien à vous,\nAlliance Groupe — advise.alliance.group@gmail.com\n(Si vous préférez ne pas être recontacté·e, dites-le-moi, j'en prends note immédiatement.)";
 	}
 }
 
@@ -969,6 +1208,14 @@ if ( ! function_exists( 'ag_prospect_links_block' ) ) {
 			} else {
 				$out .= ' <a class="button button-small" href="' . esc_url( add_query_arg( array( 'page' => 'ag-espace-audit', 'prefill' => $p['website'] ?? '' ), admin_url( 'admin.php' ) ) ) . '" title="Lancer un audit de sécurité de ce site">🛡️ Auditer ce site</a>';
 			}
+		}
+		// 3) Robot vocal : DEUX boutons distincts (création web / sécurité), 1er message différent
+		//    selon le choix (variable {{accroche}}). Jamais un avocat (déonto).
+		$is_avocat = false !== stripos( ( $p['type'] ?? '' ) . ' ' . ( $p['name'] ?? '' ), 'avocat' );
+		if ( ! empty( $p['phone'] ) && ! $is_avocat && function_exists( 'ag_voice_ready' ) && ag_voice_ready() ) {
+			$pid = esc_attr( $p['id'] ?? '' );
+			$out .= ' <button type="button" class="button button-small agr-robot" data-id="' . $pid . '" data-angle="creation" style="border-color:#7c3aed;color:#7c3aed;background:#f5f0ff;font-weight:600;" title="C\'est le ROBOT Emma qui appelle (pas toi) — angle création de site">🤖 Robot · site 🌐</button>';
+			$out .= ' <button type="button" class="button button-small agr-robot" data-id="' . $pid . '" data-angle="securite" style="border-color:#7c3aed;color:#7c3aed;background:#f5f0ff;font-weight:600;" title="C\'est le ROBOT Emma qui appelle (pas toi) — angle audit sécurité">🤖 Robot · sécu 🔒</button>';
 		}
 		return $out;
 	}
@@ -1168,43 +1415,43 @@ if ( ! function_exists( 'ag_prospect_message' ) ) {
 		// Ouvertures humaines, variées, par métier (none = pas de site, social = réseaux, real = a un site).
 		$A = array(
 			'juridique' => array(
-				'none'   => "en cherchant un avocat dans votre secteur, je suis tombé sur {$nom}… et je n'ai trouvé aucun site. Aujourd'hui, un justiciable choisit souvent son conseil après avoir consulté son site : sans présence en ligne, ce choix se fait chez un confrère.",
+				'none'   => "en regardant les cabinets de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Aujourd'hui, un justiciable choisit souvent son conseil après avoir consulté son site : sans présence en ligne, ce choix se fait chez un confrère.",
 				'social' => "je suis tombé sur {$nom} sur les réseaux, mais sans véritable site. Pour une profession où la confiance est tout, une simple page ne suffit pas à rassurer un futur client qui vous découvre.",
 				'real'   => "j'ai consulté le site de {$nom}. Il est correct, mais je pense qu'avec quelques ajustements il inspirerait davantage confiance et générerait plus de prises de contact.",
 				'prom'   => "Imaginez un site sobre et crédible qui présente clairement vos domaines d'expertise et reçoit les demandes de rendez-vous, pendant que vous êtes en audience.",
 			),
 			'auto' => array(
-				'none'   => "je cherchais un bon garage dans le coin et je suis tombé sur {$nom}… mais impossible de trouver votre site. Le problème : quand une voiture lâche, les gens tapent « garage + ville » sur Google et appellent le premier qui a l'air sérieux.",
+				'none'   => "en regardant les garages de votre secteur sur Google, je suis tombé sur {$nom}, mais impossible de trouver votre site. Le problème : quand une voiture lâche, les gens tapent « garage + ville » sur Google et appellent le premier qui a l'air sérieux.",
 				'social' => "j'ai vu {$nom} sur les réseaux, mais pas de vrai site. Or un automobiliste pressé ne fouille pas Facebook : il cherche sur Google un garage avec horaires, avis et numéro à portée de clic.",
 				'real'   => "j'ai jeté un œil au site de {$nom}. Avec deux-trois améliorations (avis, demande de devis, mobile), il pourrait vous ramener nettement plus d'appels.",
 				'prom'   => "Imaginez recevoir les demandes de devis directement sur votre téléphone, avant que le client n'appelle le garage d'à côté.",
 			),
 			'resto' => array(
-				'none'   => "j'avais envie de réserver et je vous ai cherché en ligne… {$nom} n'a pas de site. Beaucoup de clients abandonnent quand ils ne trouvent ni la carte, ni les horaires, ni un moyen de réserver.",
+				'none'   => "en regardant les restaurants de votre secteur sur Google, j'ai vu que {$nom} n'a pas de site. Beaucoup de clients abandonnent quand ils ne trouvent ni la carte, ni les horaires, ni un moyen de réserver.",
 				'social' => "je vous ai trouvé sur les réseaux, mais sans vrai site. Le souci : un client qui a faim veut voir la carte et réserver en 2 clics, pas scroller un fil d'actu.",
 				'real'   => "j'ai regardé le site de {$nom}. Sympa, mais je pense qu'avec une vraie réservation en ligne et une carte plus claire, vous rempliriez davantage la salle.",
 				'prom'   => "Imaginez votre salle qui se remplit grâce aux réservations en ligne, même tard le soir, sans toucher votre téléphone.",
 			),
 			'beaute' => array(
-				'none'   => "je vous ai cherché pour prendre rendez-vous et… {$nom} n'a pas de site. C'est dommage : vos clientes veulent réserver en ligne, voir vos prestations et vos réalisations.",
-				'social' => "je vous ai vu sur les réseaux, mais sans vrai site. Vos plus belles photos méritent une vraie vitrine — et surtout un agenda de réservation en ligne.",
+				'none'   => "en regardant les salons de votre secteur sur Google, j'ai vu que {$nom} n'a pas de site. C'est dommage : vos clientes veulent réserver en ligne, voir vos prestations et vos réalisations.",
+				'social' => "je vous ai vu sur les réseaux, mais sans vrai site. Vos plus belles photos méritent une vraie vitrine, et surtout un agenda de réservation en ligne.",
 				'real'   => "j'ai regardé votre site, {$nom}. Avec une vraie prise de RDV en ligne et une belle galerie, il travaillerait beaucoup plus pour vous.",
 				'prom'   => "Imaginez un agenda qui se remplit tout seul : vos clientes réservent en ligne 24h/24, même quand le salon est fermé.",
 			),
 			'artisan' => array(
-				'none'   => "j'avais besoin d'un pro et j'ai cherché {$nom} en ligne… aucun site. Quand les gens ont une urgence, ils appellent le premier artisan qu'ils trouvent sur Google avec des avis rassurants.",
+				'none'   => "en regardant les artisans de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Quand les gens ont une urgence, ils appellent le premier artisan qu'ils trouvent sur Google avec des avis rassurants.",
 				'social' => "je vous ai trouvé sur les réseaux, mais pas de vrai site. Un client qui a une fuite ou une panne ne cherche pas sur Facebook : il veut un site clair avec vos services et votre numéro.",
 				'real'   => "j'ai regardé le site de {$nom}. Avec une page « devis » efficace et vos avis en avant, il vous amènerait plus de chantiers.",
 				'prom'   => "Imaginez recevoir les demandes de devis directement sur votre téléphone, avant le concurrent.",
 			),
 			'sante' => array(
-				'none'   => "j'ai cherché {$nom} pour prendre rendez-vous et je n'ai trouvé aucun site. Beaucoup de patients choisissent un praticien qui a un site clair (horaires, accès, prise de RDV).",
+				'none'   => "en regardant les praticiens de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Beaucoup de patients choisissent un praticien qui a un site clair (horaires, accès, prise de RDV).",
 				'social' => "je vous ai vu en ligne, mais sans vrai site professionnel. Pour rassurer un nouveau patient, une page réseau ne remplace pas un vrai site.",
 				'real'   => "j'ai regardé votre site. Avec quelques améliorations (prise de RDV, infos pratiques, mobile), il faciliterait la vie de vos patients et la vôtre.",
 				'prom'   => "Imaginez un site qui informe vos patients et gère les rendez-vous, pendant que vous vous occupez d'eux.",
 			),
 			'general' => array(
-				'none'   => "en cherchant un {$type} par chez vous, je suis tombé sur {$nom}… et j'ai été surpris de ne trouver aucun site. Vos futurs clients aussi cherchent en ligne — et passent peut-être à côté de vous.",
+				'none'   => "en regardant les professionnels de votre secteur sur Google, je suis tombé sur {$nom} et je n'ai trouvé aucun site. Vos futurs clients aussi cherchent en ligne, et passent peut-être à côté de vous.",
 				'social' => "je suis tombé sur {$nom} sur les réseaux, mais pas de vrai site. Tout votre travail repose sur une page que vous ne possédez pas vraiment, alors que beaucoup de clients vous cherchent sur Google.",
 				'real'   => "j'ai pris le temps de regarder le site de {$nom}, et je pense sincèrement qu'avec quelques améliorations il pourrait vous ramener bien plus de clients.",
 				'prom'   => "Imaginez : pendant que vous travaillez (ou que vous dormez), votre site présente votre savoir-faire, rassure les clients et reçoit des demandes tout seul.",
@@ -1233,7 +1480,7 @@ if ( ! function_exists( 'ag_prospect_message' ) ) {
 			foreach ( $props as $pr ) $msg .= "✅ " . $pr . "\n";
 			$msg .= "\nJe m'occupe de tout, de A à Z.\n\n";
 		} elseif ( '' !== $notes ) {
-			$msg .= "👀 J'ai repéré quelques points à améliorer chez vous — je m'en occupe de A à Z : refonte, *vraie réservation en ligne*, navigation claire, fiche Google.\n\n";
+			$msg .= "👀 J'ai repéré quelques points à améliorer chez vous, je m'en occupe de A à Z : refonte, *vraie réservation en ligne*, navigation claire, fiche Google.\n\n";
 		} else {
 			$msg .= "Chez *Alliance Groupe*, on crée des sites pros 📱 qui travaillent pour vous 24h/24 :\n";
 			$msg .= "✅ Refonte complète, navigation claire, *vraie réservation en ligne*\n";
@@ -1250,7 +1497,8 @@ if ( ! function_exists( 'ag_prospect_message' ) ) {
 		if ( $tg ) $msg .= "📣 Notre canal clients (offres & nouveautés) : {$tg}\n";
 		$msg .= "\n🤝 Alliance Groupe\n📩 contact@alliancegroupe-inc.com";
 		if ( ! empty( $p['id'] ) && function_exists( 'ag_prospect_unsub_url' ) ) $msg .= "\n\n🚫 Ne plus être contacté (1 clic) : " . ag_prospect_unsub_url( $p );
-		return $msg;
+		// Ce texte part dans un lien WhatsApp ou SMS encodé : le remplacement de marque fait sur la page ne le voit pas.
+		return function_exists( 'ag_marque_remplacer' ) ? ag_marque_remplacer( $msg ) : $msg;
 	}
 }
 
@@ -1278,9 +1526,13 @@ add_action( 'template_redirect', function () {
 } );
 
 /* ── 6. Page admin "Prospection" ────────────────────────────────── */
+// Priorité 9 : le menu parent « Prospection » DOIT être créé AVANT tous les
+// sous-menus (add_submenu_page) — dont ceux d'autres fichiers chargés plus tôt
+// (ex. ag-appels-offres.php). Sinon WordPress génère des liens orphelins
+// malformés (/wp-admin/ag-appels-offres au lieu de admin.php?page=…) → 404.
 add_action( 'admin_menu', function () {
 	add_menu_page( 'Prospection', 'Prospection', 'manage_options', 'ag-prospects', 'ag_prospects_render', 'dashicons-search', 30 );
-} );
+}, 9 );
 if ( ! function_exists( 'ag_prospects_render' ) ) {
 	function ag_prospects_render() {
 		if ( ! current_user_can( 'manage_options' ) ) return;
@@ -1704,16 +1956,28 @@ if ( ! function_exists( 'ag_prospects_render' ) ) {
 			<?php else : ?>
 				<?php $ag_gw = function_exists( 'ag_sms_gateway_ready' ) && ag_sms_gateway_ready(); ?>
 				<div class="ag-bulkbar" style="margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+					<span style="display:inline-flex;gap:4px;align-items:center;border-right:1px solid #dcdcde;padding-right:10px;"><strong style="font-size:.82em;color:#50575e;">Afficher :</strong> <button type="button" class="button button-small button-primary ag-fltr" data-f="all">Tous</button> <button type="button" class="button button-small ag-fltr" data-f="0" title="Entreprises sans vrai site — angle CREATION de site">🆕 Sans site</button> <button type="button" class="button button-small ag-fltr" data-f="1" title="Entreprises avec un site — angle AUDIT securite / refonte">🔒 Avec site</button></span> <span style="display:inline-flex;gap:4px;align-items:center;border-right:1px solid #dcdcde;padding-right:10px;"><strong style="font-size:.82em;color:#50575e;">Tél :</strong> <button type="button" class="button button-small button-primary ag-fltrm" data-m="all">Tous</button> <button type="button" class="button button-small ag-fltrm" data-m="1" title="Afficher seulement les mobiles (SMS + Robot)">📱 Mobiles</button> <button type="button" class="button button-small ag-fltrm" data-m="0" title="Afficher seulement les fixes (Robot vocal)">☎️ Fixes</button></span>
 					<label style="font-size:.9em;"><input type="checkbox" id="ag-check-all"> Tout sélectionner</label>
+					<button type="button" id="ag-pick-mob" class="button button-small" title="Cocher tous les mobiles 06/07 (envoi SMS)">📱 Cocher les mobiles</button>
+					<button type="button" id="ag-pick-fix" class="button button-small" title="Cocher tous les fixes (pas de SMS — appel/robot vocal)">☎️ Cocher les fixes</button>
 					<button type="button" id="ag-sms-selected" class="button button-small" disabled <?php echo $ag_gw ? '' : 'title="Configure la Passerelle SMS"'; ?>>📲 Envoyer SMS (sélection)</button>
+					<?php $ag_voice_ok = function_exists( 'ag_voice_ready' ) && ag_voice_ready(); ?>
+					<label style="font-size:.82em;color:#50575e;">Angle : <select id="ag-voice-angle" style="font-size:.85em;padding:1px 4px;"><option value="auto">Auto (selon site)</option><option value="creation">🆕 Création web</option><option value="securite">🔒 Sécurité</option></select></label>
+					<button type="button" id="ag-voice-selected" class="button button-small" style="background:#f5f0ff;border-color:#7c3aed;color:#7c3aed;font-weight:600;" disabled <?php echo $ag_voice_ok ? '' : 'title="Configure le Robot vocal (Prospection → 🤖 Robot vocal)"'; ?>>🤖 Robot : appeler la sélection</button>
 					<button type="button" id="ag-del-selected" class="button button-small button-link-delete" disabled>🗑️ Supprimer la sélection (<span id="ag-sel-count">0</span>)</button>
 					<?php if ( ! $ag_gw ) : ?><span style="font-size:.8em;color:#b26a00;">📲 <a href="<?php echo esc_url( admin_url( 'admin.php?page=ag-sms-gateway' ) ); ?>">Passerelle SMS</a> à activer pour l'envoi groupé.</span><?php endif; ?>
 				</div>
 				<table class="widefat striped"><thead><tr><th style="width:28px;"><input type="checkbox" id="ag-check-all2" title="Tout sélectionner"></th><th>Priorité</th><th>Entreprise</th><th>Zone</th><th>Pourquoi (besoin)</th><th>Contact</th><th>Statut</th><th>Assigné à</th><th>Prospecter</th><th></th></tr></thead><tbody>
+				<?php
+				// Regroupe les MOBILES (06/07) en haut (SMS = mobile only), ordre 'par besoin' conservé dans chaque groupe.
+				$ag_mob = array(); $ag_fix = array();
+				foreach ( $prospects as $ppz ) { if ( ag_phone_is_mobile( $ppz['phone'] ?? '', $ppz['phone_intl'] ?? '' ) ) $ag_mob[] = $ppz; else $ag_fix[] = $ppz; }
+				$prospects = array_merge( $ag_mob, $ag_fix );
+				?>
 				<?php foreach ( $prospects as $p ) :
 					$digits = ag_wa_number( $p['phone'] ?? '', $p['phone_intl'] ?? '' );
 					$msg    = ag_prospect_message( $p );
-					$mailto = $p['email'] ? 'mailto:' . rawurlencode( $p['email'] ) . '?subject=' . rawurlencode( 'Votre site web — Alliance Groupe' ) . '&body=' . rawurlencode( $msg ) : '';
+					$mailto = $p['email'] ? 'mailto:' . rawurlencode( $p['email'] ) . '?subject=' . rawurlencode( 'Votre site web, ' . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) ) . '&body=' . rawurlencode( $msg ) : '';
 					$wa     = $digits ? 'https://wa.me/' . $digits . '?text=' . rawurlencode( $msg ) : '';
 					$smsnum = preg_replace( '/[^0-9+]/', '', $p['phone_intl'] ?? '' ) ?: preg_replace( '/[^0-9+]/', '', $p['phone'] ?? '' );
 					$sms    = $smsnum ? 'sms:' . $smsnum . '?body=' . rawurlencode( $msg ) : '';
@@ -1721,8 +1985,8 @@ if ( ! function_exists( 'ag_prospects_render' ) ) {
 					$scol   = $score >= 80 ? '#b32d2e' : ( $score >= 60 ? '#bd7b00' : '#50575e' );
 					$blocked = ag_prospect_blocked( $p['status'] ?? '' );
 					?>
-					<tr<?php echo $blocked ? ' style="opacity:.72;background:#fbf3f3;"' : ''; ?>>
-						<td style="text-align:center;"><input type="checkbox" class="ag-check" value="<?php echo esc_attr( $p['id'] ?? '' ); ?>"></td>
+					<tr class="ag-prow" data-site="<?php echo ( 'real' === ag_site_kind( $p['website'] ?? '' )[0] ) ? '1' : '0'; ?>" data-mob="<?php echo ag_phone_is_mobile( $p['phone'] ?? '', $p['phone_intl'] ?? '' ) ? '1' : '0'; ?>"<?php echo $blocked ? ' style="opacity:.72;background:#fbf3f3;"' : ''; ?>>
+						<td style="text-align:center;"><input type="checkbox" class="ag-check" data-mob="<?php echo ag_phone_is_mobile( $p['phone'] ?? '', $p['phone_intl'] ?? '' ) ? '1' : '0'; ?>" value="<?php echo esc_attr( $p['id'] ?? '' ); ?>"></td>
 						<td><span style="display:inline-block;min-width:34px;text-align:center;font-weight:800;color:#fff;background:<?php echo esc_attr( $scol ); ?>;border-radius:6px;padding:2px 6px;"><?php echo (int) $score; ?></span></td>
 						<td><strong><?php echo esc_html( $p['name'] ?? '' ); ?></strong><?php $pk = ag_site_kind( $p['website'] ?? '' ); echo ( 'real' !== $pk[0] ) ? ' <span style="color:#b32d2e;" title="' . esc_attr( $pk[1] ) . '">❗</span>' : ''; ?><br><small><?php echo esc_html( ( $p['type'] ?? '' ) . ( ! empty( $p['city'] ) ? ' · ' . $p['city'] : '' ) ); ?></small>
 								<?php if ( ! empty( $p['bodacc'] ) ) : ?>
@@ -1739,7 +2003,7 @@ if ( ! function_exists( 'ag_prospects_render' ) ) {
 						?></td>
 						<td style="max-width:280px;font-size:.85em;color:#50575e;"><?php echo esc_html( ag_prospect_why( $p ) ); ?><br><span style="color:#1d4f8b;"><?php echo esc_html( ag_prospect_diagnostic( $p ) ); ?></span></td>
 						<td>
-							<?php if ( ! empty( $p['phone'] ) ) : ?><a href="tel:<?php echo esc_attr( $p['phone'] ); ?>">📞 <?php echo esc_html( $p['phone'] ); ?></a><br><?php endif; ?>
+							<?php if ( ! empty( $p['phone'] ) ) : $ag_ismob = ag_phone_is_mobile( $p['phone'], $p['phone_intl'] ?? '' ); ?><a href="tel:<?php echo esc_attr( $p['phone'] ); ?>" title="<?php echo $ag_ismob ? 'Mobile (SMS OK)' : 'Fixe (pas de SMS)'; ?>"><?php echo $ag_ismob ? '📱' : '☎️'; ?> <?php echo esc_html( $p['phone'] ); ?></a><br><?php endif; ?>
 							<?php if ( ! empty( $p['email'] ) ) : ?><a href="mailto:<?php echo esc_attr( $p['email'] ); ?>"><?php echo esc_html( $p['email'] ); ?></a><?php endif; ?>
 						</td>
 						<td>
@@ -1798,8 +2062,10 @@ if ( ! function_exists( 'ag_prospects_render' ) ) {
 							$rlabel = ! empty( $p['last_relance'] ) ? '🔁 Relancé le ' . $p['last_relance'] : '🔁 Relancer';
 							?>
 							<button type="button" class="button button-small ag-relance" data-id="<?php echo esc_attr( $p['id'] ?? '' ); ?>" style="<?php echo $relance_due ? 'border-color:#c2410c;color:#c2410c;font-weight:700;' : ''; ?>" title="Marque ce prospect comme relancé aujourd'hui (date + suivi)"><?php echo esc_html( $rlabel ); ?></button>
-							<?php if ( $wa ) : ?><a class="button button-small ag-touch" data-id="<?php echo esc_attr( $p['id'] ?? '' ); ?>" data-channel="WhatsApp" href="<?php echo esc_url( $wa ); ?>" target="_blank" rel="noopener">WhatsApp</a> <?php endif; ?>
-							<?php if ( $sms ) : ?><a class="button button-small ag-touch" data-id="<?php echo esc_attr( $p['id'] ?? '' ); ?>" data-channel="SMS" href="<?php echo esc_attr( $sms ); ?>" title="Ouvre Messages sur ton ordi (lié à ton tél) -> envoi depuis ton numéro">📱 SMS</a> <?php endif; ?>
+							<?php $ag_row_mob = ag_phone_is_mobile( $p['phone'] ?? '', $p['phone_intl'] ?? '' ); ?>
+							<?php if ( $wa && $ag_row_mob ) : ?><a class="button button-small ag-touch" data-id="<?php echo esc_attr( $p['id'] ?? '' ); ?>" data-channel="WhatsApp" href="<?php echo esc_url( $wa ); ?>" target="_blank" rel="noopener">WhatsApp</a> <?php endif; ?>
+							<?php if ( $sms && $ag_row_mob ) : ?><a class="button button-small ag-touch" data-id="<?php echo esc_attr( $p['id'] ?? '' ); ?>" data-channel="SMS" href="<?php echo esc_attr( $sms ); ?>" title="Ouvre Messages sur ton ordi (lié à ton tél) -> envoi depuis ton numéro">📱 SMS</a> <?php endif; ?>
+							<?php if ( ! $ag_row_mob && ! empty( $p['phone'] ) ) : ?><span class="dashicons dashicons-phone" style="color:#7c3aed;font-size:16px;width:16px;height:16px;vertical-align:text-bottom;" title="Numéro fixe : pas de SMS → utilise le Robot vocal"></span><span style="font-size:.78em;color:#7c3aed;">fixe → Robot</span> <?php endif; ?>
 							<?php if ( $mailto ) : ?><a class="button button-small ag-touch" data-id="<?php echo esc_attr( $p['id'] ?? '' ); ?>" data-channel="Email" href="<?php echo esc_url( $mailto ); ?>">Email</a> <?php endif; ?>
 							<details style="display:inline-block;margin-top:4px;"><summary class="button button-small">✍️ Message (éditable)</summary>
 								<textarea class="ag-msg-field" data-id="<?php echo esc_attr( $p['id'] ?? '' ); ?>" rows="10" style="width:360px;margin-top:6px;"><?php echo esc_textarea( $msg ); ?></textarea><br>
@@ -1899,8 +2165,9 @@ if ( ! function_exists( 'ag_prospects_render' ) ) {
 				var all=document.getElementById('ag-check-all'), all2=document.getElementById('ag-check-all2');
 				var delBtn=document.getElementById('ag-del-selected'), cntEl=document.getElementById('ag-sel-count');
 				var smsBtn=document.getElementById('ag-sms-selected'), gwReady=<?php echo ( function_exists( 'ag_sms_gateway_ready' ) && ag_sms_gateway_ready() ) ? 'true' : 'false'; ?>;
+				var voiceBtn=document.getElementById('ag-voice-selected'), voiceReady=<?php echo ( function_exists( 'ag_voice_ready' ) && ag_voice_ready() ) ? 'true' : 'false'; ?>;
 				function checks(){ return Array.prototype.slice.call(document.querySelectorAll('.ag-check')); }
-				function refresh(){ var n=checks().filter(function(c){return c.checked;}).length; if(cntEl)cntEl.textContent=n; if(delBtn)delBtn.disabled=(n===0); if(smsBtn)smsBtn.disabled=(n===0||!gwReady); }
+				function refresh(){ var n=checks().filter(function(c){return c.checked;}).length; if(cntEl)cntEl.textContent=n; if(delBtn)delBtn.disabled=(n===0); if(smsBtn)smsBtn.disabled=(n===0||!gwReady); if(voiceBtn)voiceBtn.disabled=(n===0||!voiceReady); }
 				if(smsBtn) smsBtn.addEventListener('click',function(){
 					var ids=checks().filter(function(c){return c.checked;}).map(function(c){return c.value;});
 					if(!ids.length) return;
@@ -1910,10 +2177,32 @@ if ( ! function_exists( 'ag_prospects_render' ) ) {
 					smsBtn.disabled=true; smsBtn.textContent='…';
 					fetch(ajaxurl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){ smsBtn.textContent='📲 Envoyer SMS (sélection)'; smsBtn.disabled=false; alert(j&&j.success?('SMS envoyés : '+j.data.ok+' / échecs : '+j.data.ko):'Erreur'); }).catch(function(){ smsBtn.disabled=false; });
 				});
-				function setAll(v){ checks().forEach(function(c){ c.checked=v; }); if(all)all.checked=v; if(all2)all2.checked=v; refresh(); }
+				function setAll(v){ checks().forEach(function(c){ c.checked = v && rowVisible(c); }); if(all)all.checked=v; if(all2)all2.checked=v; refresh(); }
 				if(all) all.addEventListener('change',function(){ setAll(all.checked); });
 				if(all2) all2.addEventListener('change',function(){ setAll(all2.checked); });
 				checks().forEach(function(c){ c.addEventListener('change',refresh); });
+				function rowVisible(c){ var tr=c.closest('tr'); return tr && tr.style.display!=='none'; }
+				function pickBy(mob){ checks().forEach(function(c){ c.checked=(rowVisible(c) && c.getAttribute('data-mob')===(mob?'1':'0')); }); if(all)all.checked=false; if(all2)all2.checked=false; refresh(); }
+				var pm=document.getElementById('ag-pick-mob'); if(pm) pm.addEventListener('click',function(){ pickBy(true); });
+				var pf=document.getElementById('ag-pick-fix'); if(pf) pf.addEventListener('click',function(){ pickBy(false); });
+				document.addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('.agr-robot'):null; if(!b) return; var id=b.getAttribute('data-id'); if(!id) return; var ang=b.getAttribute('data-angle')||'auto'; if(!confirm('Lancer un appel du robot vocal ('+(ang==='securite'?'sécurité':'création de site')+') vers ce prospect ?')) return; var fd=new FormData(); fd.append('action','ag_prospect_voice_bulk'); fd.append('_n',nonce); fd.append('angle',ang); fd.append('ids[]',id); var old=b.textContent; b.disabled=true; b.textContent='…'; fetch(ajaxurl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){ b.disabled=false; b.textContent=old; alert(j&&j.success?('Appel lance : '+j.data.ok+' / echec : '+j.data.ko):(j&&j.data&&j.data.msg?j.data.msg:'Erreur')); }).catch(function(){ b.disabled=false; b.textContent=old; }); });
+				var curSite='all', curMob='all';
+				function applyFilters(){
+					document.querySelectorAll('tr.ag-prow').forEach(function(tr){ var okS=(curSite==='all'||tr.getAttribute('data-site')===curSite); var okM=(curMob==='all'||tr.getAttribute('data-mob')===curMob); tr.style.display=(okS&&okM)?'':'none'; });
+					checks().forEach(function(c){ if(!rowVisible(c)) c.checked=false; }); if(all)all.checked=false; if(all2)all2.checked=false; refresh();
+				}
+				document.querySelectorAll('.ag-fltr').forEach(function(b){ b.addEventListener('click',function(){ curSite=b.getAttribute('data-f'); document.querySelectorAll('.ag-fltr').forEach(function(x){ x.classList.toggle('button-primary', x===b); }); applyFilters(); }); });
+				document.querySelectorAll('.ag-fltrm').forEach(function(b){ b.addEventListener('click',function(){ curMob=b.getAttribute('data-m'); document.querySelectorAll('.ag-fltrm').forEach(function(x){ x.classList.toggle('button-primary', x===b); }); applyFilters(); }); });
+				if(voiceBtn) voiceBtn.addEventListener('click',function(){
+					var ids=checks().filter(function(c){return c.checked;}).map(function(c){return c.value;});
+					if(!ids.length) return;
+					if(!confirm('Lancer un appel du robot vocal vers les '+ids.length+' prospect(s) sélectionné(s) ? (Emma adapte création/sécurité selon le site)')) return;
+					var fd=new FormData(); fd.append('action','ag_prospect_voice_bulk'); fd.append('_n',nonce);
+					var angSel=document.getElementById('ag-voice-angle'); fd.append('angle', angSel?angSel.value:'auto');
+					ids.forEach(function(id){ fd.append('ids[]',id); });
+					voiceBtn.disabled=true; voiceBtn.textContent='…';
+					fetch(ajaxurl,{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){return r.json();}).then(function(j){ voiceBtn.textContent='🤖 Robot : appeler la sélection'; voiceBtn.disabled=false; alert(j&&j.success?('Appels lancés : '+j.data.ok+' / échecs : '+j.data.ko):(j&&j.data&&j.data.msg?j.data.msg:'Erreur')); }).catch(function(){ voiceBtn.disabled=false; });
+				});
 				if(delBtn) delBtn.addEventListener('click',function(){
 					var ids=checks().filter(function(c){return c.checked;}).map(function(c){return c.value;});
 					if(!ids.length) return;
@@ -2024,15 +2313,65 @@ add_action( 'ag_relance_cron', function () {
 		if ( function_exists( 'ag_push' ) ) ag_push( '🔁 ' . $due . ' prospect(s) à relancer', 'Sans réponse depuis 7 jours et plus. Va dans Prospection → puce « 🔁 À relancer ».' );
 		if ( function_exists( 'ag_activity_log' ) ) ag_activity_log( '🔁 ' . $due . ' prospect(s) à relancer (7 jours sans réponse)' );
 	}
+
+	// ── Libération auto : un prospect assigné mais SANS RÉPONSE depuis N jours (défaut 30) est
+	// remis dans le pool et réattribué à un autre ambassadeur de la zone (règle Fabrice 15/08).
+	$rel_days = max( 1, (int) get_option( 'ag_prospect_release_days', 30 ) );
+	$list     = (array) get_option( 'ag_prospects', array() );
+	$freed    = 0; $changed = false;
+	foreach ( $list as $k => $p ) {
+		if ( empty( $p['owner_email'] ) ) { continue; }               // déjà libre
+		if ( ! ag_prospect_relance_due( $p, $rel_days ) ) { continue; } // pas (encore) sans réponse depuis N j
+		$prev_owner = strtolower( (string) $p['owner_email'] );
+		$dept       = function_exists( 'ag_prospect_dept' ) ? ag_prospect_dept( $p ) : '';
+		// Cherche un AUTRE ambassadeur actif dans la zone (ne pas rendre au même).
+		$next = '';
+		if ( '' !== $dept && function_exists( 'ag_zone_owners' ) ) {
+			$owners = array_values( array_filter( ag_zone_owners( $dept ), function ( $o ) use ( $prev_owner ) {
+				return strtolower( $o['email'] ?? '' ) !== $prev_owner;
+			} ) );
+			if ( $owners && function_exists( 'ag_zone_next_owner' ) ) { $next = ag_zone_next_owner( $dept ); if ( strtolower( (string) $next ) === $prev_owner ) { $next = $owners[0]['email'] ?? ''; } }
+		}
+		$list[ $k ]['owner_email'] = $next ? $next : '';
+		$list[ $k ]['owner_name']  = '';
+		if ( $next ) {
+			foreach ( ag_zone_owners( $dept ) as $o ) { if ( strtolower( $o['email'] ?? '' ) === strtolower( (string) $next ) ) { $list[ $k ]['owner_name'] = $o['name'] ?? ''; break; } }
+		}
+		$freed++; $changed = true;
+	}
+	if ( $changed ) { update_option( 'ag_prospects', $list, false ); }
+	if ( $freed > 0 ) {
+		if ( function_exists( 'ag_push' ) ) ag_push( '♻️ ' . $freed . ' prospect(s) relâché(s)', 'Sans réponse depuis ' . $rel_days . ' jours → remis dans le pool / réattribués à un autre ambassadeur de la zone.' );
+		if ( function_exists( 'ag_activity_log' ) ) ag_activity_log( '♻️ ' . $freed . ' prospect(s) relâché(s) après ' . $rel_days . ' j sans réponse' );
+	}
 } );
 if ( ! function_exists( 'ag_run_auto_prospection' ) ) {
 	function ag_run_auto_prospection() {
 		$searches = (array) get_option( 'ag_auto_searches', array() );
-		if ( empty( $searches ) || '' === ag_places_key() ) return;
+		if ( '' === ag_places_key() ) return; // sans clé Places, rien à faire
+		// CHASSE 100% AUTONOME : si aucune cible n'a été définie à la main, le
+		// robot se dote LUI-MÊME d'une banque de cibles (secteur × ville) via le
+		// Community Manager. Fini la liste vide = fini le « 0 prospect ».
+		if ( empty( $searches ) && function_exists( 'ag_cm_bank' ) ) {
+			$searches = ag_cm_bank();
+			update_option( 'ag_auto_searches', $searches, false );
+			if ( function_exists( 'ag_activity_log' ) ) { ag_activity_log( '🤖 Chasse auto-amorcée : ' . count( $searches ) . ' cibles (secteur × ville).' ); }
+		}
+		if ( empty( $searches ) ) return;
+		// ROTATION : on traite un lot de cibles FRAÎCHES à chaque passage (pointeur
+		// tournant) pour explorer de nouvelles zones au lieu de re-scanner les mêmes,
+		// et étaler la dépense. Nombre par passage réglable via le filtre ag_auto_per_run.
+		$per = max( 1, (int) apply_filters( 'ag_auto_per_run', 6 ) );
+		$ntot = count( $searches );
+		$i0   = $ntot ? ( (int) get_option( 'ag_auto_search_i', 0 ) % $ntot ) : 0;
+		$slice = array();
+		for ( $k = 0; $k < min( $per, $ntot ); $k++ ) { $slice[] = $searches[ ( $i0 + $k ) % $ntot ]; }
+		update_option( 'ag_auto_search_i', $ntot ? ( $i0 + min( $per, $ntot ) ) % $ntot : 0, false );
+		$searches = $slice;
 		$cap = (int) get_option( 'ag_places_cap', 1000 );
 		$ck  = 'ag_places_calls_' . gmdate( 'Ym' );
 		if ( $cap > 0 && (int) get_option( $ck, 0 ) >= $cap ) { update_option( 'ag_prospect_lastrun', array( 'ts' => time(), 'added' => 0, 'capped' => 1 ) ); return; }
-		$added = 0; $nosite = 0;
+		$added = 0; $vocal = 0; $drop = 0;
 		// Compte les nouveaux prospects par ambassadeur (pour les prévenir).
 		$by_owner = array();
 		$collector = function ( $rec ) use ( &$by_owner ) {
@@ -2040,23 +2379,39 @@ if ( ! function_exists( 'ag_run_auto_prospection' ) ) {
 			if ( $oe ) $by_owner[ $oe ] = ( $by_owner[ $oe ] ?? 0 ) + 1;
 		};
 		add_action( 'ag_prospect_added', $collector );
+		// GARDE-TEMPS : la chasse s'arrête d'elle-même après ~22 s pour que le tour
+		// du pilote reste sous le délai de nginx (plus de 504). Les cibles non
+		// traitées le seront au prochain passage (rotation du pointeur).
+		$hunt_deadline = time() + max( 8, (int) apply_filters( 'ag_hunt_budget', 22 ) );
 		foreach ( $searches as $s ) {
+			if ( time() > $hunt_deadline ) break; // budget de temps atteint
 			if ( $cap > 0 && (int) get_option( $ck, 0 ) >= $cap ) break; // plafond atteint en cours de route
 			$res = ( '' === trim( $s['q'] ?? '' ) && ! empty( $s['city'] ) ) ? ag_places_sweep( $s['city'] ) : ag_places_search( trim( ( $s['q'] ?? '' ) . ' ' . ( $s['city'] ?? '' ) ) );
 			if ( ! is_array( $res ) || isset( $res['error'] ) ) continue;
 			foreach ( $res as $r ) {
 				if ( empty( $r['name'] ) ) continue;
+				// 3 CIBLES, 3 CANAUX (on ne jette personne, on ROUTE) :
+				//  · AVEC site → canal EMAIL (Hugo) : angle sécurité/conformité ou refonte.
+				//    L'enrichissement y trouve l'email en lisant le site.
+				//  · SANS site MAIS avec téléphone → canal VOCAL (robot d'appel) : angle
+				//    création de site. Pas d'email possible, mais joignable par appel.
+				//  · Sans site ni téléphone → inexploitable : on ne garde pas (bruit pur).
+				// Filtre ag_chasse_exige_site (défaut OFF) : si true, ne garde que les sites.
+				$a_site = function_exists( 'ag_site_kind' ) && 'real' === ag_site_kind( $r['website'] ?? '' )[0];
+				$a_tel  = '' !== trim( (string) ( $r['phone'] ?? '' ) ) || '' !== trim( (string) ( $r['phone_intl'] ?? '' ) );
+				if ( ! $a_site && ! $a_tel ) { $drop++; continue; } // ni site ni téléphone = injoignable
+				if ( ! $a_site && apply_filters( 'ag_chasse_exige_site', false ) ) { $drop++; continue; }
 				$ok = ag_prospect_add_record( array(
 					'name' => $r['name'], 'type' => $r['type'] ?? ( $s['q'] ?? '' ), 'city' => $s['city'] ?? '',
 					'phone' => $r['phone'] ?? '', 'phone_intl' => $r['phone_intl'] ?? '', 'website' => $r['website'] ?? '', 'address' => $r['address'] ?? '', 'maps_uri' => $r['maps_uri'] ?? '',
 					'rating' => $r['rating'] ?? 0, 'reviews' => $r['reviews'] ?? 0, 'source' => 'robot',
 				) );
-				if ( $ok ) { $added++; if ( 'real' !== ag_site_kind( $r['website'] ?? '' )[0] ) $nosite++; }
+				if ( $ok ) { $added++; if ( ! $a_site ) { $vocal++; } }
 			}
 		}
 		remove_action( 'ag_prospect_added', $collector );
 		update_option( 'ag_prospect_lastrun', array( 'ts' => time(), 'added' => $added ) );
-		if ( $added ) ag_activity_log( '🤖 Robot : ' . (int) $added . ' nouveau(x) prospect(s) trouvé(s)' );
+		if ( $added || $drop ) ag_activity_log( '🤖 Robot : ' . (int) $added . ' prospect(s) — ' . (int) ( $added - $vocal ) . ' avec site (email/sécu·refonte) + ' . (int) $vocal . ' sans site avec tél (vocal/création)' . ( $drop ? ' ; ' . (int) $drop . ' injoignables ignorés' : '' ) );
 
 		// Notifie chaque ambassadeur des nouveaux prospects de SA zone (auto, mains-libres).
 		$tg_lines = '';
@@ -2112,7 +2467,7 @@ add_action( 'admin_post_ag_amb_prospect_status', function () {
 	if ( in_array( $st, array( 'interesse', 'client' ), true ) && function_exists( 'ag_push' ) ) {
 		ag_push( ( 'client' === $st ? '✅ Vente : ' : '🔥 Intéressé : ' ) . $pname, 'Mis à jour par ' . ( wp_get_current_user()->display_name ?: $email ) . '.' );
 	}
-	wp_safe_redirect( home_url( '/espace-ambassadeur#prospects' ) ); exit;
+	$ref = wp_get_referer(); wp_safe_redirect( $ref ? $ref : home_url( '/espace-ambassadeur#prospects' ) ); exit;
 } );
 
 /* Ambassadeur : enregistre un contact (AJAX, sur SES prospects uniquement). */
@@ -2180,45 +2535,184 @@ if ( ! function_exists( 'ag_chasseur_activate_by_email' ) ) {
 		return true;
 	}
 }
+/** Plafonds de recherche par ambassadeur (bornent le coût Google, réglables en admin). */
+if ( ! function_exists( 'ag_chasseur_cap_day' ) ) {
+	function ag_chasseur_cap_day() { return max( 1, (int) apply_filters( 'ag_chasseur_quota_day', (int) get_option( 'ag_chasseur_quota_day', 20 ) ) ); }
+}
+if ( ! function_exists( 'ag_chasseur_cap_month' ) ) {
+	function ag_chasseur_cap_month() { return max( 1, (int) apply_filters( 'ag_chasseur_quota', (int) get_option( 'ag_chasseur_quota', 150 ) ) ); }
+}
 if ( ! function_exists( 'ag_chasseur_quota_left' ) ) {
+	/** Recherches restantes = le PLUS SERRÉ entre le plafond du jour et celui du mois. */
 	function ag_chasseur_quota_left( $uid = 0 ) {
 		$uid = $uid ?: get_current_user_id();
 		if ( user_can( $uid, 'manage_options' ) ) return 9999;
-		$cap = (int) apply_filters( 'ag_chasseur_quota', 300 );
-		return max( 0, $cap - (int) get_user_meta( $uid, 'ag_chasseur_n_' . gmdate( 'Ym' ), true ) );
+		$left_m = ag_chasseur_cap_month() - (int) get_user_meta( $uid, 'ag_chasseur_n_' . gmdate( 'Ym' ), true );
+		$left_d = ag_chasseur_cap_day()   - (int) get_user_meta( $uid, 'ag_chasseur_d_' . gmdate( 'Ymd' ), true );
+		return max( 0, min( $left_m, $left_d ) );
 	}
 }
 add_action( 'wp_ajax_ag_amb_search', function () {
 	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error( array( 'm' => 'Session expirée.' ) );
 	$uid = get_current_user_id();
-	if ( ! ag_is_chasseur( $uid ) ) wp_send_json_error( array( 'm' => 'Abonnement Chasseur Pro requis.' ) );
-	if ( ag_chasseur_quota_left( $uid ) <= 0 ) wp_send_json_error( array( 'm' => 'Quota du mois atteint.' ) );
+	// Prospection OUVERTE partout (tout pays). Un simple plafond mensuel borne le coût API.
+	if ( ag_chasseur_quota_left( $uid ) <= 0 ) wp_send_json_error( array( 'm' => 'Plafond de recherches atteint (jour ou mois). Réessaie demain ou préviens l’admin.' ) );
 	$email   = strtolower( wp_get_current_user()->user_email );
-	$myzones = function_exists( 'ag_zone_of_owner' ) ? ag_zone_of_owner( $email ) : array();
 	$admin   = user_can( $uid, 'manage_options' );
-	if ( ! $admin && empty( $myzones ) ) wp_send_json_error( array( 'm' => "Prends d'abord ta zone." ) );
 	$city = sanitize_text_field( wp_unslash( $_POST['city'] ?? '' ) );
-	if ( '' === $city ) wp_send_json_error( array( 'm' => 'Indique une ville de ta zone.' ) );
+	if ( '' === $city ) wp_send_json_error( array( 'm' => 'Indique une ville ou un secteur (ex : « massage Nantes »).' ) );
 	$res = ag_places_search( $city );
-	if ( ! $admin ) update_user_meta( $uid, 'ag_chasseur_n_' . gmdate( 'Ym' ), (int) get_user_meta( $uid, 'ag_chasseur_n_' . gmdate( 'Ym' ), true ) + 1 );
+	if ( ! $admin ) {
+		update_user_meta( $uid, 'ag_chasseur_n_' . gmdate( 'Ym' ), (int) get_user_meta( $uid, 'ag_chasseur_n_' . gmdate( 'Ym' ), true ) + 1 );
+		update_user_meta( $uid, 'ag_chasseur_d_' . gmdate( 'Ymd' ), (int) get_user_meta( $uid, 'ag_chasseur_d_' . gmdate( 'Ymd' ), true ) + 1 );
+	}
 	if ( ! is_array( $res ) || isset( $res['error'] ) ) wp_send_json_error( array( 'm' => ( $res['error'] ?? 'Erreur recherche.' ) ) );
-	$out = array();
+	$out = array(); $locked_out = 0;
 	foreach ( $res as $r ) {
 		if ( empty( $r['name'] ) ) continue;
 		$d = function_exists( 'ag_prospect_dept' ) ? ag_prospect_dept( $r ) : '';
-		if ( ! $admin && $myzones && $d && ! in_array( $d, $myzones, true ) ) continue; // hors de sa zone
+		// EXCLUSIVITÉ : région achetée par un AUTRE ambassadeur → interdite (blacklist).
+		if ( ! $admin && $d && function_exists( 'ag_zone_locked_for' ) && '' !== ag_zone_locked_for( $d, $email ) ) { $locked_out++; continue; }
 		if ( ag_prospect_is_ignored( $r['name'], $r['city'] ?? $city ) ) continue; // 🚫 ignoré
 		$ex = ag_prospect_find( $r['name'], $r['city'] ?? $city, $r['phone'] ?? '' );
 		if ( $ex && ag_prospect_blocked( $ex['status'] ?? '' ) ) continue;
 		$kind = ag_site_kind( $r['website'] ?? '' );
+		$demo = function_exists( 'ag_demo_link_for' ) ? ag_demo_link_for( ( $r['type'] ?? '' ) . ' ' . $r['name'] ) : '';
 		$out[] = array(
 			'name' => $r['name'], 'type' => $r['type'] ?? '', 'city' => $r['city'] ?? $city, 'phone' => $r['phone'] ?? '', 'phone_intl' => $r['phone_intl'] ?? '',
 			'website' => $r['website'] ?? '', 'address' => $r['address'] ?? '', 'rating' => $r['rating'] ?? 0, 'reviews' => $r['reviews'] ?? 0,
-			'kind' => $kind[1], 'real' => ( 'real' === $kind[0] ), 'score' => ag_prospect_score( $r ), 'exists' => (bool) $ex,
+			'maps' => $r['maps_uri'] ?? '', 'kind' => $kind[1], 'real' => ( 'real' === $kind[0] ), 'score' => ag_prospect_score( $r ), 'exists' => (bool) $ex,
+			'demo' => $demo,
 		);
 	}
 	usort( $out, function ( $a, $b ) { return $b['score'] <=> $a['score']; } );
-	wp_send_json_success( array( 'items' => $out, 'left' => ag_chasseur_quota_left( $uid ) ) );
+	// Sauvegarde la recherche + ses résultats (revoir gratuitement, sans nouvel appel Google).
+	if ( function_exists( 'ag_search_history_add' ) && $out ) { ag_search_history_add( $city, $city, count( $out ), $out ); }
+	wp_send_json_success( array( 'items' => $out, 'left' => ag_chasseur_quota_left( $uid ), 'locked' => $locked_out ) );
+} );
+
+/* App : RÉACTUALISER tous les audits (ignore le cache) → met à jour l'historique
+ * ET la note des prospects correspondants. Traite par lots (anti-timeout). */
+add_action( 'wp_ajax_ag_app_audit_refresh_all', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error( array( 'm' => 'Session expirée.' ) );
+	if ( ! function_exists( 'ag_audit_get' ) ) wp_send_json_error( array( 'm' => 'Module audit indisponible.' ) );
+	$audits = get_option( 'ag_app_audits', array() );
+	if ( ! is_array( $audits ) ) $audits = array();
+	uasort( $audits, function ( $x, $y ) { return (int) ( $x['ts'] ?? 0 ) <=> (int) ( $y['ts'] ?? 0 ); } ); // plus anciens d'abord
+	$now = time(); $done = 0; $cap = 8; $fresh_win = 600; // « déjà à jour » si actualisé il y a < 10 min
+	$prospects = (array) get_option( 'ag_prospects', array() ); $chg = false;
+	foreach ( $audits as $k => $aud ) {
+		if ( $done >= $cap ) break;
+		if ( (int) ( $aud['ts'] ?? 0 ) > $now - $fresh_win ) continue;
+		$u = (string) ( $aud['url'] ?? '' ); if ( '' === $u ) continue;
+		delete_transient( 'ag_auditc_' . md5( strtolower( $u ) ) );
+		$a  = ag_audit_get( $u );
+		$sc = (int) ( $a['score'] ?? 0 ); $cr = (int) ( $a['critical'] ?? 0 );
+		$audits[ $k ]['score'] = $sc; $audits[ $k ]['crit'] = $cr; $audits[ $k ]['ts'] = $now;
+		foreach ( $prospects as $i => $p ) {
+			if ( ! empty( $p['website'] ) && function_exists( 'ag_rapport_key' ) && ag_rapport_key( $p['website'] ) === ag_rapport_key( $u ) ) {
+				$prospects[ $i ]['audit_score'] = $sc; $prospects[ $i ]['audit_crit'] = $cr; $prospects[ $i ]['audit_ts'] = $now; $chg = true;
+			}
+		}
+		$done++;
+	}
+	update_option( 'ag_app_audits', $audits, false );
+	if ( $chg ) update_option( 'ag_prospects', array_values( $prospects ) );
+	$remaining = 0; foreach ( $audits as $aud ) { if ( (int) ( $aud['ts'] ?? 0 ) <= $now - $fresh_win ) $remaining++; }
+	wp_send_json_success( array( 'done' => $done, 'remaining' => $remaining ) );
+} );
+
+/* App : marque « a répondu » (ou annule) — propriétaire ou admin. */
+add_action( 'wp_ajax_ag_app_prospect_reply', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error();
+	$email = strtolower( wp_get_current_user()->user_email );
+	$id    = sanitize_text_field( wp_unslash( $_POST['id'] ?? '' ) );
+	$val   = ! empty( $_POST['replied'] );
+	$list  = (array) get_option( 'ag_prospects', array() );
+	foreach ( $list as $k => $p ) {
+		if ( ( $p['id'] ?? '' ) === $id && ( current_user_can( 'manage_options' ) || strtolower( $p['owner_email'] ?? '' ) === $email ) ) {
+			$list[ $k ]['replied']    = $val ? 1 : 0;
+			$list[ $k ]['date_reply'] = $val ? current_time( 'd/m/Y' ) : '';
+			update_option( 'ag_prospects', array_values( $list ) );
+			wp_send_json_success( array( 'replied' => $val ? 1 : 0 ) );
+		}
+	}
+	wp_send_json_error();
+} );
+
+/* App : APPEL ROBOT EN MASSE — par ids de prospects OU par numéros bruts
+ * (recherche). Fonctionne pour TOUS les numéros (06/02/08/09…). */
+add_action( 'wp_ajax_ag_app_voice_bulk', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error( array( 'm' => 'Session expirée.' ) );
+	if ( ! function_exists( 'ag_voice_call' ) || ! ag_voice_ready() ) wp_send_json_error( array( 'm' => 'Robot vocal non configuré.' ) );
+	$email  = strtolower( wp_get_current_user()->user_email );
+	$admin  = current_user_can( 'manage_options' );
+	$forced = sanitize_text_field( wp_unslash( $_POST['angle'] ?? '' ) );
+	$forced = in_array( $forced, array( 'creation', 'securite' ), true ) ? $forced : '';
+	$ok = 0; $ko = 0; $done = 0; $CAP = 60;
+
+	$ids    = isset( $_POST['ids'] ) ? array_filter( array_map( 'sanitize_text_field', array_map( 'wp_unslash', (array) $_POST['ids'] ) ) ) : array();
+	$phones = isset( $_POST['phones'] ) ? array_filter( array_map( 'sanitize_text_field', array_map( 'wp_unslash', (array) $_POST['phones'] ) ) ) : array();
+
+	if ( $ids ) {
+		foreach ( (array) get_option( 'ag_prospects', array() ) as $p ) {
+			if ( $done >= $CAP ) break;
+			if ( ! in_array( $p['id'] ?? '', $ids, true ) ) continue;
+			if ( ! $admin && strtolower( $p['owner_email'] ?? '' ) !== $email ) continue;      // que ses prospects
+			if ( function_exists( 'ag_prospect_blocked' ) && ag_prospect_blocked( $p['status'] ?? '' ) ) continue;
+			$to = $p['phone_intl'] ?? ''; if ( '' === $to ) $to = $p['phone'] ?? '';
+			if ( '' === $to ) continue;
+			$has_site = function_exists( 'ag_site_kind' ) && 'real' === ag_site_kind( $p['website'] ?? '' )[0];
+			$vars = array( 'entreprise' => $p['name'] ?? '', 'ville' => $p['city'] ?? '', 'angle' => '' !== $forced ? $forced : ( $has_site ? 'securite' : 'creation' ) );
+			$done++;
+			if ( ag_voice_call( $to, $vars ) ) $ok++; else $ko++;
+			usleep( 300000 );
+		}
+	}
+	if ( $phones ) {
+		foreach ( $phones as $to ) {
+			if ( $done >= $CAP ) break;
+			$to = preg_replace( '/[^0-9+]/', '', $to );
+			if ( strlen( preg_replace( '/\D/', '', $to ) ) < 6 ) continue;
+			$done++;
+			if ( ag_voice_call( $to, array( 'angle' => '' !== $forced ? $forced : 'creation' ) ) ) $ok++; else $ko++;
+			usleep( 300000 );
+		}
+	}
+	if ( function_exists( 'ag_activity_log' ) ) ag_activity_log( '🤖 Robot (app) : ' . $ok . ' appel(s) lancé(s), ' . $ko . ' échec(s)' );
+	wp_send_json_success( array( 'ok' => $ok, 'ko' => $ko, 'capped' => ( $done >= $CAP ) ) );
+} );
+
+/* App : liste des recherches SAUVEGARDÉES (accordéon par catégorie/ville). */
+add_action( 'wp_ajax_ag_app_searches', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error();
+	$hist = (array) get_option( 'ag_search_history', array() );
+	$rows = array();
+	foreach ( $hist as $key => $h ) {
+		$items = array();
+		foreach ( (array) ( $h['results'] ?? array() ) as $r ) {
+			$ex = function_exists( 'ag_prospect_find' ) ? ag_prospect_find( $r['name'] ?? '', $r['city'] ?? '', $r['phone'] ?? '' ) : null;
+			$items[] = array(
+				'name' => $r['name'] ?? '', 'type' => $r['type'] ?? '', 'city' => $r['city'] ?? '',
+				'phone' => $r['phone'] ?? '', 'phone_intl' => $r['phone_intl'] ?? '', 'website' => $r['website'] ?? '',
+				'address' => $r['address'] ?? '', 'maps' => $r['maps'] ?? ( $r['maps_uri'] ?? '' ),
+				'rating' => (float) ( $r['rating'] ?? 0 ), 'reviews' => (int) ( $r['reviews'] ?? 0 ), 'exists' => (bool) $ex,
+				'real' => ! empty( $r['real'] ) || ( function_exists( 'ag_site_kind' ) && 'real' === ag_site_kind( $r['website'] ?? '' )[0] ),
+				'demo' => function_exists( 'ag_demo_link_for' ) ? ag_demo_link_for( ( $r['type'] ?? '' ) . ' ' . ( $r['name'] ?? '' ) ) : '',
+			);
+		}
+		if ( ! $items ) continue;
+		$rows[] = array( 'key' => (string) $key, 'q' => (string) ( $h['q'] ?? '' ), 'city' => (string) ( $h['city'] ?? '' ), 'count' => count( $items ), 'ts' => (int) ( $h['ts'] ?? 0 ), 'items' => $items );
+	}
+	usort( $rows, function ( $a, $b ) { return $b['ts'] <=> $a['ts']; } );
+	wp_send_json_success( array( 'searches' => array_slice( $rows, 0, 40 ) ) );
+} );
+add_action( 'wp_ajax_ag_app_search_del', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error();
+	$key  = (string) wp_unslash( $_POST['key'] ?? '' );
+	$hist = (array) get_option( 'ag_search_history', array() );
+	if ( isset( $hist[ $key ] ) ) { unset( $hist[ $key ] ); update_option( 'ag_search_history', $hist, false ); }
+	wp_send_json_success();
 } );
 add_action( 'wp_ajax_ag_amb_add', function () {
 	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error();
@@ -2238,8 +2732,963 @@ add_action( 'wp_ajax_ag_amb_add', function () {
 		'owner_email' => $email, 'owner_name' => $name, 'source' => 'ambassadeur',
 	);
 	$d = function_exists( 'ag_prospect_dept' ) ? ag_prospect_dept( $data ) : '';
-	if ( ! user_can( $uid, 'manage_options' ) && $myzones && $d && ! in_array( $d, $myzones, true ) ) wp_send_json_error( array( 'm' => 'Hors de ta zone.' ) );
+	// EXCLUSIVITÉ : on ne peut pas ajouter un prospect d'une région réservée par un AUTRE ambassadeur.
+	if ( ! user_can( $uid, 'manage_options' ) && $d && function_exists( 'ag_zone_locked_for' ) && '' !== ag_zone_locked_for( $d, $email ) ) wp_send_json_error( array( 'm' => 'Cette région est réservée par un autre ambassadeur.' ) );
 	wp_send_json_success( array( 'added' => ag_prospect_add_record( $data ) ) );
+} );
+
+/* RAPPORT CLIENT (teaser) — rendu autonome via ?ag_rapport=1 (aucune page WP requise → jamais de 404). */
+add_action( 'template_redirect', function () {
+	if ( ! isset( $_GET['ag_rapport'] ) ) { return; }
+	$site = isset( $_GET['site'] ) ? esc_url_raw( rawurldecode( wp_unslash( $_GET['site'] ) ) ) : '';
+	$name = isset( $_GET['name'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['name'] ) ) ) : '';
+	$agence = isset( $_GET['agence'] ) ? sanitize_text_field( rawurldecode( wp_unslash( $_GET['agence'] ) ) ) : '';
+	ag_render_client_report( $site, $name, $agence );
+	exit;
+} );
+if ( ! function_exists( 'ag_render_client_report' ) ) {
+	/* Traduit les libellés techniques d'audit en clair pour le client (fini « Balise <title> »). */
+	function ag_report_label( $name ) {
+		$name = (string) $name;
+		$map = array(
+			'Balise <title>'              => 'Titre de la page (référencement Google)',
+			'Meta description'            => 'Description Google (le résumé sous le titre)',
+			'Balise H1'                   => 'Titre principal de la page',
+			'Images avec attribut alt'    => 'Descriptions des images (SEO + accessibilité)',
+			'Connexion sécurisée (HTTPS)' => 'Connexion sécurisée (cadenas HTTPS)',
+			'Site accessible'             => 'Accès au site',
+		);
+		if ( isset( $map[ $name ] ) ) return $map[ $name ];
+		$n = preg_replace( '/<[^>]+>/', '', $name );          // retire les <...> techniques
+		$n = trim( str_ireplace( 'Balise', 'Élément', $n ) ); // « Balise » → « Élément »
+		return '' !== $n ? $n : $name;
+	}
+	function ag_render_client_report( $site, $name = '', $agence = '' ) {
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=utf-8' );
+		$ok = ( '' !== $site && preg_match( '#^https?://#i', $site ) && function_exists( 'ag_audit_run' ) );
+		$a = $ok ? ag_audit_get( $site ) : array();
+		$proof_kali = ( $ok && function_exists( 'ag_kali_proof' ) ) ? ag_kali_proof( $site ) : null;
+		$proof = $proof_kali ? $proof_kali : ( ( $ok && function_exists( 'ag_audit_proof' ) ) ? ag_audit_proof( $a ) : null );
+		$proof_disp = $proof ? ( ! empty( $proof['strong'] ) && function_exists( 'ag_mask_secret' ) ? ag_mask_secret( $proof['value'] ) : $proof['value'] ) : '';
+		$score  = (int) ( $a['score'] ?? 0 );
+		$tech   = (string) ( $a['tech'] ?? '' );
+		$fails  = array();
+		foreach ( (array) ( $a['checks'] ?? array() ) as $c ) {
+			if ( in_array( $c['status'] ?? '', array( 'fail', 'warn' ), true ) ) { $fails[] = $c; }
+		}
+		$vis   = array_slice( $fails, 0, 2 );
+		$hid   = array_slice( $fails, 2 );
+		// Cas « site non analysable » (fetch échoué) : score 0, ou seul « Accès au site » en échec.
+		$fetch_failed = $ok && ( 0 === $score || ( 1 === count( (array) ( $a['checks'] ?? array() ) ) && ! empty( $a['checks'] ) && false !== stripos( (string) ( $a['checks'][0]['name'] ?? '' ), 'accessible' ) ) );
+		$no_issues    = $ok && ! $fetch_failed && 0 === count( $fails );
+		$kali_all = get_option( 'ag_kali', array() );
+		$kali  = ( is_array( $kali_all ) ) ? trim( (string) ( $kali_all[ md5( strtolower( (string) $site ) ) ] ?? '' ) ) : '';
+		$kali_n = $kali ? max( 1, substr_count( $kali, "\n" ) + 1 ) : 0;
+		$host  = $ok ? wp_parse_url( $site, PHP_URL_HOST ) : '';
+		$who   = '' !== $name ? $name : $host;
+		$col   = $score < 50 ? '#e5484d' : ( $score < 75 ? '#e6a817' : '#2ecc71' );
+		$shot  = 'https://s.wordpress.com/mshots/v1/' . rawurlencode( (string) $site ) . '?w=680';
+		$price = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'price' ) : 49;
+		$payurl = function_exists( 'ag_tester_pay_link' ) ? ag_tester_pay_link( 'audit' ) : ( function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'pay_url' ) ) : '' );
+		$token    = isset( $_GET['k'] ) ? sanitize_text_field( wp_unslash( $_GET['k'] ) ) : '';
+		$unlocked = function_exists( 'ag_rapport_is_unlocked' ) ? ag_rapport_is_unlocked( $site, $token ) : false;
+		$cta   = '' !== $payurl ? $payurl : home_url( '/audit-securite?site=' . rawurlencode( (string) $site ) );
+		$ctalabel = '🔓 Débloquer mon rapport complet' . ( $price > 0 ? ' — ' . number_format_i18n( $price, 0 ) . ' €' : '' );
+		$logo  = get_stylesheet_directory_uri() . '/assets/images/logo-carte-square.jpg';
+		$tel_pro = preg_replace( '/[^0-9+]/', '', (string) get_option( 'ag_tester_phone', '0744829516' ) );
+
+		// MODE CARTE (?card=1) : tout sur UN écran, à screenshoter et envoyer en image (MMS).
+		if ( isset( $_GET['card'] ) && $ok ) {
+			?><!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Audit <?php echo esc_html( $who ); ?></title>
+			<style>
+				*{box-sizing:border-box;margin:0}body{background:#0b0b0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+				.card{max-width:430px;margin:0 auto;padding:16px 16px 20px;}
+				.hd{display:flex;align-items:center;gap:8px;margin-bottom:8px;}.hd img{width:26px;height:26px;border-radius:6px}.hd b{font-size:.92rem}.hd b span{color:#d4b45c}
+				.tag{float:right;background:#e5484d;color:#fff;border-radius:100px;padding:2px 9px;font-size:.62rem;font-weight:800;letter-spacing:.5px}
+				h1{font-size:1.05rem;margin:2px 0 1px}.u{color:#8a8a92;font-size:.72rem;word-break:break-all;margin-bottom:8px}
+				.row{display:flex;align-items:center;gap:12px;background:#14141a;border:1px solid #26262f;border-radius:12px;padding:11px 13px;margin-bottom:9px}
+				.big{font-size:2.3rem;font-weight:800;line-height:1;color:<?php echo esc_attr( $col ); ?>}.big small{font-size:.85rem;color:#8a8a92}
+				.rl{font-size:.82rem;color:#cfcfd6;line-height:1.35}
+				.fl{background:#1b1113;border-left:3px solid #e5484d;border-radius:8px;padding:6px 10px;margin-bottom:5px;font-size:.8rem}
+				.lock{background:#14141a;border:1px dashed #4a4a55;border-radius:9px;padding:8px 10px;margin:5px 0 9px;text-align:center;font-size:.8rem;color:#c9a24a;font-weight:700}
+				.warn{background:#241f0e;border:1px solid #6a5a1f;border-radius:10px;padding:10px 12px;color:#e6d9a8;font-size:.78rem;line-height:1.45}
+				.warn b{color:#ffd873}.warn div{margin-top:4px}
+				.ft{margin-top:10px;text-align:center;background:linear-gradient(135deg,#d4b45c,#b98f2f);color:#0b0b0f;font-weight:800;border-radius:11px;padding:11px;font-size:.9rem}
+			</style></head><body>
+			<div style="max-width:430px;margin:0 auto;padding:8px 16px 0;"><a href="#" onclick="if(history.length>1){history.back();return false}location.href='<?php echo esc_url( home_url( '/prospection-mobile' ) ); ?>';return false" style="color:#d4b45c;font-weight:700;text-decoration:none;font-size:.9rem;">← Retour à l'app</a> <span style="color:#666;font-size:.72rem;">(ne pas inclure dans la capture)</span></div>
+			<div class="card">
+				<div class="hd"><img src="<?php echo esc_url( $logo ); ?>" alt=""><b>Alliance <span>Groupe</span></b><span class="tag">AUDIT SÉCURITÉ</span></div>
+				<h1><?php echo esc_html( $who ); ?></h1><div class="u"><?php echo esc_html( $host ); ?></div>
+				<div class="row"><div class="big"><?php echo (int) $score; ?><small>/100</small></div><div class="rl"><strong style="color:<?php echo esc_attr( $col ); ?>"><?php echo $score < 50 ? '⚠️ Site à risque' : 'À améliorer'; ?></strong><br><?php echo count( $fails ); ?> problème(s) détecté(s)<?php echo $tech ? ' · ' . esc_html( $tech ) : ''; ?></div></div>
+				<?php foreach ( array_slice( $fails, 0, 3 ) as $c ) : ?><div class="fl"><?php echo ( 'fail' === $c['status'] ? '❌ ' : '⚠️ ' ) . esc_html( ag_report_label( $c['name'] ?? '' ) ); ?></div><?php endforeach; ?>
+				<?php if ( count( $fails ) > 3 ) : ?><div class="lock">🔒 + <?php echo count( $fails ) - 3; ?> autres failles dans le rapport complet</div><?php endif; ?>
+				<div class="warn"><b>⚠️ Si ce n'est pas corrigé :</b><div>• Piratage / site défiguré ou bloqué (rançongiciel)</div><div>• Vol des données clients → amende CNIL possible</div><div>• Site signalé « dangereux » → chute sur Google</div></div>
+				<div class="ft">Rapport complet + correction<?php echo $price > 0 ? ' — ' . esc_html( number_format_i18n( $price, 0 ) ) . ' €' : ''; ?> · Alliance Groupe</div>
+			</div></body></html><?php
+			return;
+		}
+		?><!DOCTYPE html><html lang="fr"><head>
+		<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<title>Rapport de sécurité<?php echo $who ? ' — ' . esc_html( $who ) : ''; ?></title>
+		<?php
+		$og_title = $ok ? ( '🛡️ ' . $who . ' — votre audit sécurité est prêt (ne tardez pas)' ) : 'Votre audit de sécurité — Alliance Groupe';
+		$og_desc  = $ok
+			? ( ( count( $fails ) > 0 ? count( $fails ) . ' point(s) à corriger sur votre site. ' : '' ) . '👉 Découvrez votre rapport avant qu\'un pirate ne trouve la faille avant vous. Analyse offerte par Alliance Groupe.' )
+			: 'Découvrez l\'audit de sécurité de votre site.';
+		// Image de l'aperçu : bannière brandée FIABLE (le screenshot mShots échoue souvent → pas d'image).
+		$og_img   = get_stylesheet_directory_uri() . '/assets/images/og-banner.png';
+		$og_url   = ( is_ssl() ? 'https://' : 'http://' ) . ( $_SERVER['HTTP_HOST'] ?? '' ) . ( $_SERVER['REQUEST_URI'] ?? '' );
+		?>
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="<?php echo esc_attr( $og_title ); ?>">
+		<meta property="og:description" content="<?php echo esc_attr( $og_desc ); ?>">
+		<meta property="og:image" content="<?php echo esc_url( $og_img ); ?>">
+		<meta property="og:url" content="<?php echo esc_url( $og_url ); ?>">
+		<meta name="twitter:card" content="summary_large_image">
+		<meta name="twitter:title" content="<?php echo esc_attr( $og_title ); ?>">
+		<meta name="twitter:description" content="<?php echo esc_attr( $og_desc ); ?>">
+		<meta name="twitter:image" content="<?php echo esc_url( $og_img ); ?>">
+		<style>
+			*{box-sizing:border-box}body{margin:0;background:#0b0b0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;}
+			.wrap{max-width:640px;margin:0 auto;padding:22px 16px 60px;}
+			.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;}.top img{width:34px;height:34px;border-radius:8px;}.top b{font-size:1.05rem;}.top b span{color:#d4b45c;}
+			.tag{display:inline-block;background:#15151b;color:#e6b35a;border:1px solid #e6b35a;border-radius:100px;padding:4px 13px;font-size:.75rem;font-weight:700;}
+			h1{font-size:1.5rem;margin:10px 0 3px;}.url{color:#8a8a92;font-size:.85rem;word-break:break-all;margin:0 0 16px;}
+			.hero{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:center;background:#14141a;border:1px solid #26262f;border-radius:16px;padding:18px;}
+			.hero img{width:240px;max-width:100%;height:160px;object-fit:cover;object-position:top;border-radius:10px;border:1px solid #333;background:#0e0e13;}
+			.sc{font-size:2.8rem;font-weight:800;line-height:1;}.scl{color:#9a9aa2;font-size:.85rem;margin-top:4px;}
+			h2{font-size:1.15rem;margin:24px 0 10px;}
+			.f{background:#1b1113;border:1px solid #4a2327;border-left:4px solid #e5484d;border-radius:10px;padding:11px 13px;margin-bottom:9px;}
+			.f .m{color:#c9b0b2;font-size:.85rem;margin-top:3px;}
+			.lock{position:relative;background:#14141a;border:1px solid #26262f;border-radius:12px;padding:16px;overflow:hidden;margin-bottom:10px;}
+			.lock .bl{filter:blur(5px);opacity:.5;user-select:none;}
+			.lock .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px;}
+			.warn{background:#241f0e;border:1px solid #6a5a1f;border-radius:12px;padding:15px;margin:16px 0;color:#e6d9a8;}
+			.warn ul{margin:8px 0 0;padding-left:18px;line-height:1.6;}
+			.cta{display:block;text-align:center;background:linear-gradient(135deg,#d4b45c,#b98f2f);color:#0b0b0f;font-weight:800;padding:16px;border-radius:14px;text-decoration:none;font-size:1.05rem;margin-top:20px;}
+		</style></head><body>
+		<a href="#" onclick="if(history.length>1){history.back();return false}location.href='<?php echo esc_url( home_url( '/prospection-mobile' ) ); ?>';return false" style="display:inline-block;margin:12px 0 0 14px;color:#d4b45c;font-weight:700;text-decoration:none;">← Retour</a>
+		<div class="wrap">
+		<div class="top"><img src="<?php echo esc_url( $logo ); ?>" alt=""><b>Alliance <span>Groupe</span></b></div>
+		<?php if ( ! $ok ) : ?>
+			<h1>Rapport de sécurité</h1><p class="url">Lien invalide. Contactez Alliance Groupe.</p>
+		<?php else : ?>
+			<span class="tag">🛡️ AUDIT SÉCURITÉ &amp; PERFORMANCE</span>
+			<h1>Rapport pour <?php echo esc_html( $who ); ?></h1>
+			<p class="url"><?php echo esc_html( $site ); ?></p>
+			<?php if ( '' !== (string) $agence ) : ?>
+			<div style="max-width:720px;margin:14px auto 0;background:#15131f;border:1px solid #3a2f55;border-left:4px solid #D4B45C;border-radius:12px;padding:14px 16px;color:#e9e4f5;line-height:1.55;font-size:.95rem;text-align:left;">
+				Votre site a été réalisé par <strong><?php echo esc_html( $agence ); ?></strong>. Une agence web conçoit de beaux sites — mais la <strong>sécurité informatique est un autre métier</strong>. Nous avons analysé votre site : voici un <strong>aperçu</strong> de ce que nous avons trouvé (le détail complet, et comment le corriger, est dans ce rapport).
+			</div>
+			<?php endif; ?>
+			<?php if ( $proof ) : ?>
+			<div style="max-width:720px;margin:16px auto 0;background:#1b1113;border:1px solid #5a2330;border-left:4px solid #e5484d;border-radius:12px;padding:15px 17px;color:#ffe3e3;line-height:1.55;font-size:.96rem;text-align:left;">
+				<div style="font-weight:800;color:#ff9b9b;margin-bottom:4px;">🔎 Preuve — ce que notre audit approfondi a pu récupérer</div>
+				<?php echo esc_html( $proof['label'] ); ?> : <strong style="color:#fff;background:#3a1620;padding:1px 7px;border-radius:5px;">« <?php echo esc_html( $proof_disp ); ?> »</strong><br>
+				<span style="color:#f3c6c6;font-size:.9rem;"><?php echo esc_html( ucfirst( $proof['how'] ) ); ?>.
+				<?php if ( ! empty( $proof['strong'] ) ) : ?>
+					Nous vous le <strong>communiquons en entier en privé</strong>. C'est une preuve concrète qu'un accès à vos données est possible — et qu'une mise en sécurité s'impose.
+				<?php else : ?>
+					Nous l'avons obtenu <strong>sans aucun mot de passe</strong>, en lisant ce qui est exposé publiquement — <strong>vérifiez-le vous-même</strong>. C'est précisément ce genre de détail qu'un pirate utilise, et qu'une mise en sécurité corrige.
+				<?php endif; ?>
+				</span>
+			</div>
+			<?php endif; ?>
+			<div class="hero">
+				<img id="shot" src="<?php echo esc_url( $shot ); ?>" data-base="<?php echo esc_url( $shot ); ?>" data-try="0" onload="agShot(this)" onerror="agShotErr(this)" alt="">
+				<div style="text-align:center;">
+					<div class="sc" style="color:<?php echo esc_attr( $col ); ?>;"><?php echo (int) $score; ?><span style="font-size:1rem;color:#8a8a92;">/100</span></div>
+					<div class="scl">Note globale<?php echo $tech ? ' · ' . esc_html( $tech ) : ''; ?></div>
+					<div style="color:<?php echo esc_attr( $col ); ?>;font-weight:700;margin-top:6px;"><?php echo $score < 50 ? '⚠️ Site à risque' : ( $score < 75 ? 'À améliorer' : 'Perfectible' ); ?></div>
+				</div>
+			</div>
+			<?php if ( ! $unlocked && ! $fetch_failed && count( $fails ) > 0 ) : ?>
+			<div style="background:linear-gradient(135deg,#3a0d12,#1b0b0f);border:1px solid #e5484d;border-radius:14px;padding:16px 18px;margin:16px 0;text-align:center;box-shadow:0 0 22px rgba(229,72,77,.25);">
+				<div style="font-size:1.15rem;font-weight:800;color:#ff6b6b;">🚨 Votre site est vulnérable</div>
+				<div style="color:#f0cccc;font-size:.92rem;margin-top:5px;line-height:1.5;"><strong><?php echo count( $fails ); ?> faille(s)</strong> exploitables ont été détectées. Chaque jour d'attente, c'est un risque de <strong>piratage, de vol de données clients</strong> et de <strong>chute sur Google</strong>.</div>
+				<?php if ( $tel_pro ) : ?><a href="tel:<?php echo esc_attr( $tel_pro ); ?>" style="display:inline-block;margin-top:12px;background:#e5484d;color:#fff;font-weight:800;padding:12px 22px;border-radius:999px;text-decoration:none;">📞 Appelez un expert maintenant</a><?php endif; ?>
+			</div>
+			<?php endif; ?>
+			<?php if ( $unlocked ) : ?>
+			<div style="background:#0e1f13;border:1px solid #2e6a3f;border-radius:12px;padding:13px 15px;margin:16px 0;color:#bfe6c9;">
+				<strong style="color:#4ade80;">✅ Rapport complet débloqué</strong>
+				<div style="font-size:.86rem;margin-top:3px;">Merci pour votre confiance. Voici l'intégralité des points détectés et notre plan de correction.</div>
+			</div>
+			<?php endif; ?>
+			<?php if ( $fetch_failed ) : ?>
+			<div style="background:#241f0e;border:1px solid #6a5a1f;border-radius:12px;padding:15px;margin:16px 0;color:#e6d9a8;">
+				<strong style="color:#ffd873;">🔎 Analyse automatique impossible pour l'instant</strong>
+				<div style="font-size:.9rem;margin-top:6px;line-height:1.5;">Votre site protège son accès aux outils automatiques (ou il était momentanément indisponible). C'est justement un point à vérifier : nous pouvons faire un <strong>audit manuel approfondi</strong> et vous dire précisément ce qui va et ce qui ne va pas.</div>
+			</div>
+			<?php else : ?>
+			<h2>Ce qu'on a détecté (<?php echo count( $fails ); ?>)</h2>
+			<?php if ( $no_issues ) : ?>
+			<div class="f" style="background:#0e1f13;border-color:#2e6a3f;border-left-color:#2ecc71;"><strong>✅ Les points de base sont en ordre.</strong><div class="m">Bonne nouvelle sur les vérifications rapides. Mais un audit de surface ne voit pas tout : failles de sécurité en profondeur, mises à jour, sauvegardes, RGPD… c'est ce que couvre le rapport complet.</div></div>
+			<?php endif; ?>
+			<?php foreach ( ( $unlocked ? $fails : $vis ) as $c ) : ?>
+				<div class="f"><strong><?php echo ( 'fail' === $c['status'] ? '❌ ' : '⚠️ ' ) . esc_html( ag_report_label( $c['name'] ?? '' ) ); ?></strong><?php echo ! empty( $c['msg'] ) ? '<div class="m">' . esc_html( $c['msg'] ) . '</div>' : ''; ?></div>
+			<?php endforeach; ?>
+			<?php if ( $hid && ! $unlocked ) : ?>
+			<div class="lock"><div class="bl"><?php foreach ( $hid as $c ) : ?><div style="padding:6px 0;border-bottom:1px solid #222;">❌ <?php echo esc_html( ag_report_label( $c['name'] ?? 'Faille' ) ); ?></div><?php endforeach; ?></div>
+				<div class="ov"><div style="font-size:1.6rem;">🔒</div><strong><?php echo count( $hid ); ?> autre<?php echo count( $hid ) > 1 ? 's' : ''; ?> faille<?php echo count( $hid ) > 1 ? 's' : ''; ?> détectée<?php echo count( $hid ) > 1 ? 's' : ''; ?></strong><span style="color:#9a9aa2;font-size:.85rem;">À découvrir dans le rapport complet<?php echo $price > 0 ? ' — ' . esc_html( number_format_i18n( $price, 0 ) ) . ' €' : ''; ?></span></div>
+			</div>
+			<?php endif; ?>
+			<?php endif; // fetch_failed ?>
+			<?php if ( $kali ) : ?>
+			<div style="background:#101826;border:1px solid #24405f;border-radius:12px;padding:14px;margin-bottom:10px;">
+				<strong style="color:#7fb4ff;">🔬 Scan de sécurité approfondi réalisé</strong>
+				<?php if ( $unlocked ) : ?>
+				<div style="color:#cfe0f5;font-size:.86rem;margin-top:6px;white-space:pre-wrap;word-break:break-word;line-height:1.5;"><?php echo esc_html( $kali ); ?></div>
+				<?php else : ?>
+				<div style="color:#aac4e6;font-size:.86rem;margin-top:4px;"><?php echo (int) $kali_n; ?> anomalie(s) technique(s) supplémentaire(s) détectée(s) par notre expert. Détail complet dans le rapport débloqué.</div>
+				<?php endif; ?>
+			</div>
+			<?php endif; ?>
+			<div class="warn"><strong>⚠️ Ce qui peut arriver si ce n'est pas corrigé&nbsp;:</strong><ul>
+				<li><strong>Piratage &amp; défiguration</strong> : votre site affiche du spam ou redirige vos clients vers un autre site (arrivé à des milliers de PME en 2024).</li>
+				<li><strong>Vol des données clients</strong> (noms, emails, réservations) → vous êtes responsable devant la <strong>CNIL / RGPD</strong> : jusqu'à <strong>4 % du chiffre d'affaires</strong> d'amende.</li>
+				<li><strong>Rançongiciel</strong> : votre site est bloqué et on vous demande de payer pour le récupérer.</li>
+				<li><strong>Déréférencement Google</strong> : un site signalé « dangereux » disparaît des résultats → <strong>perte directe de clients</strong>.</li>
+			</ul></div>
+			<?php if ( $unlocked ) : ?>
+				<a class="cta" href="<?php echo esc_url( home_url( '/mon-espace-client' ) ); ?>">🔧 Faire corriger mon site par Alliance Groupe</a>
+			<?php else : ?>
+				<?php if ( isset( $_GET['err'] ) ) : ?><p style="text-align:center;color:#e5484d;font-size:.85rem;margin-top:14px;"><?php echo 'email' === $_GET['err'] ? 'Merci de saisir un email valide.' : 'Session expirée, réessayez.'; ?></p><?php endif; ?>
+				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin-top:20px;background:#14141a;border:1px solid #26262f;border-radius:14px;padding:16px;">
+					<input type="hidden" name="action" value="ag_rapport_checkout">
+					<input type="hidden" name="_n" value="<?php echo esc_attr( wp_create_nonce( 'ag_rapport_pay' ) ); ?>">
+					<input type="hidden" name="site" value="<?php echo esc_attr( $site ); ?>">
+					<input type="hidden" name="name" value="<?php echo esc_attr( $name ); ?>">
+					<label style="display:block;color:#cfcfd6;font-size:.9rem;font-weight:600;margin-bottom:8px;">Votre email pour recevoir le rapport complet :</label>
+					<input type="email" name="email" required placeholder="vous@exemple.com" value="<?php echo esc_attr( is_user_logged_in() ? wp_get_current_user()->user_email : '' ); ?>" style="width:100%;padding:13px;border-radius:10px;border:1px solid #333;background:#0e0e13;color:#fff;font-size:1rem;margin-bottom:12px;">
+					<button type="submit" class="cta" style="width:100%;border:0;cursor:pointer;"><?php echo esc_html( $ctalabel ); ?></button>
+				</form>
+			<?php endif; ?>
+			<?php if ( $tel_pro ) : ?>
+			<a class="cta" style="background:#e5484d;color:#fff;margin-top:10px;" href="tel:<?php echo esc_attr( $tel_pro ); ?>">📞 Parler à un expert tout de suite — <?php echo esc_html( chunk_split( preg_replace( '/^\+?33/', '0', $tel_pro ), 2, ' ' ) ); ?></a>
+			<?php endif; ?>
+			<?php $wapro = preg_replace( '/[^0-9]/', '', (string) get_option( 'ag_wa_pro', '' ) ); if ( $wapro ) : ?>
+			<a class="cta" style="background:#25d366;color:#04210f;margin-top:10px;" href="https://wa.me/<?php echo esc_attr( $wapro ); ?>?text=<?php echo rawurlencode( 'Bonjour, j\'ai vu le rapport de sécurité de mon site ' . $host . '. J\'aimerais en savoir plus.' ); ?>">💬 Poser une question sur WhatsApp</a>
+			<?php endif; ?>
+			<p style="text-align:center;color:#8a8a92;font-size:.82rem;margin-top:12px;"><?php echo $unlocked ? 'Rapport complet Alliance Groupe. On vous accompagne pour tout corriger.' : 'Rapport complet + plan de correction par Alliance Groupe. Paiement sécurisé, déblocage immédiat.'; ?></p>
+		<?php endif; ?>
+		</div>
+		<script>window.agShot=function(i){if(i.naturalWidth>50&&!i.getAttribute('data-fail'))return;var n=+(i.getAttribute('data-try')||0);if(n>=5){i.style.display='none';return;}i.setAttribute('data-try',n+1);i.removeAttribute('data-fail');setTimeout(function(){i.src=i.getAttribute('data-base')+'&r='+Date.now();},3200);};window.agShotErr=function(i){i.setAttribute('data-fail','1');window.agShot(i);};</script>
+		</body></html><?php
+	}
+}
+
+/* ============================================================
+   PAYWALL DU RAPPORT CLIENT
+   checkout email → paiement PayPal vérifié → déblocage AUTO :
+   compte ag_client créé + rapport complet débloqué + email d'accès.
+   Décidé avec Fabrice : compte créé APRÈS paiement ; le montant du
+   rapport (ag_tester_opt 'price', 49 €) ne doit PAS égaler un tier
+   de licence (99/149) pour éviter tout conflit de hook.
+   ============================================================ */
+
+/* Clé d'unlock d'un site (indépendante du protocole/casse). */
+if ( ! function_exists( 'ag_rapport_key' ) ) {
+	function ag_rapport_key( $site ) { return md5( strtolower( trim( (string) $site ) ) ); }
+}
+
+/* Le rapport de ce site est-il débloqué pour ce visiteur ?
+ * - jeton d'accès valide (?k=) reçu par email après paiement, OU
+ * - admin connecté (aperçu), OU
+ * - client connecté dont l'email correspond à l'achat. */
+if ( ! function_exists( 'ag_rapport_is_unlocked' ) ) {
+	function ag_rapport_is_unlocked( $site, $token = '' ) {
+		if ( '' === (string) $site ) return false;
+		if ( current_user_can( 'manage_options' ) ) return true;
+		$all = get_option( 'ag_audit_unlocked', array() );
+		$rec = is_array( $all ) ? ( $all[ ag_rapport_key( $site ) ] ?? null ) : null;
+		if ( ! is_array( $rec ) ) return false;
+		if ( '' !== $token && hash_equals( (string) ( $rec['token'] ?? '' ), (string) $token ) ) return true;
+		if ( is_user_logged_in() ) {
+			$u = wp_get_current_user();
+			if ( $u && strtolower( $u->user_email ) === strtolower( (string) ( $rec['email'] ?? '' ) ) ) return true;
+		}
+		return false;
+	}
+}
+
+/* Lien du rapport COMPLET débloqué (avec jeton d'accès). */
+if ( ! function_exists( 'ag_rapport_full_url' ) ) {
+	function ag_rapport_full_url( $site, $name = '' ) {
+		$all = get_option( 'ag_audit_unlocked', array() );
+		$rec = is_array( $all ) ? ( $all[ ag_rapport_key( $site ) ] ?? array() ) : array();
+		$tok = (string) ( $rec['token'] ?? '' );
+		return add_query_arg( array_filter( array(
+			'ag_rapport' => 1,
+			'site'       => rawurlencode( (string) $site ),
+			'name'       => '' !== (string) $name ? rawurlencode( (string) $name ) : null,
+			'k'          => '' !== $tok ? $tok : null,
+		) ), home_url( '/' ) );
+	}
+}
+
+/* Checkout : le client saisit son email sur le rapport → commande en attente
+ * → on l'envoie payer (lien PayPal). Le déblocage se fait au paiement vérifié. */
+add_action( 'admin_post_nopriv_ag_rapport_checkout', 'ag_rapport_checkout' );
+add_action( 'admin_post_ag_rapport_checkout', 'ag_rapport_checkout' );
+if ( ! function_exists( 'ag_rapport_checkout' ) ) {
+	function ag_rapport_checkout() {
+		$site = isset( $_POST['site'] ) ? esc_url_raw( wp_unslash( $_POST['site'] ) ) : '';
+		$name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+		$back = add_query_arg( array( 'ag_rapport' => 1, 'site' => rawurlencode( $site ), 'name' => rawurlencode( $name ) ), home_url( '/' ) );
+		if ( ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_rapport_pay' ) ) {
+			wp_safe_redirect( add_query_arg( 'err', 'nonce', $back ) ); exit;
+		}
+		$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+		if ( '' === $site || ! is_email( $email ) ) {
+			wp_safe_redirect( add_query_arg( 'err', 'email', $back ) ); exit;
+		}
+		$price = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'price' ) : 49;
+		$pend  = get_option( 'ag_audit_pending', array() );
+		if ( ! is_array( $pend ) ) $pend = array();
+		// Dé-doublonne : une seule commande en attente par (site + email).
+		$exists = false;
+		foreach ( $pend as $p ) {
+			if ( empty( $p['paid'] ) && ag_rapport_key( $p['site'] ?? '' ) === ag_rapport_key( $site ) && strtolower( (string) ( $p['email'] ?? '' ) ) === strtolower( $email ) ) { $exists = true; break; }
+		}
+		if ( ! $exists ) {
+			$pend[] = array( 'site' => $site, 'name' => $name, 'email' => $email, 'price' => $price, 'ts' => time(), 'paid' => 0, 'txn' => '' );
+			if ( count( $pend ) > 300 ) $pend = array_slice( $pend, -300 );
+			update_option( 'ag_audit_pending', $pend, false );
+		}
+		if ( function_exists( 'ag_push' ) ) {
+			ag_push( '🛒 Rapport : commande en attente', $email . ' — ' . $site . ' (' . number_format_i18n( $price, 0 ) . ' €)' );
+		}
+		$payurl = function_exists( 'ag_tester_pay_link' ) ? ag_tester_pay_link( 'audit' ) : ( function_exists( 'ag_tester_opt' ) ? trim( (string) ag_tester_opt( 'pay_url' ) ) : '' );
+		if ( '' !== $payurl ) { wp_redirect( $payurl ); exit; }
+		// Pas de lien de paiement configuré : on confirme l'enregistrement de la demande.
+		wp_safe_redirect( add_query_arg( 'ok', 'pending', $back ) ); exit;
+	}
+}
+
+/* Paiement vérifié → si une commande de rapport correspond (montant + email) :
+ * crée le compte client, débloque le rapport, envoie l'accès par email. */
+add_action( 'ag_paypal_payment_verified', function ( $amount, $email, $txn = '', $type = '', $resource = array() ) {
+	$amount = (float) $amount;
+	$price  = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'price' ) : 49;
+	if ( $price <= 0 || abs( $amount - $price ) > 0.5 ) return; // pas le montant d'un rapport
+	$email = sanitize_email( (string) $email );
+	$pend  = get_option( 'ag_audit_pending', array() );
+	if ( ! is_array( $pend ) ) return;
+	$hit = -1;
+	// 1) correspondance email exacte
+	foreach ( $pend as $i => $p ) {
+		if ( empty( $p['paid'] ) && strtolower( (string) ( $p['email'] ?? '' ) ) === strtolower( $email ) ) { $hit = $i; break; }
+	}
+	// 2) sinon : une seule commande en attente à ce montant → on l'attribue
+	if ( $hit < 0 ) {
+		$cands = array();
+		foreach ( $pend as $i => $p ) { if ( empty( $p['paid'] ) ) $cands[] = $i; }
+		if ( 1 === count( $cands ) ) $hit = $cands[0];
+	}
+	if ( $hit < 0 ) return; // aucune commande de rapport → laisse les autres hooks agir
+
+	$order = $pend[ $hit ];
+	$site  = (string) $order['site'];
+	$name  = (string) ( $order['name'] ?? '' );
+	$to    = is_email( $email ) ? $email : (string) $order['email'];
+
+	// Idempotence : déjà débloqué pour cette transaction ? on ne refait rien.
+	$unl = get_option( 'ag_audit_unlocked', array() );
+	if ( ! is_array( $unl ) ) $unl = array();
+	$key = ag_rapport_key( $site );
+	if ( isset( $unl[ $key ]['txn'] ) && '' !== (string) $txn && (string) $unl[ $key ]['txn'] === (string) $txn ) return;
+
+	// Débloque (conserve le jeton s'il existe déjà).
+	$token = isset( $unl[ $key ]['token'] ) && '' !== $unl[ $key ]['token'] ? $unl[ $key ]['token'] : wp_generate_password( 20, false );
+	$unl[ $key ] = array( 'email' => $to, 'token' => $token, 'ts' => time(), 'txn' => (string) $txn, 'site' => $site, 'name' => $name );
+	update_option( 'ag_audit_unlocked', $unl, false );
+
+	$pend[ $hit ]['paid'] = 1;
+	$pend[ $hit ]['txn']  = (string) $txn;
+	update_option( 'ag_audit_pending', $pend, false );
+
+	// Crée le compte client (envoie l'email « définis ton mot de passe »).
+	if ( function_exists( 'ag_create_member' ) ) {
+		$uid = (int) ag_create_member( $to, $name, 'ag_client' );
+		if ( $uid ) {
+			if ( '' === (string) get_user_meta( $uid, 'ag_client_site', true ) && '' !== $site ) update_user_meta( $uid, 'ag_client_site', $site );
+			$reps = (array) get_user_meta( $uid, 'ag_client_reports', true );
+			$reps[ $key ] = array( 'site' => $site, 'name' => $name, 'ts' => time() );
+			update_user_meta( $uid, 'ag_client_reports', $reps );
+		}
+	}
+
+	// Email : accès direct au rapport complet.
+	$full = ag_rapport_full_url( $site, $name );
+	if ( function_exists( 'ag_email_wrap' ) && function_exists( 'ag_email_button' ) ) {
+		$inner = '<p>Bonjour' . ( '' !== $name ? ' ' . esc_html( $name ) : '' ) . ',</p>'
+			. '<p>Merci pour votre confiance 🙏 Votre <strong>rapport de sécurité complet</strong> est débloqué.</p>'
+			. ag_email_button( 'Voir mon rapport complet', $full )
+			. '<p style="color:#9a9aa5;font-size:13px;">Ou copiez ce lien :<br><span style="color:#cfc7b8;word-break:break-all;">' . esc_url( $full ) . '</span></p>'
+			. '<p>Un <strong>compte client</strong> a aussi été créé pour vous : vous recevez un second email pour définir votre mot de passe et accéder à votre espace.</p>'
+			. '<p>On vous accompagne pour tout corriger — répondez simplement à cet email pour lancer la mise en sécurité.</p>';
+		wp_mail( $to, 'Votre rapport de sécurité complet 🛡️', ag_email_wrap( 'Rapport débloqué', $inner ), array( 'Content-Type: text/html; charset=UTF-8', 'From: Alliance Groupe <contact@alliancegroupe-inc.com>' ) );
+	} else {
+		$inner_simple = '<p>Bonjour,</p><p>Votre rapport complet est débloqué :</p>'
+			. '<div style="white-space:pre-line;font-family:Arial,sans-serif;font-size:14px;color:#c9c9d3;">' . esc_html( $full ) . '</div>';
+		$corps_simple = function_exists( 'ag_email_wrap' ) ? ag_email_wrap( 'Rapport débloqué', $inner_simple ) : $inner_simple;
+		wp_mail( $to, 'Votre rapport de sécurité complet', $corps_simple, array( 'Content-Type: text/html; charset=UTF-8', 'From: Alliance Groupe <contact@alliancegroupe-inc.com>' ) );
+	}
+	if ( function_exists( 'ag_push' ) ) ag_push( '✅ Rapport payé + débloqué', $to . ' — ' . $site . ' (' . number_format_i18n( $amount, 0 ) . ' €)' );
+}, 15, 5 );
+
+/* ADMIN : réconciliation des rapports (commandes en attente + débloqués),
+ * avec déblocage MANUEL (au cas où l'email PayPal du payeur diffère). */
+add_action( 'admin_menu', function () {
+	add_submenu_page( 'ag-espace-audit', 'Rapports payés', '🔓 Rapports (paiements)', 'manage_options', 'ag-rapports-pay', 'ag_rapports_pay_render' );
+}, 25 );
+
+/* Déblocage / relance manuels depuis l'admin. */
+add_action( 'admin_post_ag_rapport_unlock_manual', function () {
+	if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Non autorisé.' );
+	check_admin_referer( 'ag_rapport_unlock_manual' );
+	$site  = esc_url_raw( wp_unslash( $_POST['site'] ?? '' ) );
+	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+	$name  = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+	$price = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'price' ) : 49;
+	if ( '' !== $site && is_email( $email ) ) {
+		// Réutilise exactement le même flux que le webhook (idempotent).
+		do_action( 'ag_paypal_payment_verified', $price, $email, 'MANUAL-' . time(), 'PAYMENT.CAPTURE.COMPLETED', array() );
+	}
+	wp_safe_redirect( add_query_arg( array( 'page' => 'ag-rapports-pay', 'done' => 1 ), admin_url( 'admin.php' ) ) );
+	exit;
+} );
+
+if ( ! function_exists( 'ag_rapports_pay_render' ) ) {
+	function ag_rapports_pay_render() {
+		if ( ! current_user_can( 'manage_options' ) ) return;
+		$pend  = (array) get_option( 'ag_audit_pending', array() );
+		$unl   = (array) get_option( 'ag_audit_unlocked', array() );
+		$price = function_exists( 'ag_tester_opt' ) ? (float) ag_tester_opt( 'price' ) : 49;
+		echo '<div class="wrap"><h1>🔓 Rapports — paiements &amp; déblocages</h1>';
+		if ( isset( $_GET['done'] ) ) echo '<div class="notice notice-success is-dismissible"><p>Déblocage effectué + email envoyé au client.</p></div>';
+		echo '<p style="max-width:820px;color:#50575e;">Quand un client paie le <strong>' . esc_html( number_format_i18n( $price, 0 ) ) . ' €</strong> du rapport (lien PayPal), son <strong>compte est créé</strong> et le <strong>rapport se débloque automatiquement</strong>. Si l\'email PayPal du payeur diffère de celui saisi, débloque ici à la main.</p>';
+
+		// Commandes en attente.
+		echo '<h2>⏳ Commandes en attente</h2>';
+		$open = array_reverse( array_filter( $pend, function ( $p ) { return empty( $p['paid'] ); } ) );
+		if ( ! $open ) {
+			echo '<p><em>Aucune commande en attente.</em></p>';
+		} else {
+			echo '<table class="widefat striped"><thead><tr><th>Site</th><th>Nom</th><th>Email</th><th>Montant</th><th>Date</th><th>Débloquer</th></tr></thead><tbody>';
+			foreach ( $open as $p ) {
+				echo '<tr><td>' . esc_html( $p['site'] ?? '' ) . '</td><td>' . esc_html( $p['name'] ?? '' ) . '</td><td>' . esc_html( $p['email'] ?? '' ) . '</td><td>' . esc_html( number_format_i18n( (float) ( $p['price'] ?? $price ), 0 ) ) . ' €</td><td>' . esc_html( ! empty( $p['ts'] ) ? wp_date( 'd/m/Y H\hi', (int) $p['ts'] ) : '' ) . '</td><td>';
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(\'Confirmer le paiement de ce client et débloquer son rapport ?\');" style="margin:0;">';
+				wp_nonce_field( 'ag_rapport_unlock_manual' );
+				echo '<input type="hidden" name="action" value="ag_rapport_unlock_manual">';
+				echo '<input type="hidden" name="site" value="' . esc_attr( $p['site'] ?? '' ) . '">';
+				echo '<input type="hidden" name="email" value="' . esc_attr( $p['email'] ?? '' ) . '">';
+				echo '<input type="hidden" name="name" value="' . esc_attr( $p['name'] ?? '' ) . '">';
+				echo '<button class="button button-primary button-small">✅ Payé → débloquer</button></form></td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+
+		// Rapports débloqués.
+		echo '<h2 style="margin-top:24px;">✅ Rapports débloqués</h2>';
+		if ( ! $unl ) {
+			echo '<p><em>Aucun rapport débloqué pour l\'instant.</em></p>';
+		} else {
+			$rows = array();
+			foreach ( $unl as $r ) { if ( is_array( $r ) ) $rows[] = $r; }
+			usort( $rows, function ( $a, $b ) { return (int) ( $b['ts'] ?? 0 ) - (int) ( $a['ts'] ?? 0 ); } );
+			echo '<table class="widefat striped"><thead><tr><th>Site</th><th>Client (email)</th><th>Date</th><th>Transaction</th><th>Lien</th></tr></thead><tbody>';
+			foreach ( $rows as $r ) {
+				$full = function_exists( 'ag_rapport_full_url' ) ? ag_rapport_full_url( $r['site'] ?? '', $r['name'] ?? '' ) : '';
+				echo '<tr><td>' . esc_html( $r['site'] ?? '' ) . '</td><td>' . esc_html( $r['email'] ?? '' ) . '</td><td>' . esc_html( ! empty( $r['ts'] ) ? wp_date( 'd/m/Y H\hi', (int) $r['ts'] ) : '' ) . '</td><td>' . esc_html( $r['txn'] ?? '' ) . '</td><td>' . ( $full ? '<a href="' . esc_url( $full ) . '" target="_blank">Ouvrir</a>' : '' ) . '</td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+		echo '</div>';
+	}
+}
+
+/* Métier → lien du template démo correspondant (pour illustrer une création/refonte). */
+if ( ! function_exists( 'ag_demo_link_for' ) ) {
+	function ag_demo_link_for( $txt ) {
+		$t = ' ' . strtolower( (string) $txt ) . ' ';
+		$map = array(
+			'restaurant' => 'wordpress-restaurant', 'resto' => 'wordpress-restaurant', 'pizz' => 'wordpress-restaurant', 'brasserie' => 'wordpress-restaurant', 'traiteur' => 'wordpress-restaurant', 'creperie' => 'wordpress-restaurant', 'bistro' => 'wordpress-restaurant',
+			'avocat' => 'wordpress-avocat', 'juri' => 'wordpress-avocat', 'notaire' => 'wordpress-avocat', 'huissier' => 'wordpress-avocat', 'cabinet' => 'wordpress-avocat', 'expert-comptable' => 'wordpress-avocat', 'comptable' => 'wordpress-avocat',
+			'association' => 'wordpress-association', 'asso' => 'wordpress-association', 'club ' => 'wordpress-association',
+			'barber' => 'wordpress-barber', 'coiff' => 'wordpress-barber', 'salon' => 'wordpress-barber', 'esthe' => 'wordpress-barber', 'beaute' => 'wordpress-barber', 'ongle' => 'wordpress-barber',
+			'coach' => 'wordpress-coach', 'sport' => 'wordpress-coach', 'fitness' => 'wordpress-coach', 'yoga' => 'wordpress-coach', 'pilates' => 'wordpress-coach',
+			'artisan' => 'wordpress-artisan', 'plomb' => 'wordpress-artisan', 'menuis' => 'wordpress-artisan', 'electric' => 'wordpress-artisan', 'macon' => 'wordpress-artisan', 'maçon' => 'wordpress-artisan', 'peintre' => 'wordpress-artisan', 'btp' => 'wordpress-artisan', 'chauffag' => 'wordpress-artisan', 'serrur' => 'wordpress-artisan', 'couvreur' => 'wordpress-artisan', 'garage' => 'wordpress-artisan',
+		);
+		foreach ( $map as $kw => $slug ) { if ( false !== strpos( $t, $kw ) ) return home_url( '/' . $slug ); }
+		return '';
+	}
+}
+
+/* Audit UNIFIÉ : le "vrai" audit complet (approfondi passif), mis en CACHE 1h par URL
+ * → même site = MÊME note partout (app, rapport, carte). Fini les 47 puis 60. */
+if ( ! function_exists( 'ag_audit_get' ) ) {
+	function ag_audit_get( $url ) {
+		$url = trim( (string) $url );
+		if ( '' === $url || ! function_exists( 'ag_audit_run' ) ) return array();
+		$key = 'ag_auditc_' . md5( strtolower( $url ) );
+		$c = get_transient( $key );
+		if ( is_array( $c ) && isset( $c['score'] ) ) return $c;
+		$a = function_exists( 'ag_audit_run_deep' ) ? ag_audit_run_deep( $url ) : ag_audit_run( $url );
+		if ( is_array( $a ) && isset( $a['score'] ) ) set_transient( $key, $a, HOUR_IN_SECONDS );
+		return is_array( $a ) ? $a : array();
+	}
+}
+
+if ( ! function_exists( 'ag_audit_proof' ) ) {
+	/**
+	 * PREUVE FORTE, concrète et VÉRIFIABLE d'un audit approfondi : un élément que
+	 * le propriétaire croit privé mais qui est EXPOSÉ PUBLIQUEMENT (identifiant
+	 * admin énuméré, fichier sensible accessible, version exacte…). 100% passif et
+	 * LÉGAL (lecture d'adresses publiques). JAMAIS de mot de passe, jamais d'intrusion.
+	 *
+	 * @return array|null  array( 'label', 'value', 'how' ) ou null si rien de probant.
+	 */
+	function ag_audit_proof( $audit ) {
+		$checks = (array) ( $audit['checks'] ?? array() );
+		$find = function ( $needle ) use ( $checks ) {
+			foreach ( $checks as $c ) {
+				$st = (string) ( $c['status'] ?? '' );
+				if ( in_array( $st, array( 'fail', 'warn' ), true ) && false !== mb_stripos( (string) ( $c['name'] ?? '' ), $needle ) ) { return (string) ( $c['msg'] ?? '' ); }
+			}
+			return '';
+		};
+		// 1) Identifiant de connexion administrateur (la preuve la plus forte).
+		$m = $find( 'auteur' );
+		if ( '' !== $m && preg_match( '/«\s*(.+?)\s*»/u', $m, $mm ) ) {
+			return array( 'label' => 'Votre identifiant de connexion administrateur', 'value' => $mm[1], 'how' => "exposé publiquement via l'énumération d'auteur (l'adresse ?author=1 de votre site le révèle)" );
+		}
+		$m = $find( 'comptes' );
+		if ( '' !== $m && false === mb_stripos( $m, 'non exposée' ) && preg_match( '/:\s*(.+?)\.?\s*$/u', $m, $mm ) ) {
+			return array( 'label' => "Le(s) identifiant(s) de connexion de votre site", 'value' => trim( $mm[1] ), 'how' => "exposé(s) publiquement par l'API de votre site (/wp-json/wp/v2/users)" );
+		}
+		// 2) Fichier sensible accessible depuis Internet.
+		foreach ( array( 'développement', 'Sauvegardes', 'sensibles' ) as $k ) {
+			$m = $find( $k );
+			if ( '' !== $m && false === mb_stripos( $m, 'Aucun' ) && preg_match( '/:\s*(.+?)\.?\s*$/u', $m, $mm ) ) {
+				return array( 'label' => 'Un fichier sensible accessible depuis Internet', 'value' => trim( $mm[1] ), 'how' => 'téléchargeable directement, sans aucun mot de passe' );
+			}
+		}
+		// 3) Version exacte (permet de cibler les failles connues).
+		$m = $find( 'Version WordPress' );
+		if ( '' !== $m && preg_match( '/WordPress\s+([0-9.]+)/u', $m, $mm ) ) {
+			return array( 'label' => 'La version exacte de votre site', 'value' => 'WordPress ' . $mm[1], 'how' => 'visible publiquement (elle permet de viser les failles connues de cette version précise)' );
+		}
+		$m = $find( 'Divulgation de version' );
+		if ( '' !== $m && false === mb_stripos( $m, 'Aucune' ) && false === mb_stripos( $m, 'non divulg' ) ) {
+			return array( 'label' => 'La version de vos logiciels serveur', 'value' => trim( $m ), 'how' => 'exposée dans les en-têtes techniques de votre site' );
+		}
+		return null;
+	}
+}
+
+if ( ! function_exists( 'ag_mask_secret' ) ) {
+	/** Masque un secret pour l'affichage client (prouve qu'on l'a sans l'étaler). */
+	function ag_mask_secret( $s ) {
+		$s = (string) $s;
+		if ( false !== strpos( $s, ' / ' ) ) { // « user / pass » → on ne masque QUE le mot de passe.
+			list( $u, $p ) = array_pad( explode( ' / ', $s, 2 ), 2, '' );
+			return $u . ' / ' . ag_mask_secret( $p );
+		}
+		$n = strlen( $s );
+		if ( $n <= 3 ) { return str_repeat( '•', max( 1, $n ) ); }
+		return substr( $s, 0, 2 ) . str_repeat( '•', min( 8, max( 3, $n - 3 ) ) ) . substr( $s, -1 );
+	}
+}
+
+if ( ! function_exists( 'ag_kali_proof' ) ) {
+	/**
+	 * PREUVE ULTIME issue de l'audit KALI (texte importé, option ag_kali, indexé par
+	 * site). N'existe QUE si un scan Kali a été fait pour ce site — or Kali ne tourne
+	 * que SOUS MANDAT ÉCRIT (règle du filon). Donc jamais sur un prospect froid.
+	 * Priorité : mot de passe > identifiants valides > exécution de commande > secret.
+	 * @return array|null  array( label, value(entier), how, strong=true )
+	 */
+	function ag_kali_proof( $site ) {
+		$all = get_option( 'ag_kali', array() );
+		$txt = is_array( $all ) ? trim( (string) ( $all[ md5( strtolower( (string) $site ) ) ] ?? '' ) ) : '';
+		if ( '' === $txt ) { return null; }
+		// A) Username + Password explicites (ex. wpscan « Username: admin, Password: x »).
+		if ( preg_match( '/user(?:name)?\s*[:=]\s*[\'"]?([^\s,\'"]{2,40}).{0,40}?pass(?:word)?\s*[:=]\s*[\'"]?([^\s,\'"]{3,64})/is', $txt, $m ) ) {
+			return array( 'label' => 'Un identifiant + mot de passe valides', 'value' => $m[1] . ' / ' . $m[2], 'how' => "trouvés lors de l'audit (sous mandat)", 'strong' => true );
+		}
+		// B) « SUCCESS / valid / found » suivi d'un couple user:pass (wpscan, hydra…),
+		//    en sautant un éventuel libellé intermédiaire (« credentials: »).
+		if ( preg_match( '/(?:SUCCESS|valid|found|cracked|login[- ]?ok|credential)\D{0,10}?(?:[A-Za-z][A-Za-z ]{1,20}:\s*)?([A-Za-z0-9_.\-]{2,40})\s*[:\/|]\s*([^\s:\/|]{3,64})/i', $txt, $m ) ) {
+			return array( 'label' => 'Un identifiant + mot de passe valides', 'value' => $m[1] . ' / ' . $m[2], 'how' => "connexion réussie lors de l'audit (sous mandat)", 'strong' => true );
+		}
+		// C) Mot de passe explicite (« Password found: x », « pwd = x »…).
+		if ( preg_match( '/(?:mot de passe|password|pass|pwd)\b[^\n:=]{0,24}[:=]\s*[\'"]?([^\s\'"]{3,64})/i', $txt, $m ) ) {
+			return array( 'label' => 'Un mot de passe de votre site', 'value' => $m[1], 'how' => "découvert lors de l'audit approfondi (sous mandat)", 'strong' => true );
+		}
+		if ( preg_match( '/\buid=\d+\([^)]+\)/', $txt, $m ) ) {
+			return array( 'label' => 'Une prise de contrôle du serveur (exécution de commande)', 'value' => $m[0], 'how' => "démontrée lors de l'audit (sous mandat)", 'strong' => true );
+		}
+		if ( preg_match( '/(API[_ ]?KEY|SECRET|DB_PASSWORD|AWS[_ ]?SECRET|token)\s*[:=]\s*[\'"]?([^\s\'"]{6,})/i', $txt, $m ) ) {
+			return array( 'label' => 'Une clé secrète / un accès technique', 'value' => $m[1] . ' = ' . $m[2], 'how' => "trouvé exposé lors de l'audit (sous mandat)", 'strong' => true );
+		}
+		return null;
+	}
+}
+
+/* Audit d'un site depuis l'APP (léger = passif, avancé = approfondi ; JAMAIS Kali/local).
+ * Rend une note /100 + le nombre de failles + des SMS prêts (refonte / sécurité / mixte). */
+add_action( 'wp_ajax_ag_app_audit', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error( array( 'm' => 'Session expirée.' ) );
+	$url = esc_url_raw( wp_unslash( $_POST['url'] ?? '' ) );
+	if ( '' === $url ) wp_send_json_error( array( 'm' => 'Ce prospect n\'a pas de site.' ) );
+	$mode = 'complet';
+	if ( ! function_exists( 'ag_audit_run' ) ) wp_send_json_error( array( 'm' => 'Module audit indisponible.' ) );
+	// « fresh » = on ignore le cache 1h et on ré-analyse à neuf (bouton Réactualiser).
+	if ( ! empty( $_POST['fresh'] ) ) { delete_transient( 'ag_auditc_' . md5( strtolower( $url ) ) ); delete_transient( 'ag_isag_' . md5( strtolower( $url ) ) ); }
+	$a = ag_audit_get( $url ); // audit complet unifié + caché → note homogène partout
+	$score = (int) ( $a['score'] ?? 0 );
+	$crit  = (int) ( $a['critical'] ?? 0 );
+	$tech  = (string) ( $a['tech'] ?? '' );
+	$fails = array();
+	foreach ( (array) ( $a['checks'] ?? array() ) as $c ) {
+		$st = $c['status'] ?? '';
+		// Libellé en clair + SANS balises <...> (sinon l'app les avale via innerHTML → « Balise » tronqué).
+		$lbl = function_exists( 'ag_report_label' ) ? ag_report_label( $c['name'] ?? '' ) : preg_replace( '/<[^>]+>/', '', (string) ( $c['name'] ?? '' ) );
+		if ( 'fail' === $st || 'warn' === $st ) { $fails[] = ( 'fail' === $st ? '❌ ' : '⚠️ ' ) . $lbl; }
+	}
+	$fails = array_slice( $fails, 0, 8 );
+	$name  = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+	$who   = '' !== $name ? $name : 'votre établissement';
+	// Ce site est-il un CLIENT d'une agence cartographiée ? (source « agence:<nom> »)
+	$agency_name = '';
+	$whost = preg_replace( '#^www\.#', '', strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) );
+	if ( '' !== $whost ) {
+		foreach ( (array) get_option( 'ag_prospects', array() ) as $pp ) {
+			$ph = preg_replace( '#^www\.#', '', strtolower( (string) wp_parse_url( (string) ( $pp['website'] ?? '' ), PHP_URL_HOST ) ) );
+			if ( $ph === $whost && 0 === strpos( (string) ( $pp['source'] ?? '' ), 'agence:' ) ) { $agency_name = trim( substr( (string) $pp['source'], 7 ) ); break; }
+		}
+	}
+	$link  = function_exists( 'ag_ambassadeur_sale_link' ) ? ag_ambassadeur_sale_link( strtolower( wp_get_current_user()->user_email ) ) : home_url( '/sites-express' );
+	// Reco : site pourri (note basse) → refonte ; sinon failles → sécurité ; sinon refonte douce.
+	$reco = ( $score < 50 ) ? 'refonte' : ( $crit > 0 ? 'securite' : 'refonte' );
+	$demo = function_exists( 'ag_demo_link_for' ) ? ag_demo_link_for( $name . ' ' . ( $_POST['type'] ?? '' ) ) : '';
+	$ex   = '' !== $demo ? " Exemple d'un site moderne pour votre activité : " . $demo : '';
+	$msg  = array(
+		'refonte'  => "Bonjour, j'ai analysé le site de " . $who . " : note " . $score . "/100. Il gagnerait beaucoup à être refait (rapidité, mobile, référencement Google)." . $ex . " On offre justement un site chaque mois — je vous montre ? " . $link,
+		'securite' => "Bonjour, audit du site de " . $who . " : " . ( $crit > 0 ? $crit . " point(s) de sécurité à corriger" : "quelques points à sécuriser" ) . " (données clients, mises à jour). On peut le sécuriser rapidement. Audit détaillé offert : " . $link,
+		'mixte'    => "Bonjour, j'ai audité le site de " . $who . " : note " . $score . "/100" . ( $crit > 0 ? " et " . $crit . " faille(s) de sécurité" : "" ) . "." . $ex . " Refonte ou sécurisation, je vous conseille — on offre un site ce mois-ci : " . $link,
+	);
+	$phone = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	// Lien du RAPPORT CLIENT (page teaser à envoyer au prospect).
+	$report = add_query_arg( array( 'ag_rapport' => 1, 'site' => rawurlencode( $url ), 'name' => rawurlencode( $name ) ), home_url( '/' ) );
+	if ( '' !== $agency_name ) { $report = add_query_arg( 'agence', rawurlencode( $agency_name ), $report ); }
+
+	// MESSAGE PERSONNALISÉ selon les VRAIS problèmes détectés — à envoyer AU PROPRIÉTAIRE
+	// (message d'approche direct, jamais à poster comme avis public : dénigrement interdit).
+	$probs = array();
+	foreach ( (array) ( $a['checks'] ?? array() ) as $c ) {
+		$st = $c['status'] ?? ''; if ( 'fail' !== $st && 'warn' !== $st ) continue;
+		$nm = function_exists( 'remove_accents' ) ? strtolower( remove_accents( (string) ( $c['name'] ?? '' ) ) ) : strtolower( (string) ( $c['name'] ?? '' ) );
+		if ( false !== strpos( $nm, 'https' ) || false !== strpos( $nm, 'securis' ) ) { $probs['https'] = "la connexion n'est pas entierement securisee (HTTPS)"; }
+		elseif ( false !== strpos( $nm, 'developpement' ) || false !== strpos( $nm, 'sauvegarde' ) || false !== strpos( $nm, 'compte' ) || false !== strpos( $nm, 'config' ) ) { $probs['crit'] = "des fichiers ou informations sensibles sont accessibles publiquement"; }
+		elseif ( false !== strpos( $nm, 'en-tete' ) || false !== strpos( $nm, 'en-tete' ) || false !== strpos( $nm, 'entete' ) ) { $probs['headers'] = "les protections de securite (en-tetes HTTP) sont absentes"; }
+		elseif ( false !== strpos( $nm, 'version' ) ) { $probs['version'] = "la version de vos logiciels est exposee (cible facile pour un pirate)"; }
+		elseif ( false !== strpos( $nm, 'titre' ) || false !== strpos( $nm, 'description' ) || false !== strpos( $nm, 'h1' ) ) { $probs['seo'] = "le referencement Google est incomplet (titre/description)"; }
+		elseif ( false !== strpos( $nm, 'image' ) ) { $probs['imgs'] = "vos images ralentissent le site et le penalisent sur Google"; }
+	}
+	$ptxt  = array_slice( array_values( $probs ), 0, 2 );
+	// Preuve forte. Priorité : Kali (sous mandat, ex. mot de passe) > passif public.
+	$proof_kali = function_exists( 'ag_kali_proof' ) ? ag_kali_proof( $url ) : null;
+	$proof = $proof_kali ? $proof_kali : ( function_exists( 'ag_audit_proof' ) ? ag_audit_proof( $a ) : null );
+	// Affichage client-facing : on MASQUE les preuves fortes (mot de passe, identifiants).
+	$proof_disp = $proof ? ( ! empty( $proof['strong'] ) && function_exists( 'ag_mask_secret' ) ? ag_mask_secret( $proof['value'] ) : $proof['value'] ) : '';
+	$proofline = $proof
+		? ( " Preuve que seul un audit approfondi révèle : " . $proof['label'] . " — « " . $proof_disp . " » (" . $proof['how'] . ")."
+			. ( ! empty( $proof['strong'] ) ? " Je vous le communique en entier en privé." : " Vérifiez vous-même." ) )
+		: '';
+	$offre = ( $score < 50 ) ? $link : $report; // site pourri → refonte ; sinon → rapport sécurité
+	$msg['perso'] = "Bonjour, j'ai regarde le site de " . $who . " (note " . $score . "/100)."
+		. ( $ptxt ? " J'ai remarque que " . implode( " et que ", $ptxt ) . "." : "" )
+		. " Je cree et je securise des sites web pour les professionnels — je peux corriger ca rapidement (ou vous refaire un site moderne et sur). Je vous montre ce que ca donnerait ? 👉 " . $offre
+		. $proofline;
+
+	// MESSAGE PARTENAIRE : pour une AGENCE / un créateur de sites → devient apporteur d'affaires
+	// (ses propres clients sont exposés → il les recommande, il touche une commission).
+	$rate    = defined( 'AG_COMMISSION_RATE' ) ? (int) round( AG_COMMISSION_RATE * 100 ) : 10;
+	$partlnk = function_exists( 'ag_ambassadeur_parrain_link' ) ? ag_ambassadeur_parrain_link( strtolower( wp_get_current_user()->user_email ) ) : home_url( '/ambassadeurs' );
+	$msg['partenaire'] = "Bonjour, entre professionnels du web : j'ai audite le site de " . $who . " (note " . $score . "/100" . ( $crit > 0 ? ", " . $crit . " faille(s)" : "" ) . ")."
+		. " Vous creez des sites, mais la securite evolue vite — les sites de vos propres clients sont sans doute exposes eux aussi (donnees clients, RGPD, piratage)."
+		. " Plutot que de vous en occuper, confiez-nous la mise en securite : devenez partenaire " . ( function_exists( 'ag_marque_nom' ) ? ag_marque_nom() : 'Alliance Groupe' ) . " et touchez " . $rate . "% sur chaque client que vous nous amenez. On s'occupe de tout, vous encaissez. On en parle ? 👉 " . $partlnk;
+	// SMS « rapport » : accroche + lien (l'aperçu du lien montre déjà titre + image brandée).
+	$msg['rapport'] = ( $score > 0 )
+		? "🔒 " . $who . ", votre audit de sécurité est prêt (note " . $score . "/100). Ne tardez pas : découvrez ce qu'il faut corriger avant qu'une faille ne soit exploitée 👉 " . $report
+		: "🔒 " . $who . ", votre audit de sécurité est prêt. Découvrez les points à surveiller sur votre site 👉 " . $report;
+	// MESSAGE CLIENT « AGENCE » : le site a été fait par une agence web (≠ agence de sécurité).
+	if ( '' !== $agency_name ) {
+		$msg['agence'] = "Bonjour, votre site (" . $who . ") a été réalisé par " . $agency_name . ". C'est une agence web : ils font de beaux sites, mais la sécurité informatique est un autre métier. "
+			. "Nous l'avons analysé (note " . $score . "/100)" . ( $ptxt ? " et avons remarqué notamment que " . implode( " et que ", $ptxt ) : "" ) . ". Il reste d'autres points à vérifier. "
+			. "Le détail complet, et comment corriger, est dans votre rapport 👉 " . $report
+			. $proofline;
+	}
+	// Persiste la note sur la fiche prospect (si id fourni).
+	$pid = sanitize_text_field( wp_unslash( $_POST['id'] ?? '' ) );
+	if ( '' !== $pid ) {
+		$list = (array) get_option( 'ag_prospects', array() );
+		foreach ( $list as $i => $p ) {
+			if ( ( $p['id'] ?? '' ) === $pid ) {
+				$list[ $i ]['audit_score'] = $score;
+				$list[ $i ]['audit_crit']  = $crit;
+				$list[ $i ]['audit_ts']    = time();
+				update_option( 'ag_prospects', $list );
+				break;
+			}
+		}
+	}
+	// Historique des sites audités (pour l'onglet Audit de l'app).
+	$audits = get_option( 'ag_app_audits', array() ); if ( ! is_array( $audits ) ) { $audits = array(); }
+	$audits[ md5( strtolower( trim( $url ) ) ) ] = array( 'url' => $url, 'name' => $who, 'phone' => $phone, 'score' => $score, 'crit' => $crit, 'fails' => $fails, 'ts' => time() );
+	uasort( $audits, function ( $x, $y ) { return (int) ( $y['ts'] ?? 0 ) <=> (int) ( $x['ts'] ?? 0 ); } );
+	if ( count( $audits ) > 60 ) { $audits = array_slice( $audits, 0, 60, true ); }
+	update_option( 'ag_app_audits', $audits, false );
+
+	// CONNEXION app ↔ WordPress : on écrit AUSSI dans l'historique canonique
+	// (ag_audit_history) utilisé par l'« Espace Audit » de l'admin → le dernier
+	// site scanné dans l'app y apparaît. 'expert' si un rapport Kali existe pour ce site.
+	if ( function_exists( 'ag_audit_hist_upsert' ) ) {
+		$kali_all  = get_option( 'ag_kali', array() );
+		$has_kali  = is_array( $kali_all ) && '' !== trim( (string) ( $kali_all[ md5( strtolower( $url ) ) ] ?? '' ) );
+		ag_audit_hist_upsert( $a, array( 'company' => $who, 'phones' => array( $phone ) ), $has_kali ? 'expert' : 'deep', false, 'self' );
+	}
+
+	// Détection « agence web » (pour proposer la cartographie de ses créations) — mise en cache 1 h.
+	$is_agency = get_transient( 'ag_isag_' . md5( strtolower( $url ) ) );
+	if ( false === $is_agency ) {
+		$is_agency = 0;
+		if ( function_exists( 'ag_audit_fetch' ) && function_exists( 'ag_is_web_agency' ) ) {
+			$rf = ag_audit_fetch( $url );
+			if ( $rf ) $is_agency = ag_is_web_agency( $rf['body'] ) ? 1 : 0;
+		}
+		set_transient( 'ag_isag_' . md5( strtolower( $url ) ), $is_agency, HOUR_IN_SECONDS );
+	}
+
+	wp_send_json_success( array( 'score' => $score, 'critical' => $crit, 'tech' => $tech, 'mode' => $mode, 'reco' => $reco, 'fails' => $fails, 'report' => $report, 'report_card' => add_query_arg( 'card', 1, $report ), 'msg' => $msg, 'is_agency' => (bool) $is_agency, 'agency' => $agency_name, 'proof' => $proof, 'url' => $url ) );
+} );
+
+/* Rattrapage unique : verser les audits déjà faits dans l'app (ag_app_audits) vers
+ * l'historique canonique (ag_audit_history) de l'« Espace Audit » admin, SANS
+ * re-scanner (on réutilise les notes déjà stockées → aucun appel réseau). */
+add_action( 'init', function () {
+	if ( get_option( 'ag_audit_hist_backfill_v1' ) ) { return; }
+	if ( ! function_exists( 'ag_audit_hist_upsert' ) ) { return; }
+	$app = (array) get_option( 'ag_app_audits', array() );
+	$n = 0;
+	foreach ( $app as $e ) {
+		$u = (string) ( $e['url'] ?? '' ); if ( '' === $u ) { continue; }
+		$a = array( 'url' => $u, 'score' => (int) ( $e['score'] ?? 0 ), 'critical' => (int) ( $e['crit'] ?? 0 ), 'checks' => array() );
+		ag_audit_hist_upsert( $a, array( 'company' => (string) ( $e['name'] ?? '' ), 'phones' => array( (string) ( $e['phone'] ?? '' ) ) ), 'deep', false, 'self' );
+		if ( ++$n >= 60 ) { break; }
+	}
+	update_option( 'ag_audit_hist_backfill_v1', 1 );
+} );
+
+/* Envoi SMS EN MASSE aux ambassadeurs depuis l'app (admin) + journal de suivi. */
+add_action( 'wp_ajax_ag_app_bulk_sms', function () {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error( array( 'm' => 'Refusé.' ) );
+	$msg = trim( wp_strip_all_tags( (string) wp_unslash( $_POST['msg'] ?? '' ) ) );
+	$raw = (string) wp_unslash( $_POST['numbers'] ?? '' );
+	if ( '' === $msg ) wp_send_json_error( array( 'm' => 'Message vide.' ) );
+	$nums = array();
+	foreach ( preg_split( '/[\s,;]+/', $raw ) as $p ) {
+		$e = function_exists( 'ag_sms_to_e164' ) ? ag_sms_to_e164( $p ) : preg_replace( '/[^0-9+]/', '', $p );
+		if ( '' !== $e && strlen( preg_replace( '/[^0-9]/', '', $e ) ) >= 9 && ! in_array( $e, $nums, true ) ) { $nums[] = $e; }
+	}
+	$nums = array_slice( $nums, 0, 100 );
+	if ( empty( $nums ) ) wp_send_json_error( array( 'm' => 'Aucun numéro valide.' ) );
+	if ( ! function_exists( 'ag_sms_send' ) || '' === (string) get_option( 'ag_smsgw_mode', '' ) ) {
+		wp_send_json_error( array( 'm' => 'Passerelle SMS pas encore active (Android + SIM à brancher). ' . count( $nums ) . ' numéro(s) prêts.' ) );
+	}
+	$detail = array(); $ok = 0; $ko = 0;
+	foreach ( $nums as $to ) {
+		$sent = ag_sms_send( $to, $msg );
+		$detail[] = array( 'to' => $to, 'st' => $sent ? 'envoyé' : 'échec' );
+		$sent ? $ok++ : $ko++;
+		usleep( 150000 );
+	}
+	$log = get_option( 'ag_bulk_sms_log', array() ); if ( ! is_array( $log ) ) { $log = array(); }
+	array_unshift( $log, array( 'ts' => time(), 'msg' => $msg, 'total' => count( $nums ), 'ok' => $ok, 'ko' => $ko, 'detail' => $detail ) );
+	if ( count( $log ) > 40 ) { $log = array_slice( $log, 0, 40 ); }
+	update_option( 'ag_bulk_sms_log', $log, false );
+	wp_send_json_success( array( 'ok' => $ok, 'ko' => $ko, 'total' => count( $nums ) ) );
+} );
+
+/* App CLIENT : enregistrer son site. */
+add_action( 'wp_ajax_ag_client_save_site', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_client' ) ) wp_send_json_error();
+	$site = esc_url_raw( wp_unslash( $_POST['site'] ?? '' ) );
+	update_user_meta( get_current_user_id(), 'ag_client_site', $site );
+	wp_send_json_success();
+} );
+/* App CLIENT : demande (modif site / support / sécurité) → notifie Fabrice + journalise. */
+add_action( 'wp_ajax_ag_client_request', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_client' ) ) wp_send_json_error();
+	$u    = wp_get_current_user();
+	$type = sanitize_key( wp_unslash( $_POST['type'] ?? 'demande' ) );
+	$msg  = sanitize_textarea_field( wp_unslash( $_POST['msg'] ?? '' ) );
+	if ( '' === $msg ) wp_send_json_error( array( 'm' => 'Message vide.' ) );
+	$labels = array( 'modif' => '🌐 Modif site', 'support' => '💬 Support', 'securite' => '🛡️ Sécurité' );
+	$tag  = ( $labels[ $type ] ?? '📩 Demande client' );
+	$who  = $u->display_name ?: $u->user_email;
+	$full = $tag . ' — ' . $who . ' (' . $u->user_email . ')' . "\n" . $msg;
+	// Journal
+	$log = get_option( 'ag_client_requests', array() ); if ( ! is_array( $log ) ) { $log = array(); }
+	array_unshift( $log, array( 'ts' => time(), 'type' => $type, 'name' => $who, 'email' => $u->user_email, 'msg' => $msg ) );
+	if ( count( $log ) > 200 ) { $log = array_slice( $log, 0, 200 ); }
+	update_option( 'ag_client_requests', $log, false );
+	if ( function_exists( 'ag_sms' ) )  ag_sms( $tag . ' : ' . $who . ' — ' . $msg );
+	if ( function_exists( 'ag_push' ) ) ag_push( $tag . ' (client)', $full );
+	if ( function_exists( 'ag_calendar_notify' ) && 'support' !== $type ) ag_calendar_notify( $tag . ' : ' . $who, $full );
+	wp_send_json_success();
+} );
+
+/* ADMIN : demandes des clients (app CLIENT) — liste + « traité » + réponse rapide. */
+add_action( 'admin_menu', function () {
+	$open = 0;
+	foreach ( (array) get_option( 'ag_client_requests', array() ) as $r ) { if ( empty( $r['done'] ) ) $open++; }
+	$badge = $open ? ' <span class="update-plugins count-' . $open . '"><span class="update-count">' . $open . '</span></span>' : '';
+	$parent = menu_page_url( 'ag-hub', false ) ? 'ag-hub' : 'ag-prospects';
+	add_submenu_page( $parent, 'Demandes clients', '📩 Demandes clients' . $badge, 'manage_options', 'ag-client-requests', 'ag_client_requests_render' );
+}, 21 );
+
+add_action( 'admin_post_ag_client_req_done', function () {
+	if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Non autorisé.' );
+	check_admin_referer( 'ag_client_req_done' );
+	$ts   = (int) ( $_POST['ts'] ?? 0 );
+	$mode = sanitize_key( $_POST['mode'] ?? 'done' );
+	$log  = (array) get_option( 'ag_client_requests', array() );
+	foreach ( $log as $i => $r ) {
+		if ( (int) ( $r['ts'] ?? 0 ) === $ts ) {
+			if ( 'delete' === $mode ) { unset( $log[ $i ] ); }
+			else { $log[ $i ]['done'] = empty( $r['done'] ) ? 1 : 0; }
+			break;
+		}
+	}
+	update_option( 'ag_client_requests', array_values( $log ), false );
+	wp_safe_redirect( add_query_arg( array( 'page' => 'ag-client-requests' ), admin_url( 'admin.php' ) ) );
+	exit;
+} );
+
+if ( ! function_exists( 'ag_client_requests_render' ) ) {
+	function ag_client_requests_render() {
+		if ( ! current_user_can( 'manage_options' ) ) return;
+		$log    = (array) get_option( 'ag_client_requests', array() );
+		$labels = array( 'modif' => '🌐 Modif site', 'support' => '💬 Support', 'securite' => '🛡️ Sécurité', 'demande' => '📩 Demande' );
+		$show   = isset( $_GET['show'] ) ? sanitize_key( $_GET['show'] ) : 'open';
+		$open   = 0; foreach ( $log as $r ) { if ( empty( $r['done'] ) ) $open++; }
+		echo '<div class="wrap"><h1>📩 Demandes des clients</h1>';
+		echo '<p style="max-width:820px;color:#50575e;">Les demandes envoyées depuis l\'<strong>app client</strong> (modif de site, support, sécurité). Tu es aussi notifié par SMS/Telegram à chaque envoi.</p>';
+		echo '<ul class="subsubsub"><li><a href="' . esc_url( add_query_arg( array( 'page' => 'ag-client-requests', 'show' => 'open' ), admin_url( 'admin.php' ) ) ) . '" class="' . ( 'open' === $show ? 'current' : '' ) . '">À traiter <span class="count">(' . (int) $open . ')</span></a> | </li>';
+		echo '<li><a href="' . esc_url( add_query_arg( array( 'page' => 'ag-client-requests', 'show' => 'all' ), admin_url( 'admin.php' ) ) ) . '" class="' . ( 'all' === $show ? 'current' : '' ) . '">Toutes <span class="count">(' . count( $log ) . ')</span></a></li></ul>';
+
+		$rows = array_filter( $log, function ( $r ) use ( $show ) { return 'all' === $show || empty( $r['done'] ); } );
+		if ( ! $rows ) { echo '<p style="margin-top:20px;"><em>Aucune demande ' . ( 'open' === $show ? 'à traiter' : '' ) . '.</em></p></div>'; return; }
+		echo '<table class="widefat striped" style="margin-top:12px;"><thead><tr><th style="width:150px;">Date</th><th style="width:120px;">Type</th><th>Client</th><th>Message</th><th style="width:210px;">Actions</th></tr></thead><tbody>';
+		foreach ( $rows as $r ) {
+			$ts   = (int) ( $r['ts'] ?? 0 );
+			$done = ! empty( $r['done'] );
+			$type = $labels[ $r['type'] ?? 'demande' ] ?? '📩 Demande';
+			$mail = sanitize_email( $r['email'] ?? '' );
+			echo '<tr' . ( $done ? ' style="opacity:.55;"' : '' ) . '>';
+			echo '<td>' . esc_html( $ts ? wp_date( 'd/m/Y H\hi', $ts ) : '' ) . '</td>';
+			echo '<td>' . esc_html( $type ) . ( $done ? '<br><span style="color:#1e7e34;font-size:.82em;">✓ traité</span>' : '' ) . '</td>';
+			echo '<td><strong>' . esc_html( $r['name'] ?? '' ) . '</strong><br><a href="mailto:' . esc_attr( $mail ) . '">' . esc_html( $mail ) . '</a></td>';
+			echo '<td style="white-space:pre-wrap;">' . esc_html( $r['msg'] ?? '' ) . '</td>';
+			echo '<td>';
+			echo '<a class="button button-small button-primary" href="mailto:' . esc_attr( $mail ) . '?subject=' . rawurlencode( 'Votre demande — Alliance Groupe' ) . '">✉️ Répondre</a> ';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline;margin:4px 0 0;">';
+			wp_nonce_field( 'ag_client_req_done' );
+			echo '<input type="hidden" name="action" value="ag_client_req_done"><input type="hidden" name="ts" value="' . $ts . '">';
+			echo '<button class="button button-small" name="mode" value="done">' . ( $done ? '↩︎ Rouvrir' : '✅ Traité' ) . '</button> ';
+			echo '<button class="button button-small button-link-delete" name="mode" value="delete" onclick="return confirm(\'Supprimer cette demande ?\');">🗑️</button>';
+			echo '</form></td></tr>';
+		}
+		echo '</tbody></table></div>';
+	}
+}
+
+/* Résultats du scan Kali (PC) attachés à une URL → enrichissent le rapport client (admin). */
+add_action( 'wp_ajax_ag_app_kali_save', function () {
+	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error( array( 'm' => 'Refusé.' ) );
+	$url = esc_url_raw( wp_unslash( $_POST['url'] ?? '' ) );
+	if ( '' === $url ) wp_send_json_error( array( 'm' => 'URL manquante.' ) );
+	$txt = sanitize_textarea_field( wp_unslash( $_POST['kali'] ?? '' ) );
+	$all = get_option( 'ag_kali', array() ); if ( ! is_array( $all ) ) { $all = array(); }
+	$k = md5( strtolower( $url ) );
+	if ( '' === $txt ) { unset( $all[ $k ] ); update_option( 'ag_kali', $all, false ); wp_send_json_success( array( 'cleared' => true ) ); }
+	$all[ $k ] = $txt;
+	update_option( 'ag_kali', $all, false );
+
+	// CONNEXION AUTO (demande Fabrice 25/12). Un scan Kali collé/fait directement
+	// (même sans avoir lancé « Tester mon site » d'abord) se range TOUT SEUL sous
+	// l'audit déjà fait du MÊME site (rapprochement par domaine, le « www. » est
+	// ignoré : « www.spirou.com » retrouve « spirou.com »), comme 3e niveau
+	// « expert », et un rapport client PAYANT prêt à envoyer est créé/mis à jour.
+	$out = array( 'saved' => true );
+	$an  = function_exists( 'ag_pt_summary_fr' ) ? ag_pt_summary_fr( $txt ) : array();
+	if ( $an && ! empty( $an['findings'] ) ) {
+		$ct = function_exists( 'ag_audit_extract_contacts' ) ? ag_audit_extract_contacts( $url ) : array();
+		// 1) Range le scan dans l'historique comme niveau EXPERT (groupé par domaine).
+		if ( function_exists( 'ag_audit_hist_upsert' ) ) {
+			$chk = array();
+			foreach ( $an['findings'] as $f ) {
+				$st    = ( 'crit' === $f['sev'] || 'high' === $f['sev'] ) ? 'fail' : 'warn';
+				$chk[] = array( 'name' => $f['label'], 'status' => $st, 'critical' => ( 'crit' === $f['sev'] ) );
+			}
+			ag_audit_hist_upsert( array( 'url' => $url, 'score' => (int) ( $an['score'] ?? 0 ), 'critical' => (int) ( $an['crit'] ?? 0 ), 'checks' => $chk ), $ct, 'expert', false, 'self' );
+			$out['score'] = (int) ( $an['score'] ?? 0 );
+			$out['crit']  = (int) ( $an['crit'] ?? 0 );
+		}
+		// 2) Verse les failles Kali dans le stock riche (vraie gravité + remédiation).
+		if ( function_exists( 'ag_rap_store_findings' ) ) {
+			$sv   = array( 'crit' => 9.5, 'high' => 7.5, 'med' => 5.0, 'low' => 2.5 );
+			$rich = array();
+			foreach ( $an['findings'] as $f ) {
+				$rich[] = array( 'name' => (string) $f['label'], 'score' => isset( $sv[ $f['sev'] ] ) ? $sv[ $f['sev'] ] : 5.0, 'type' => '', 'cvss' => '', 'rem' => (string) ( $f['detail'] ?? '' ), 'proof' => '' );
+			}
+			if ( $rich ) { ag_rap_store_findings( $url, wp_json_encode( $rich ) ); }
+		}
+		// 3) Crée / met à jour le rapport client PAYANT (lien privé /rapport/<jeton>).
+		if ( function_exists( 'ag_rapport_create' ) && function_exists( 'ag_pt_summary_fr_html' ) ) {
+			$host   = function_exists( 'ag_audit_canon_host' ) ? ag_audit_canon_host( $url ) : (string) wp_parse_url( $url, PHP_URL_HOST );
+			$offers = function_exists( 'ag_pt_offers_from_summary' ) ? ag_pt_offers_from_summary( $txt ) : array();
+			$html   = ag_pt_summary_fr_html( $txt );
+			if ( $offers && function_exists( 'ag_pt_offers_html' ) ) {
+				$html .= '<h3>Ce que nous pouvons corriger, chiffré d\'après ce rapport</h3>' . ag_pt_offers_html( $offers );
+			}
+			$rep = ag_rapport_create( $html, (string) ( $ct['company'] ?? $host ), $url, 0, (string) ( $ct['emails'][0] ?? '' ), (string) ( $ct['phones'][0] ?? '' ), (int) ( $an['score'] ?? 0 ) );
+			if ( is_array( $rep ) && ! empty( $rep['url'] ) ) { $out['report'] = $rep['url']; }
+		}
+	}
+	wp_send_json_success( $out );
+} );
+
+/* Suppression d'un prospect depuis l'app (propriétaire ou admin). */
+add_action( 'wp_ajax_ag_app_prospect_delete', function () {
+	if ( ! is_user_logged_in() || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_prospect' ) ) wp_send_json_error( array( 'm' => 'Refusé.' ) );
+	$id = sanitize_text_field( wp_unslash( $_POST['id'] ?? '' ) );
+	if ( '' === $id ) wp_send_json_error();
+	$email = strtolower( wp_get_current_user()->user_email );
+	$admin = current_user_can( 'manage_options' );
+	$list  = (array) get_option( 'ag_prospects', array() );
+	$new   = array(); $done = false;
+	foreach ( $list as $p ) {
+		if ( ( $p['id'] ?? '' ) === $id && ( $admin || strtolower( (string) ( $p['owner_email'] ?? '' ) ) === $email ) ) { $done = true; continue; }
+		$new[] = $p;
+	}
+	if ( $done ) { update_option( 'ag_prospects', $new ); wp_send_json_success(); }
+	wp_send_json_error( array( 'm' => 'Introuvable ou non autorisé.' ) );
 } );
 
 /* ── 9. Notifications téléphone (Telegram, gratuit & instantané) ──── */
@@ -2301,12 +3750,7 @@ if ( ! function_exists( 'ag_push' ) ) {
 		return $sent;
 	}
 }
-if ( ! function_exists( 'ag_push_clients' ) ) {
-	/** Diffusion vers le CANAL GÉNÉRAL clients (Telegram). */
-	function ag_push_clients( $title, $body = '' ) {
-		return ag_tg_send( ag_tg_cfg( 'chan' ), $title . ( $body ? "\n\n" . $body : '' ) );
-	}
-}
+
 if ( ! function_exists( 'ag_push_acces' ) ) {
 	/**
 	 * Alerte ACCÈS CLIENT (fiche de connexion avec mot de passe) : SMS (ton tél)
@@ -2329,14 +3773,20 @@ if ( ! function_exists( 'ag_push_acces' ) ) {
 		return $sent;
 	}
 }
+if ( ! function_exists( 'ag_push_clients' ) ) {
+	/** Diffusion vers le CANAL GÉNÉRAL clients (Telegram). */
+	function ag_push_clients( $title, $body = '' ) {
+		return ag_tg_send( ag_tg_cfg( 'chan' ), $title . ( $body ? "\n\n" . $body : '' ) );
+	}
+}
 add_action( 'admin_init', function () {
-	foreach ( array( 'ag_tg_token', 'ag_tg_chat', 'ag_tg_chat_acces', 'ag_tg_chan', 'ag_tg_chan_link', 'ag_tg_group_link', 'ag_wa_phone', 'ag_wa_apikey', 'ag_sms_free_user', 'ag_sms_free_key', 'ag_sms_webhook' ) as $opt ) {
+	foreach ( array( 'ag_tg_token', 'ag_tg_chat', 'ag_tg_chat_acces', 'ag_tg_chan', 'ag_tg_chan_link', 'ag_tg_group_link', 'ag_wa_phone', 'ag_wa_apikey', 'ag_wa_pro', 'ag_sms_free_user', 'ag_sms_free_key', 'ag_sms_webhook' ) as $opt ) {
 		register_setting( 'ag_tg_cfg', $opt, array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field', 'default' => '' ) );
 	}
 } );
 add_action( 'admin_menu', function () {
-	add_options_page( 'Notifications téléphone', 'Notifications téléphone', 'manage_options', 'ag-notify', 'ag_notify_render' );
-} );
+	add_submenu_page( 'ag-push', 'Notifications téléphone', '📞 Notifs téléphone', 'manage_options', 'ag-notify', 'ag_notify_render' );
+}, 20 );
 add_action( 'admin_post_ag_push_test', function () {
 	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_push_test' ) ) wp_die( 'no' );
 	$ok = ag_push( '✅ Test Alliance Groupe', 'Si tu lis ça, les alertes (SMS + groupe Telegram) marchent !', true );
@@ -2429,10 +3879,11 @@ if ( ! function_exists( 'ag_notify_render' ) ) {
 					<tr><th colspan="2" style="padding-bottom:0;"><span style="color:#25D366;">WhatsApp (CallMeBot)</span></th></tr>
 					<tr><th scope="row"><label for="ag_wa_phone">Mon numéro WhatsApp</label></th><td><input type="text" name="ag_wa_phone" id="ag_wa_phone" value="<?php echo esc_attr( get_option( 'ag_wa_phone', '' ) ); ?>" class="regular-text" style="width:260px;" placeholder="33612345678 (format international)"></td></tr>
 					<tr><th scope="row"><label for="ag_wa_apikey">API key CallMeBot</label></th><td><input type="text" name="ag_wa_apikey" id="ag_wa_apikey" value="<?php echo esc_attr( get_option( 'ag_wa_apikey', '' ) ); ?>" class="regular-text" style="width:260px;"></td></tr>
+					<tr><th scope="row"><label for="ag_wa_pro">📱 Numéro WhatsApp Business (pro)</label></th><td><input type="text" name="ag_wa_pro" id="ag_wa_pro" value="<?php echo esc_attr( get_option( 'ag_wa_pro', '' ) ); ?>" class="regular-text" style="width:260px;" placeholder="33744829516 (format international, sans +)"><p class="description">Ton numéro WhatsApp Business (ex. ton 07 → <code>337…</code>). Sert au bouton « 💬 WhatsApp » du <strong>rapport client</strong> pour que le prospect te contacte directement.</p></td></tr>
 					<tr><th colspan="2" style="padding-bottom:0;"><span style="color:#D4B45C;">Telegram</span></th></tr>
 					<tr><th scope="row"><label for="ag_tg_token">Token du bot</label></th><td><input type="text" name="ag_tg_token" id="ag_tg_token" value="<?php echo esc_attr( ag_tg_cfg( 'token' ) ); ?>" class="regular-text" style="width:100%;max-width:520px;"></td></tr>
-					<tr><th scope="row"><label for="ag_tg_chat">🔒 Canal INTERNE (équipe) — Chat ID</label></th><td><input type="text" name="ag_tg_chat" id="ag_tg_chat" value="<?php echo esc_attr( ag_tg_cfg( 'chat' ) ); ?>" class="regular-text" style="width:260px;"><p class="description">Reçoit les alertes prospects / ventes / leads + les <strong>données d'audit</strong>. Groupe d'équipe (ID négatif).</p></td></tr>
-						<tr><th scope="row"><label for="ag_tg_chat_acces">🔑 Canal ACCÈS CLIENTS (mots de passe) - Chat ID</label></th><td><input type="text" name="ag_tg_chat_acces" id="ag_tg_chat_acces" value="<?php echo esc_attr( ag_tg_cfg( 'chat_acces' ) ); ?>" class="regular-text" style="width:260px;"><p class="description"><strong>Groupe SÉPARÉ et PRIVÉ</strong> pour les fiches de connexion des PC clients (identifiant + mot de passe + token). À garder à part des données d'audit. Vide = repli sur le canal interne.</p></td></tr>
+					<tr><th scope="row"><label for="ag_tg_chat">🔒 Canal INTERNE (équipe) — Chat ID</label></th><td><input type="text" name="ag_tg_chat" id="ag_tg_chat" value="<?php echo esc_attr( ag_tg_cfg( 'chat' ) ); ?>" class="regular-text" style="width:260px;"><p class="description">Reçoit les alertes prospects / ventes / leads. Groupe d'équipe (ID négatif).</p></td></tr>
+					<tr><th scope="row"><label for="ag_tg_chat_acces">🔑 Canal ACCÈS CLIENTS (mots de passe) - Chat ID</label></th><td><input type="text" name="ag_tg_chat_acces" id="ag_tg_chat_acces" value="<?php echo esc_attr( ag_tg_cfg( 'chat_acces' ) ); ?>" class="regular-text" style="width:260px;"><p class="description"><strong>Groupe SÉPARÉ et PRIVÉ</strong> pour les fiches de connexion des PC clients (identifiant + mot de passe + token). À garder à part des données d'audit. Vide = repli sur le canal interne.</p></td></tr>
 					<tr><th scope="row"><label for="ag_tg_group_link">Lien d'invitation du groupe ÉQUIPE</label></th><td><input type="url" name="ag_tg_group_link" id="ag_tg_group_link" value="<?php echo esc_attr( ag_tg_cfg( 'group_link' ) ); ?>" class="regular-text" style="width:360px;" placeholder="https://t.me/+xxxxx (lien d'invitation du groupe privé)"><p class="description">Envoyé aux nouveaux ambassadeurs pour qu'ils rejoignent le groupe interne.</p></td></tr>
 					<tr><th scope="row"><label for="ag_tg_chan">📣 Canal GÉNÉRAL (clients) — Chat ID</label></th><td><input type="text" name="ag_tg_chan" id="ag_tg_chan" value="<?php echo esc_attr( ag_tg_cfg( 'chan' ) ); ?>" class="regular-text" style="width:260px;"><p class="description">Pour diffuser des annonces aux clients (canal Telegram public, le bot doit en être admin).</p></td></tr>
 					<tr><th scope="row"><label for="ag_tg_chan_link">Lien d'invitation du canal clients</label></th><td><input type="url" name="ag_tg_chan_link" id="ag_tg_chan_link" value="<?php echo esc_attr( ag_tg_cfg( 'chan_link' ) ); ?>" class="regular-text" style="width:360px;" placeholder="https://t.me/ton_canal"><p class="description"><?php echo $active ? '✓ Notifications internes actives.' : 'Tout vide = pas de notif (les emails continuent).'; ?></p></td></tr>
@@ -2444,7 +3895,8 @@ if ( ! function_exists( 'ag_notify_render' ) ) {
 
 				<h2 style="margin-top:20px;">🤝 Message quotidien automatique aux AMBASSADEURS</h2>
 				<p class="description" style="max-width:780px;">Un message <strong>motivant</strong> (objectif du jour, rappel des gains, astuce de vente) part <strong>chaque jour à 8h30</strong> dans le <strong>groupe interne équipe</strong>. Tu peux ajouter les tiens (séparés par une ligne <code>---</code>).</p>
-				<label style="display:block;margin:8px 0;"><input type="checkbox" name="ag_amb_daily_on" value="1" <?php checked( get_option( 'ag_amb_daily_on' ), '1' ); ?>> <strong>Activer le message quotidien automatique aux ambassadeurs</strong></label>
+				<label style="display:block;margin:8px 0;"><input type="checkbox" name="ag_amb_daily_on" value="1" <?php checked( get_option( 'ag_amb_daily_on' ), '1' ); ?>> <strong>Activer le message quotidien automatique aux ambassadeurs</strong> (Telegram groupe)</label>
+				<label style="display:block;margin:8px 0;"><input type="checkbox" name="ag_amb_sms_daily_on" value="1" <?php checked( get_option( 'ag_amb_sms_daily_on' ), '1' ); ?>> <strong>Envoyer aussi ce message par SMS</strong> (via la passerelle, à chaque ambassadeur qui a un numéro — motivation directe même sans Telegram)</label>
 				<textarea name="ag_amb_msgs_custom" rows="6" style="width:100%;max-width:780px;" placeholder="Tes propres messages d'équipe (optionnel). Sépare-les par une ligne contenant seulement : ---"><?php echo esc_textarea( get_option( 'ag_amb_msgs_custom', '' ) ); ?></textarea>
 				<?php submit_button(); ?>
 			</form>
@@ -2537,6 +3989,7 @@ add_action( 'admin_init', function () {
 	register_setting( 'ag_tg_cfg', 'ag_client_daily_on', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field', 'default' => '' ) );
 	register_setting( 'ag_tg_cfg', 'ag_client_msgs_custom', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_textarea_field', 'default' => '' ) );
 	register_setting( 'ag_tg_cfg', 'ag_amb_daily_on', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field', 'default' => '' ) );
+	register_setting( 'ag_tg_cfg', 'ag_amb_sms_daily_on', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_text_field', 'default' => '' ) );
 	register_setting( 'ag_tg_cfg', 'ag_amb_msgs_custom', array( 'type' => 'string', 'sanitize_callback' => 'sanitize_textarea_field', 'default' => '' ) );
 } );
 if ( ! function_exists( 'ag_client_messages' ) ) {
@@ -2615,10 +4068,34 @@ add_action( 'init', function () {
 	if ( ! wp_next_scheduled( 'ag_amb_daily' ) ) wp_schedule_event( strtotime( 'tomorrow 8:30' ), 'daily', 'ag_amb_daily' );
 } );
 add_action( 'ag_amb_daily', function () {
-	if ( get_option( 'ag_amb_daily_on' ) && ag_tg_cfg( 'chat' ) ) ag_tg_send( ag_tg_cfg( 'chat' ), ag_amb_message_today() );
+	$msg_today = ag_amb_message_today();
+	if ( get_option( 'ag_amb_daily_on' ) && ag_tg_cfg( 'chat' ) ) ag_tg_send( ag_tg_cfg( 'chat' ), $msg_today );
+	// Motivation quotidienne AUSSI par SMS (via la passerelle) à chaque ambassadeur qui a un numéro.
+	if ( '' !== trim( (string) $msg_today ) && get_option( 'ag_amb_sms_daily_on' )
+		&& function_exists( 'ag_sms_send_bulk' ) && function_exists( 'ag_sms_gateway_ready' ) && ag_sms_gateway_ready() ) {
+		$pairs = array(); $seen = array();
+		foreach ( (array) get_option( 'ag_ambassadeurs', array() ) as $a ) {
+			$ph = trim( (string) ( $a['phone'] ?? '' ) );
+			if ( '' === $ph ) continue;
+			$k = preg_replace( '/[^0-9]/', '', $ph );
+			if ( '' === $k || isset( $seen[ $k ] ) ) continue; // anti-doublon numéro
+			$seen[ $k ] = 1;
+			$pairs[] = array( 'to' => $ph, 'msg' => $msg_today . ' STOP pour stop.' );
+		}
+		if ( $pairs ) ag_sms_send_bulk( $pairs );
+	}
 } );
 add_action( 'admin_post_ag_amb_send_now', function () {
 	if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_n'] ) || ! wp_verify_nonce( $_POST['_n'], 'ag_amb_now' ) ) wp_die( 'no' );
 	$ok = function_exists( 'ag_tg_send' ) && ag_tg_send( ag_tg_cfg( 'chat' ), ag_amb_message_today() );
 	wp_safe_redirect( add_query_arg( array( 'page' => 'ag-notify', 'asent' => $ok ? 1 : 0 ), admin_url( 'options-general.php' ) ) ); exit;
 } );
+
+/* ── SECOND APPEL DU CHARGEUR DE SECOURS (voir inc/ag-modules.php). NE PAS RETIRER.
+ * Si functions.php perd un jour sa ligne (fusion ratée, ancienne version remise),
+ * les modules restent allumés grâce à cet appel. require_once : jamais de double
+ * chargement. */
+$ag_modules_secours = get_stylesheet_directory() . '/inc/ag-modules.php';
+if ( file_exists( $ag_modules_secours ) ) {
+	require_once $ag_modules_secours;
+}
